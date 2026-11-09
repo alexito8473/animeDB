@@ -57,7 +57,18 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-
+  frontend:
+    build:
+      context: ./anime-frontend
+      dockerfile: Dockerfile
+    container_name: anime-frontend
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    networks:
+      - anime-network
+    depends_on:
+      - backend
 networks:
   anime-network:
     name: anime-network
