@@ -1,0 +1,50 @@
+<main class="page-container">
+  <header class="page-heading">
+    <div>
+      <span class="eyebrow">ANIMEDB / CATÁLOGO</span>
+      <h1>Explora el universo del anime</h1>
+      <p>Encuentra tu próxima historia favorita.</p>
+    </div>
+
+    <a routerLink="/search" class="search-link">⌕ Buscar títulos</a>
+  </header>
+
+  <section class="filters">
+    <div class="filter-group">
+      <label for="mediaType">Tipo de contenido</label>
+      <select id="mediaType">
+        <option value="">Todos los tipos</option>
+        <option value="ANIME">Anime</option>
+        <option value="MOVIE">Películas</option>
+        <option value="SERIES">Series</option>
+        <option value="OVA">OVA</option>
+        <option value="SPECIAL">Especiales</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="sort">Ordenar por</label>
+      <select id="sort">
+        <option value="recent">Más recientes</option>
+        <option value="title">Título</option>
+        <option value="year">Año de lanzamiento</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="catalog">
+    <div class="section-heading">
+      <div>
+        <h2>Todos los títulos</h2>
+        <p>El catálogo disponible aparecerá aquí.</p>
+      </div>
+    </div>
+
+    <div class="empty-state">
+      <span class="empty-icon">▦</span>
+      <h3>Prepara las palomitas</h3>
+      <p>En cuanto conectemos el servicio de medios, podrás explorar los títulos disponibles.</p>
+      <a routerLink="/search" class="primary-button">Buscar un título →</a>
+    </div>
+  </section>
+</main>

@@ -1,0 +1,75 @@
+<main class="detail-container">
+  <a routerLink="/media" class="back-link">← Volver al catálogo</a>
+
+  <section *ngIf="loading" class="message">Cargando información del medio...</section>
+
+  <section *ngIf="error && !loading" class="message error">
+    <h2>No se ha podido cargar este título</h2>
+    <p>Comprueba la conexión con el servidor e inténtalo de nuevo.</p>
+    <button type="button" (click)="retry()">Reintentar</button>
+  </section>
+
+  <ng-container *ngIf="media && !loading">
+    <section class="detail-hero">
+      <div class="detail-art">
+        <span class="type-badge">{{ media?.mediaType }}</span>
+        <h1>{{ media?.title }}</h1>
+        <p>{{ media?.releaseYear || 'Año desconocido' }}</p>
+      </div>
+
+      <div class="detail-summary">
+        <p class="eyebrow">DETALLES DEL TÍTULO</p>
+        <h2>{{ media?.title }}</h2>
+
+        <div class="metadata">
+          <span>{{ media?.mediaType }}</span>
+          <span>{{ media?.releaseYear || 'Año desconocido' }}</span>
+          <span>{{ media?.status }}</span>
+        </div>
+
+        <h3>Sinopsis</h3>
+        <p class="synopsis">
+          {{ media?.synopsis || 'No hay una sinopsis disponible para este título.' }}
+        </p>
+
+        <p class="slug">Identificador: {{ media?.slug }}</p>
+      </div>
+    </section>
+
+    <section class="seasons-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">CONTENIDO</p>
+          <h2>Temporadas</h2>
+        </div>
+        <span class="count">{{ seasons.length }}</span>
+      </div>
+
+      <p *ngIf="seasonsError" class="message error">No se pudieron cargar las temporadas.</p>
+
+      <p *ngIf="!seasonsError && seasons.length === 0" class="empty-state">
+        Este título todavía no tiene temporadas registradas.
+      </p>
+
+      <div class="season-list" *ngIf="seasons.length > 0">
+        <article class="season-card" *ngFor="let season of seasons">
+          <div class="season-number">
+            {{ season.seasonNumber }}
+          </div>
+
+          <div class="season-info">
+            <h3>
+              {{ season.title || 'Temporada ' + season.seasonNumber }}
+            </h3>
+
+            <p>
+              {{ season.synopsis || 'Sin sinopsis disponible.' }}
+            </p>
+
+            <span *ngIf="season.releaseYear"> Año: {{ season.releaseYear }} </span>
+          </div>
+        </article>
+      </div>
+    </section>
+  </ng-container>
+</main>

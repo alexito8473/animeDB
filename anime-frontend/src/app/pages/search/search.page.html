@@ -1,0 +1,102 @@
+<main class="search-container">
+  <section class="search-hero">
+    <p class="eyebrow">ENCUENTRA TU PRÓXIMA HISTORIA</p>
+    <h1>Buscar en AnimeDB</h1>
+    <p class="subtitle">Busca anime, películas, series, OVAs y especiales.</p>
+
+    <form class="search-form" (ngSubmit)="searchMedia()">
+      <div class="search-input-wrapper">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+
+        <input
+          type="search"
+          name="query"
+          [(ngModel)]="query"
+          placeholder="Escribe un título..."
+          aria-label="Título que quieres buscar"
+        />
+
+        <button
+          *ngIf="query"
+          type="button"
+          class="clear-button"
+          aria-label="Limpiar texto"
+          (click)="query = ''"
+        >
+          ×
+        </button>
+      </div>
+
+      <select name="selectedType" [(ngModel)]="selectedType" aria-label="Filtrar por tipo">
+        <option value="">Todos los tipos</option>
+        <option value="ANIME">Anime</option>
+        <option value="MOVIE">Películas</option>
+        <option value="SERIES">Series</option>
+        <option value="OVA">OVAs</option>
+        <option value="SPECIAL">Especiales</option>
+      </select>
+
+      <button type="submit" class="search-button" [disabled]="loading">
+        {{ loading ? 'Buscando...' : 'Buscar' }}
+      </button>
+
+      <button type="button" class="reset-button" (click)="clearSearch()">Limpiar</button>
+    </form>
+  </section>
+
+  <section class="results-section">
+    <div *ngIf="loading" class="state-message">
+      <div class="loader"></div>
+      <p>Buscando títulos...</p>
+    </div>
+
+    <div *ngIf="error && !loading" class="state-message error">
+      <h2>No se pudo completar la búsqueda</h2>
+      <p>Comprueba que el backend esté funcionando e inténtalo otra vez.</p>
+      <button type="button" class="search-button" (click)="searchMedia()">Reintentar</button>
+    </div>
+
+    <ng-container *ngIf="!loading && !error">
+      <div *ngIf="searched" class="results-heading">
+        <div>
+          <p class="eyebrow">RESULTADOS</p>
+          <h2>
+            {{ results.length }}
+            {{ results.length === 1 ? 'título encontrado' : 'títulos encontrados' }}
+          </h2>
+        </div>
+        <span *ngIf="query.trim()"> Búsqueda: "{{ query.trim() }}" </span>
+      </div>
+
+      <div *ngIf="!searched" class="empty-state">
+        <div class="empty-icon">⌕</div>
+        <h2>¿Qué te apetece ver?</h2>
+        <p>Escribe un título o selecciona un tipo y pulsa Buscar.</p>
+      </div>
+
+      <div *ngIf="searched && results.length === 0" class="empty-state">
+        <div class="empty-icon">∅</div>
+        <h2>No encontramos resultados</h2>
+        <p>Prueba con otro título o cambia el filtro seleccionado.</p>
+      </div>
+
+      <div *ngIf="results.length > 0" class="results-grid">
+        <a *ngFor="let item of results" class="result-card" [routerLink]="['/media', item.slug]">
+          <div class="result-art" [ngClass]="'art-' + item.mediaType.toLowerCase()">
+            <span class="type-badge">{{ getTypeLabel(item.mediaType) }}</span>
+            <strong>{{ item.title }}</strong>
+          </div>
+
+          <div class="result-info">
+            <h3>{{ item.title }}</h3>
+
+            <div class="result-meta">
+              <span>{{ item.releaseYear || 'Año desconocido' }}</span>
+              <span class="status">{{ item.status }}</span>
+            </div>
+          </div>
+        </a>
+      </div>
+    </ng-container>
+  </section>
+</main>

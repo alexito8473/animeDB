@@ -1,0 +1,210 @@
+
+.detail-container {
+  width: min(1150px, 90%);
+  margin: 0 auto;
+  padding: 32px 0 60px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 24px;
+  color: #c0b0ff;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: white;
+}
+
+.detail-hero {
+  display: grid;
+  grid-template-columns: minmax(240px, 0.8fr) minmax(0, 1.2fr);
+  gap: 36px;
+  align-items: stretch;
+}
+
+.detail-art {
+  display: flex;
+  min-height: 380px;
+  padding: 28px;
+  flex-direction: column;
+  justify-content: flex-end;
+  border: 1px solid #39304f;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 30% 20%, #8765f566, transparent 50%),
+    linear-gradient(145deg, #302345, #141722 75%);
+}
+
+.type-badge {
+  align-self: flex-start;
+  margin-bottom: auto;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: #8765f5;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.detail-art h1 {
+  margin: 20px 0 8px;
+  font-size: clamp(2rem, 4vw, 3.3rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.detail-art p {
+  color: #c1c4d2;
+}
+
+.detail-summary {
+  padding: 12px 0;
+}
+
+.eyebrow {
+  color: #b5a1ff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.15em;
+}
+
+.detail-summary h2 {
+  margin: 12px 0;
+  font-size: 2rem;
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 18px 0 30px;
+}
+
+.metadata span,
+.count {
+  padding: 7px 10px;
+  border: 1px solid #393348;
+  border-radius: 7px;
+  background: #191725;
+  color: #d5cbff;
+  font-size: 0.8rem;
+}
+
+.detail-summary h3 {
+  margin-bottom: 8px;
+}
+
+.synopsis {
+  color: #c1c4d2;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.slug {
+  margin-top: 24px;
+  color: #85899b;
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
+.seasons-section {
+  margin-top: 56px;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.section-heading h2 {
+  margin: 5px 0;
+  font-size: 1.8rem;
+}
+
+.season-list {
+  display: grid;
+  gap: 14px;
+}
+
+.season-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid #292b3a;
+  border-radius: 12px;
+  background: #141722;
+}
+
+.season-number {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border-radius: 10px;
+  background: #30264a;
+  color: #d5c8ff;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.season-info h3 {
+  margin: 0 0 8px;
+}
+
+.season-info p,
+.season-info span,
+.empty-state,
+.message {
+  color: #b8bbca;
+  line-height: 1.7;
+}
+
+.season-info p {
+  margin: 0 0 8px;
+  white-space: pre-line;
+}
+
+.season-info span {
+  font-size: 0.85rem;
+}
+
+.message {
+  padding: 24px 0;
+}
+
+.error {
+  color: #ffaaaa;
+}
+
+.error button {
+  padding: 10px 15px;
+  border: 0;
+  border-radius: 7px;
+  background: #8765f5;
+  color: white;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .detail-hero {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .detail-art {
+    min-height: 280px;
+  }
+
+  .detail-summary h2 {
+    font-size: 1.6rem;
+  }
+
+  .season-card {
+    padding: 14px;
+    gap: 12px;
+  }
+}

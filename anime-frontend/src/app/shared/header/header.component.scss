@@ -1,0 +1,140 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.navbar {
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  min-height: 72px;
+  padding: 0 6%;
+  background: rgba(8, 13, 23, 0.94);
+  border-bottom: 1px solid rgba(154, 177, 211, 0.12);
+  backdrop-filter: blur(18px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  color: #f4f7fc;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  text-decoration: none;
+}
+
+.brand-icon {
+  color: #2388ff;
+  font-size: 32px;
+  line-height: 1;
+}
+
+.brand-accent {
+  color: #2388ff;
+}
+
+.nav-links {
+  display: flex;
+  align-self: stretch;
+  gap: 26px;
+}
+
+.nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #9ba9bf;
+  font-size: 13px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+
+  &:hover,
+  &.active {
+    color: #f4f7fc;
+  }
+
+  &.active::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: #2388ff;
+    content: '';
+  }
+}
+
+.nav-icon {
+  font-size: 20px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(320px, 30%);
+  margin-left: auto;
+  padding: 11px 16px;
+  color: #7f90aa;
+  background: #172236;
+  border: 1px solid transparent;
+  border-radius: 30px;
+  font-size: 12px;
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+
+  &:hover {
+    border-color: rgba(35, 136, 255, 0.45);
+  }
+}
+
+.search-icon {
+  color: #e0e9f8;
+  font-size: 20px;
+  line-height: 1;
+}
+
+@media (max-width: 760px) {
+  .navbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0;
+    padding: 12px 5%;
+  }
+
+  .brand {
+    font-size: 21px;
+  }
+
+  .nav-links {
+    order: 3;
+    justify-content: space-between;
+    width: 100%;
+    height: 44px;
+    margin-top: 10px;
+  }
+
+  .nav-link {
+    flex: 1;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  .search-box {
+    width: 42px;
+    height: 40px;
+    justify-content: center;
+    margin-left: auto;
+    padding: 0;
+
+    > span:last-child {
+      display: none;
+    }
+  }
+}

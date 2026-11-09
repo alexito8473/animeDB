@@ -1,0 +1,128 @@
+<!-- src/app/pages/home/home.page.html -->
+
+<section class="hero">
+  <div class="hero-content">
+    <p class="eyebrow">TU UNIVERSO ANIME</p>
+    <h1>Descubre tu próxima historia</h1>
+    <p>Explora anime, películas y series desde un solo lugar.</p>
+
+    <a routerLink="/media" class="primary-button"> Explorar catálogo </a>
+  </div>
+</section>
+
+<main class="home-container">
+  <div *ngIf="loading" class="message">Cargando catálogo...</div>
+
+  <div *ngIf="error" class="message error">
+    <p>No se ha podido cargar el catálogo.</p>
+    <button type="button" (click)="loadMedia()">Reintentar</button>
+  </div>
+  @if (!loading && !error) {
+    <ng-container>
+      <div *ngIf="media.length === 0" class="message">Todavía no hay medios disponibles.</div>
+
+      <section *ngIf="anime.length > 0" class="media-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ANIMACIÓN JAPONESA</p>
+            <h2>Anime</h2>
+          </div>
+          <a routerLink="/media" [queryParams]="{ type: 'ANIME' }"> Ver catálogo → </a>
+        </div>
+
+        <div class="media-grid">
+          <a *ngFor="let item of anime" class="media-card" [routerLink]="['/media', item.slug]">
+            <div class="media-art anime-art">
+              <span>{{ item.mediaType }}</span>
+              <strong>{{ item.title }}</strong>
+            </div>
+
+            <div class="media-info">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.releaseYear || 'Año desconocido' }}</p>
+              <span class="status">{{ item.status }}</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <section *ngIf="movies.length > 0" class="media-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">PARA DISFRUTAR</p>
+            <h2>Películas</h2>
+          </div>
+          <a routerLink="/media" [queryParams]="{ type: 'MOVIE' }"> Ver catálogo → </a>
+        </div>
+
+        <div class="media-grid">
+          <a *ngFor="let item of movies" class="media-card" [routerLink]="['/media', item.slug]">
+            <div class="media-art movie-art">
+              <span>{{ item.mediaType }}</span>
+              <strong>{{ item.title }}</strong>
+            </div>
+
+            <div class="media-info">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.releaseYear || 'Año desconocido' }}</p>
+              <span class="status">{{ item.status }}</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <section *ngIf="series.length > 0" class="media-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">MÁS HISTORIAS</p>
+            <h2>Series</h2>
+          </div>
+          <a routerLink="/media" [queryParams]="{ type: 'SERIES' }"> Ver catálogo → </a>
+        </div>
+
+        <div class="media-grid">
+          <a *ngFor="let item of series" class="media-card" [routerLink]="['/media', item.slug]">
+            <div class="media-art series-art">
+              <span>{{ item.mediaType }}</span>
+              <strong>{{ item.title }}</strong>
+            </div>
+
+            <div class="media-info">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.releaseYear || 'Año desconocido' }}</p>
+              <span class="status">{{ item.status }}</span>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <section *ngIf="otherMedia.length > 0" class="media-section">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CONTENIDO ADICIONAL</p>
+            <h2>OVAs y especiales</h2>
+          </div>
+        </div>
+
+        <div class="media-grid">
+          <a
+            *ngFor="let item of otherMedia"
+            class="media-card"
+            [routerLink]="['/media', item.slug]"
+          >
+            <div class="media-art special-art">
+              <span>{{ item.mediaType }}</span>
+              <strong>{{ item.title }}</strong>
+            </div>
+
+            <div class="media-info">
+              <h3>{{ item.title }}</h3>
+              <p>{{ item.releaseYear || 'Año desconocido' }}</p>
+              <span class="status">{{ item.status }}</span>
+            </div>
+          </a>
+        </div>
+      </section>
+    </ng-container>
+  }
+</main>
