@@ -1,0 +1,89 @@
+package com.animeplatform.anime_platform.services;
+
+import com.animeplatform.anime_platform.config.exceptions.ConflictException;
+import com.animeplatform.anime_platform.config.exceptions.ResourceNotFoundException;
+import com.animeplatform.anime_platform.dtos.GenreRequest;
+import com.animeplatform.anime_platform.dtos.GenreResponse;
+import com.animeplatform.anime_platform.models.Genre;
+import com.animeplatform.anime_platform.repositories.GenreRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class GenreService {
+
+    private final GenreRepository genreRepository;
+    private final SlugService slugService;
+    private final CatalogMapper mapper;
+
+    @Transactional(readOnly = true)
+    public List<GenreResponse> list() {
+        return genreRepository.findAllByOrderByNameAsc().stream()
+                .map(mapper::toGenre)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public GenreResponse getBySlug(String slug) {
+        return mapper.toGenre(findBySlug(slug));
+    }
+
+    @Transactional
+    public GenreResponse create(GenreRequest request) {
+        String name = request.name().trim();
+
+        if (genreRepository.existsByNameIgnoreCase(name)) {
+            throw new ConflictException("Ya existe un género con ese nombre");
+        }
+
+        Genre genre = new Genre();
+        apply(genre, request, name);
+
+        return mapper.toGenre(genreRepository.save(genre));
+    }
+
+    @Transactional
+    public GenreResponse update(Long id, GenreRequest request) {
+        Genre genre = findById(id);
+        String name = request.name().trim();
+
+        if (genreRepository.existsByNameIgnoreCaseAndIdNot(name, id)) {
+            throw new ConflictException("Ya existe un género con ese nombre");
+        }
+
+        apply(genre, request, name);
+        return mapper.toGenre(genreRepository.save(genre));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Genre genre = findById(id);
+        genreRepository.delete(genre);
+    }
+
+    private void apply(Genre genre, GenreRequest request, String name) {
+        genre.setName(name);
+
+        String slugSource = request.slug() != null && !request.slug().isBlank()
+                ? request.slug()
+                : name;
+        genre.setSlug(slugService.uniqueGenreSlug(slugSource, genre.getId()));
+
+        String description = request.description() == null ? null : request.description().trim();
+        genre.setDescription(description == null || description.isEmpty() ? null : description);
+    }
+
+    private Genre findBySlug(String slug) {
+        return genreRepository.findBySlug(slug)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el género: " + slug));
+    }
+
+    private Genre findById(Long id) {
+        return genreRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el género " + id));
+    }
+}

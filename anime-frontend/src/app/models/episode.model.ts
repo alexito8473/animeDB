@@ -1,20 +1,24 @@
+import { VideoSource } from './video.model';
+
+export type EpisodeStatus = 'ACTIVE' | 'INACTIVE' | 'UPCOMING';
+
 export interface Episode {
   id: number;
-  seasonId: number;
   episodeNumber: number;
   title: string;
-  synopsis?: string;
-  durationSeconds?: number;
-  airDate?: string;
-  status: string;
+  synopsis?: string | null;
+  durationSeconds?: number | null;
+  airDate?: string | null;
+  status: EpisodeStatus;
+  thumbnailUrl?: string | null;
+  videos: VideoSource[];
 }
 
 export interface EpisodeRequest {
-  seasonId: number;
   episodeNumber: number;
   title: string;
   synopsis?: string;
   durationSeconds?: number;
   airDate?: string;
-  status: string;
+  status?: EpisodeStatus;
 }

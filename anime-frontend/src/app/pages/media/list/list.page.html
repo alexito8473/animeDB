@@ -9,42 +9,99 @@
     <a routerLink="/search" class="search-link">⌕ Buscar títulos</a>
   </header>
 
-  <section class="filters">
+  <form class="filters" (ngSubmit)="applyFilters()">
     <div class="filter-group">
-      <label for="mediaType">Tipo de contenido</label>
-      <select id="mediaType">
-        <option value="">Todos los tipos</option>
-        <option value="ANIME">Anime</option>
-        <option value="MOVIE">Películas</option>
-        <option value="SERIES">Series</option>
-        <option value="OVA">OVA</option>
-        <option value="SPECIAL">Especiales</option>
+      <label for="search">Buscar</label>
+      <input
+        id="search"
+        name="search"
+        type="search"
+        [(ngModel)]="search"
+        placeholder="Título, sinopsis..."
+      />
+    </div>
+
+    <div class="filter-group">
+      <label for="category">Categoría</label>
+      <select id="category" name="category" [(ngModel)]="selectedCategory">
+        @for (category of categories; track category.value) {
+          <option [value]="category.value">{{ category.label }}</option>
+        }
       </select>
     </div>
 
     <div class="filter-group">
-      <label for="sort">Ordenar por</label>
-      <select id="sort">
-        <option value="recent">Más recientes</option>
-        <option value="title">Título</option>
-        <option value="year">Año de lanzamiento</option>
+      <label for="format">Formato</label>
+      <select id="format" name="format" [(ngModel)]="selectedFormat">
+        @for (format of formats; track format.value) {
+          <option [value]="format.value">{{ format.label }}</option>
+        }
       </select>
     </div>
-  </section>
 
-  <section class="catalog">
-    <div class="section-heading">
-      <div>
-        <h2>Todos los títulos</h2>
-        <p>El catálogo disponible aparecerá aquí.</p>
+    <div class="filter-actions">
+      <button type="submit" class="apply-button">Aplicar filtros</button>
+      <button type="button" class="reset-button" (click)="resetFilters()">Limpiar</button>
+    </div>
+  </form>
+
+  @if (loading) {
+    <div class="state-message">Cargando catálogo...</div>
+  }
+
+  @if (error && !loading) {
+    <div class="state-message error">
+      <h2>No se pudo cargar el catálogo</h2>
+      <p>Comprueba la conexión con el servidor e inténtalo de nuevo.</p>
+      <button type="button" class="apply-button" (click)="retry()">Reintentar</button>
+    </div>
+  }
+
+  @if (!loading && !error) {
+    <section class="catalog">
+      <div class="section-heading">
+        <div>
+          <h2>Todos los títulos</h2>
+          <p>{{ totalElements }} {{ totalElements === 1 ? 'título' : 'títulos' }} en el catálogo.</p>
+        </div>
       </div>
-    </div>
 
-    <div class="empty-state">
-      <span class="empty-icon">▦</span>
-      <h3>Prepara las palomitas</h3>
-      <p>En cuanto conectemos el servicio de medios, podrás explorar los títulos disponibles.</p>
-      <a routerLink="/search" class="primary-button">Buscar un título →</a>
-    </div>
-  </section>
+      @if (media.length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon">▦</span>
+          <h3>No hay títulos con esos filtros</h3>
+          <p>Prueba a cambiar la búsqueda o a limpiar los filtros.</p>
+          <button type="button" class="apply-button" (click)="resetFilters()">Limpiar filtros</button>
+        </div>
+      }
+
+      @if (media.length > 0) {
+        <div class="media-grid">
+          @for (item of media; track item.id) {
+            <app-media-card [media]="item" />
+          }
+        </div>
+
+        @if (totalPages > 1) {
+          <nav class="pagination" aria-label="Paginación del catálogo">
+            <button
+              type="button"
+              [disabled]="page === 0"
+              (click)="changePage(page - 1)"
+            >
+              ← Anterior
+            </button>
+            <span>Página {{ page + 1 }} de {{ totalPages }}</span>
+            <button
+              type="button"
+              [disabled]="page >= totalPages - 1"
+              (click)="changePage(page + 1)"
+            >
+              Siguiente →
+            </button>
+          </nav>
+        }
+      }
+    </section>
+  }
 </main>

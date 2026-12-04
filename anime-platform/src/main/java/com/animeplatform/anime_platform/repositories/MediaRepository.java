@@ -1,23 +1,22 @@
 package com.animeplatform.anime_platform.repositories;
 
-import com.animeplatform.anime_platform.models.MediaModel;
-import com.animeplatform.anime_platform.models.enums.MediaStatus;
-import com.animeplatform.anime_platform.models.enums.MediaType;
+import com.animeplatform.anime_platform.models.Media;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-public interface MediaRepository extends JpaRepository<MediaModel, Long> {
+@Repository
+public interface MediaRepository extends JpaRepository<Media, Long>, JpaSpecificationExecutor<Media> {
 
-    Optional<MediaModel> findBySlug(String slug);
+    Optional<Media> findBySlug(String slug);
 
-    Page<MediaModel> findByTitleContainingIgnoreCase(String title, Pageable pageable);
+    boolean existsBySlug(String slug);
 
-    Page<MediaModel> findByMediaType(MediaType mediaType, Pageable pageable);
+    boolean existsBySlugAndIdNot(String slug, Long id);
 
-    Page<MediaModel> findByStatus(MediaStatus status, Pageable pageable);
-
-    Page<MediaModel> findByMediaTypeAndTitleContainingIgnoreCase(MediaType mediaType, String title, Pageable pageable);
+    Page<Media> findByFeaturedTrue(Pageable pageable);
 }

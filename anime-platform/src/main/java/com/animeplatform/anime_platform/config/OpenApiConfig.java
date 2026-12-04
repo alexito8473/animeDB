@@ -1,4 +1,4 @@
-package com.animeplatform.config;
+package com.animeplatform.anime_platform.config;
 
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Contact;
@@ -13,9 +13,9 @@ public class OpenApiConfig {
     public OpenAPI animePlatformOpenAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("Anime Platform API")
-                        .version("1.0.0")
-                        .description("REST API for managing movies, anime, " + "series, episodes and multimedia files.")
-                        .contact(new Contact().name("Anime Platform Team")));
+                        .title("AnimeDB API")
+                        .version("2.0.0")
+                        .description("Catálogo de anime, dibujos, live action, temporadas, episodios, imágenes y vídeo.")
+                        .contact(new Contact().name("AnimeDB")));
     }
 }

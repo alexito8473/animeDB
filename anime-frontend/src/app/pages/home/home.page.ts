@@ -1,10 +1,12 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+
+import { MediaCard } from '../../components/media-card/media-card';
 import { MediaSummary } from '../../models/media.model';
 import { MediaService } from '../../services/media.service';
 
 @Component({
-  imports: [RouterLink],
+  imports: [MediaCard, RouterLink],
   selector: 'app-home',
   styleUrl: './home.page.scss',
   templateUrl: './home.page.html',
@@ -12,53 +14,56 @@ import { MediaService } from '../../services/media.service';
 export class HomePage implements OnInit {
   private readonly mediaService = inject(MediaService);
 
-  media: MediaSummary[] = [];
-  loading = true;
-  error = false;
+  media = signal<MediaSummary[]>([]);
+  loading = signal(true);
+  error = signal(false);
 
   ngOnInit(): void {
     this.loadMedia();
   }
 
   loadMedia(): void {
-    this.loading = true;
-    this.error = false;
+    this.loading.set(true);
+    this.error.set(false);
 
     this.mediaService
       .getAll({
         page: 0,
-        size: 18,
+        size: 24,
+        sort: ['featured,desc', 'releaseYear,desc', 'title,asc'],
       })
       .subscribe({
         next: (response) => {
-          this.media = response.content ?? [];
-          this.loading = false;
+          this.media.set(response.content ?? []);
+          this.loading.set(false);
         },
         error: (err) => {
-          console.error('Error al cargar medios:', err);
-          this.error = true;
-          this.loading = false;
+          console.error('Error al cargar el catálogo:', err);
+          this.error.set(true);
+          this.loading.set(false);
         },
       });
   }
 
-  loadAgain(): void {
-    this.loadMedia();
-  }
-
   get anime(): MediaSummary[] {
-    return this.media.filter((item) => item.mediaType === 'ANIME');
+    return this.media().filter((item) => item.category === 'ANIME');
   }
 
   get movies(): MediaSummary[] {
-    return this.media.filter((item) => item.mediaType === 'MOVIE');
+    return this.media().filter(
+      (item) => item.format === 'MOVIE' && item.category !== 'ANIME',
+    );
   }
 
   get series(): MediaSummary[] {
-    return this.media.filter((item) => item.mediaType === 'SERIES');
+    return this.media().filter(
+      (item) => item.format === 'SERIES' && item.category !== 'ANIME',
+    );
   }
 
   get otherMedia(): MediaSummary[] {
-    return this.media.filter((item) => item.mediaType === 'OVA' || item.mediaType === 'SPECIAL');
+    return this.media().filter((item) =>
+      ['OVA', 'ONA', 'SPECIAL', 'SHORT'].includes(item.format),
+    );
   }
 }

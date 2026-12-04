@@ -1,9 +1,8 @@
 package com.animeplatform.anime_platform.models.enums;
 
-
 public enum MediaStatus {
-    ACTIVE,
-    INACTIVE,
+    ONGOING,
     FINISHED,
-    ONGOING
+    UPCOMING,
+    CANCELLED
 }

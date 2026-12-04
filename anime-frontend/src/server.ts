@@ -5,6 +5,8 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import express from 'express';
+import { request as httpRequest } from 'node:http';
+import { request as httpsRequest } from 'node:https';
 import { join } from 'node:path';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
@@ -12,17 +14,46 @@ const browserDistFolder = join(import.meta.dirname, '../browser');
 const app = express();
 const angularApp = new AngularNodeAppEngine();
 
+const apiProxyTarget = new URL(
+  process.env['API_PROXY_TARGET'] || 'http://localhost:8080',
+);
+
 /**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
+ * Proxy same-origin /api requests to the Spring Boot backend.
  *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
+ * This keeps the browser on the same origin as the Angular app (so relative
+ * image and streaming URLs work) and forwards Range requests for video.
  */
+app.use('/api', (req, res) => {
+  const target = new URL(req.originalUrl, apiProxyTarget);
+  const requestFn = target.protocol === 'https:' ? httpsRequest : httpRequest;
+
+  const proxyRequest = requestFn(
+    {
+      protocol: target.protocol,
+      hostname: target.hostname,
+      port: target.port || (target.protocol === 'https:' ? 443 : 80),
+      path: `${target.pathname}${target.search}`,
+      method: req.method,
+      headers: { ...req.headers, host: target.host },
+    },
+    (proxyResponse) => {
+      res.writeHead(proxyResponse.statusCode ?? 502, proxyResponse.headers);
+      proxyResponse.pipe(res);
+    },
+  );
+
+  proxyRequest.on('error', (error) => {
+    console.error('API proxy error:', error);
+    if (!res.headersSent) {
+      res.status(502).json({ error: 'Bad Gateway' });
+    } else {
+      res.end();
+    }
+  });
+
+  req.pipe(proxyRequest);
+});
 
 /**
  * Serve static files from /browser

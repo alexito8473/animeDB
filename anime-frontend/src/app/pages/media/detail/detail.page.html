@@ -1,75 +1,282 @@
 <main class="detail-container">
   <a routerLink="/media" class="back-link">← Volver al catálogo</a>
 
-  <section *ngIf="loading" class="message">Cargando información del medio...</section>
+  @if (loading()) {
+    <section class="message">Cargando información del medio...</section>
+  }
 
-  <section *ngIf="error && !loading" class="message error">
-    <h2>No se ha podido cargar este título</h2>
-    <p>Comprueba la conexión con el servidor e inténtalo de nuevo.</p>
-    <button type="button" (click)="retry()">Reintentar</button>
-  </section>
-
-  <ng-container *ngIf="media && !loading">
-    <section class="detail-hero">
-      <div class="detail-art">
-        <span class="type-badge">{{ media?.mediaType }}</span>
-        <h1>{{ media?.title }}</h1>
-        <p>{{ media?.releaseYear || 'Año desconocido' }}</p>
-      </div>
-
-      <div class="detail-summary">
-        <p class="eyebrow">DETALLES DEL TÍTULO</p>
-        <h2>{{ media?.title }}</h2>
-
-        <div class="metadata">
-          <span>{{ media?.mediaType }}</span>
-          <span>{{ media?.releaseYear || 'Año desconocido' }}</span>
-          <span>{{ media?.status }}</span>
-        </div>
-
-        <h3>Sinopsis</h3>
-        <p class="synopsis">
-          {{ media?.synopsis || 'No hay una sinopsis disponible para este título.' }}
-        </p>
-
-        <p class="slug">Identificador: {{ media?.slug }}</p>
-      </div>
+  @if (error() && !loading()) {
+    <section class="message error">
+      <h2>No se ha podido cargar este título</h2>
+      <p>Comprueba la conexión con el servidor e inténtalo de nuevo.</p>
+      <button type="button" (click)="retry()">Reintentar</button>
     </section>
+  }
 
-    <section class="seasons-section">
-      <div class="section-heading">
-        <div>
-          <p class="eyebrow">CONTENIDO</p>
-          <h2>Temporadas</h2>
+  @if (media; as data) {
+    @if (!loading() && !error()) {
+      <section class="detail-hero">
+        <div class="detail-art">
+          @if (posterUrl(); as poster) {
+            <img class="detail-poster" [src]="poster" [alt]="data.title" />
+          }
+
+          <div class="detail-art-content">
+            <div class="badges">
+              <span class="type-badge">{{ formatLabel(data.format) }}</span>
+              <span class="category-badge">{{ categoryLabel(data.category) }}</span>
+            </div>
+            <h1>{{ data.title }}</h1>
+            <p>{{ data.releaseYear || 'Año desconocido' }}</p>
+          </div>
         </div>
-        <span class="count">{{ seasons.length }}</span>
-      </div>
 
-      <p *ngIf="seasonsError" class="message error">No se pudieron cargar las temporadas.</p>
+        <div class="detail-summary">
+          <p class="eyebrow">DETALLES DEL TÍTULO</p>
+          <h2>{{ data.title }}</h2>
 
-      <p *ngIf="!seasonsError && seasons.length === 0" class="empty-state">
-        Este título todavía no tiene temporadas registradas.
-      </p>
+          @if (data.originalTitle) {
+            <p class="original-title">{{ data.originalTitle }}</p>
+          }
 
-      <div class="season-list" *ngIf="seasons.length > 0">
-        <article class="season-card" *ngFor="let season of seasons">
-          <div class="season-number">
-            {{ season.seasonNumber }}
+          <div class="metadata">
+            <span>{{ categoryLabel(data.category) }}</span>
+            <span>{{ formatLabel(data.format) }}</span>
+            <span>{{ data.releaseYear || 'Año desconocido' }}</span>
+            <span>{{ statusLabel(data.status) }}</span>
+            @if (data.minAge !== null && data.minAge !== undefined) {
+              <span>+{{ data.minAge }}</span>
+            }
+            @if (durationLabel(data.durationMinutes); as duration) {
+              <span>{{ duration }}</span>
+            }
+            @if (episodeDurationLabel(data.episodeDurationMinutes); as duration) {
+              <span>{{ duration }} por episodio</span>
+            }
           </div>
 
-          <div class="season-info">
-            <h3>
-              {{ season.title || 'Temporada ' + season.seasonNumber }}
-            </h3>
+          @if (data.genres.length > 0) {
+            <div class="genres">
+              @for (genre of data.genres; track genre.id) {
+                <span>{{ genre.name }}</span>
+              }
+            </div>
+          }
 
-            <p>
-              {{ season.synopsis || 'Sin sinopsis disponible.' }}
+          <h3>Sinopsis</h3>
+          <p class="synopsis">
+            {{ data.synopsis || 'No hay una sinopsis disponible para este título.' }}
+          </p>
+
+          @if (data.studio || data.country) {
+            <p class="production">
+              @if (data.studio) {
+                <span>Estudio: {{ data.studio }}</span>
+              }
+              @if (data.country) {
+                <span>País: {{ data.country }}</span>
+              }
             </p>
+          }
 
-            <span *ngIf="season.releaseYear"> Año: {{ season.releaseYear }} </span>
+          <p class="slug">Identificador: {{ data.slug }}</p>
+        </div>
+      </section>
+
+      @if (data.videos?.length) {
+        <section class="player-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">VER AHORA</p>
+              <h2>Reproductor</h2>
+            </div>
+            <span class="count">{{ data.videos.length }} fuentes</span>
           </div>
-        </article>
-      </div>
-    </section>
-  </ng-container>
+
+          @if (selectedVideo; as video) {
+            <div class="player-shell">
+              <video
+                class="player-video"
+                controls
+                preload="metadata"
+                [src]="mediaUrl(video.streamUrl)"
+              >
+                @for (subtitle of video.subtitles; track subtitle.id) {
+                  <track
+                    kind="subtitles"
+                    [src]="subtitleUrl(subtitle)"
+                    [srclang]="subtitle.languageCode"
+                    [label]="subtitle.label || subtitle.languageCode"
+                    [default]="subtitle.defaultSubtitle"
+                  />
+                }
+              </video>
+            </div>
+
+            <div class="source-list">
+              @for (source of data.videos; track source.id) {
+                <button
+                  type="button"
+                  class="source-button"
+                  [class.active]="source.id === video.id"
+                  (click)="selectVideo(source)"
+                >
+                  <strong>{{ source.quality || source.label || 'Fuente' }}</strong>
+                  @if (source.audioLanguage) {
+                    <small>Audio: {{ source.audioLanguage }}</small>
+                  }
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      @if (seasons.length > 0) {
+        <section class="seasons-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">CONTENIDO</p>
+              <h2>Temporadas y episodios</h2>
+            </div>
+            <span class="count">{{ seasons.length }}</span>
+          </div>
+
+          <div class="season-list">
+            @for (season of seasons; track season.id) {
+              <article class="season-card">
+                <button
+                  type="button"
+                  class="season-toggle"
+                  (click)="toggleSeason(season.seasonNumber)"
+                >
+                  <span class="season-number">{{ season.seasonNumber }}</span>
+
+                  <span class="season-info">
+                    <h3>{{ season.title || 'Temporada ' + season.seasonNumber }}</h3>
+                    <p>{{ season.synopsis || 'Sin sinopsis disponible.' }}</p>
+                    <span>
+                      {{ season.episodeCount }}
+                      {{ season.episodeCount === 1 ? 'episodio' : 'episodios' }}
+                      {{ season.releaseYear ? ' · ' + season.releaseYear : '' }}
+                    </span>
+                  </span>
+
+                  <span class="chevron">
+                    {{ openSeason === season.seasonNumber ? '−' : '+' }}
+                  </span>
+                </button>
+
+                @if (openSeason === season.seasonNumber) {
+                  <div class="episode-list">
+                    @if (loadingSeason === season.seasonNumber) {
+                      <p class="season-message">Cargando episodios...</p>
+                    }
+
+                    @if (seasonsError && loadingSeason !== season.seasonNumber) {
+                      <p class="season-message error">No se pudieron cargar los episodios.</p>
+                    }
+
+                    @if (
+                      loadingSeason !== season.seasonNumber &&
+                      !seasonsError &&
+                      episodesFor(season.seasonNumber).length === 0
+                    ) {
+                      <p class="season-message">Esta temporada todavía no tiene episodios.</p>
+                    }
+
+                    @for (episode of episodesFor(season.seasonNumber); track episode.id) {
+                      <button
+                        type="button"
+                        class="episode-row"
+                        [class.active]="selectedEpisode?.id === episode.id"
+                        (click)="selectEpisode(season.seasonNumber, episode)"
+                      >
+                        <span class="episode-number">E{{ episode.episodeNumber }}</span>
+                        <span class="episode-title">{{ episode.title }}</span>
+                        <span class="episode-meta">
+                          {{ episodeDurationLabel(episode.durationSeconds) || '' }}
+                        </span>
+                        <span class="episode-state">
+                          {{ episodeStatusLabel(episode.status) }}
+                        </span>
+                      </button>
+                    }
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+
+      @if (selectedEpisode; as episode) {
+        @if (selectedVideo; as video) {
+          <section class="player-section episode-player">
+            <div class="section-heading">
+              <div>
+                <p class="eyebrow">REPRODUCIENDO</p>
+                <h2>{{ videoTitle() }}</h2>
+              </div>
+              <span class="count">{{ episodeStatusLabel(episode.status) }}</span>
+            </div>
+
+            <div class="player-shell">
+              <video
+                class="player-video"
+                controls
+                preload="metadata"
+                [src]="mediaUrl(video.streamUrl)"
+              >
+                @for (subtitle of video.subtitles; track subtitle.id) {
+                  <track
+                    kind="subtitles"
+                    [src]="subtitleUrl(subtitle)"
+                    [srclang]="subtitle.languageCode"
+                    [label]="subtitle.label || subtitle.languageCode"
+                    [default]="subtitle.defaultSubtitle"
+                  />
+                }
+              </video>
+            </div>
+
+            @if (episode.videos.length > 1) {
+              <div class="source-list">
+                @for (source of episode.videos; track source.id) {
+                  <button
+                    type="button"
+                    class="source-button"
+                    [class.active]="source.id === video.id"
+                    (click)="selectVideo(source)"
+                  >
+                    <strong>{{ source.quality || source.label || 'Fuente' }}</strong>
+                    @if (source.audioLanguage) {
+                      <small>Audio: {{ source.audioLanguage }}</small>
+                    }
+                  </button>
+                }
+              </div>
+            }
+          </section>
+        }
+      }
+
+      @if (data.gallery?.length) {
+        <section class="gallery-section">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">IMÁGENES</p>
+              <h2>Galería</h2>
+            </div>
+          </div>
+
+          <div class="gallery-grid">
+            @for (image of data.gallery; track image.id) {
+              <img [src]="mediaUrl(image.url)" [alt]="image.altText || data.title" loading="lazy" />
+            }
+          </div>
+        </section>
+      }
+    }
+  }
 </main>

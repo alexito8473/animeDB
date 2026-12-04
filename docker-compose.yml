@@ -63,6 +63,9 @@ services:
       dockerfile: Dockerfile
     container_name: anime-frontend
     restart: unless-stopped
+    environment:
+      API_PROXY_TARGET: http://backend:8080
+      SSR_API_BASE_URL: http://127.0.0.1:4000/api
     ports:
       - "4000:4000"
     networks:

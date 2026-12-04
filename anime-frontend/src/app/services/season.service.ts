@@ -1,9 +1,9 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { Season, SeasonRequest } from '../models/season.model';
 import { Episode } from '../models/episode.model';
+import { Season, SeasonRequest } from '../models/season.model';
 import { ApiService } from './api.service';
 
 @Injectable({
@@ -13,31 +13,27 @@ export class SeasonService {
   private readonly http = inject(HttpClient);
   private readonly api = inject(ApiService);
 
-  private get endpoint(): string {
-    return `${this.api.getBaseUrl()}/seasons`;
+  getBySlug(slug: string, seasonNumber: number): Observable<Season> {
+    return this.http.get<Season>(
+      `${this.api.getBaseUrl()}/media/${encodeURIComponent(slug)}/seasons/${seasonNumber}`,
+    );
   }
 
-  getById(id: number): Observable<Season> {
-    return this.http.get<Season>(`${this.endpoint}/${id}`);
+  getEpisodes(slug: string, seasonNumber: number): Observable<Episode[]> {
+    return this.http.get<Episode[]>(
+      `${this.api.getBaseUrl()}/media/${encodeURIComponent(slug)}/seasons/${seasonNumber}/episodes`,
+    );
   }
 
-  getByMediaId(mediaId: number): Observable<Season[]> {
-    return this.http.get<Season[]>(`${this.api.getBaseUrl()}/media/${mediaId}/seasons`);
-  }
-
-  getEpisodes(seasonId: number): Observable<Episode[]> {
-    return this.http.get<Episode[]>(`${this.endpoint}/${seasonId}/episodes`);
-  }
-
-  create(data: SeasonRequest): Observable<Season> {
-    return this.http.post<Season>(this.endpoint, data);
+  create(mediaId: number, data: SeasonRequest): Observable<Season> {
+    return this.http.post<Season>(`${this.api.getBaseUrl()}/admin/media/${mediaId}/seasons`, data);
   }
 
   update(id: number, data: SeasonRequest): Observable<Season> {
-    return this.http.put<Season>(`${this.endpoint}/${id}`, data);
+    return this.http.put<Season>(`${this.api.getBaseUrl()}/admin/seasons/${id}`, data);
   }
 
   delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.endpoint}/${id}`);
+    return this.http.delete<void>(`${this.api.getBaseUrl()}/admin/seasons/${id}`);
   }
 }

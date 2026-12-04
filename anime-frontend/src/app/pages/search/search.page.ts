@@ -1,12 +1,13 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { MediaService } from '../../services/media.service';
-import { MediaSummary, MediaType } from '../../models/media.model';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+import { MediaCard } from '../../components/media-card/media-card';
+import { MediaCategory, MediaFormat, MediaSummary } from '../../models/media.model';
+import { MediaService } from '../../services/media.service';
 
 @Component({
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [FormsModule, MediaCard],
   selector: 'app-search',
   styleUrl: './search.page.scss',
   templateUrl: './search.page.html',
@@ -16,12 +17,31 @@ export class SearchPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   query = '';
-  selectedType: MediaType | '' = '';
+  selectedCategory: MediaCategory | '' = '';
+  selectedFormat: MediaFormat | '' = '';
   results: MediaSummary[] = [];
 
   loading = false;
   error = false;
   searched = false;
+
+  readonly categories: { label: string; value: MediaCategory | '' }[] = [
+    { label: 'Todas las categorías', value: '' },
+    { label: 'Anime', value: 'ANIME' },
+    { label: 'Caricaturas', value: 'CARTOON' },
+    { label: 'Acción real', value: 'LIVE_ACTION' },
+    { label: 'Otros', value: 'OTHER' },
+  ];
+
+  readonly formats: { label: string; value: MediaFormat | '' }[] = [
+    { label: 'Todos los formatos', value: '' },
+    { label: 'Series', value: 'SERIES' },
+    { label: 'Películas', value: 'MOVIE' },
+    { label: 'OVAs', value: 'OVA' },
+    { label: 'ONAs', value: 'ONA' },
+    { label: 'Especiales', value: 'SPECIAL' },
+    { label: 'Cortos', value: 'SHORT' },
+  ];
 
   ngOnInit(): void {
     this.route.queryParamMap.subscribe((params) => {
@@ -37,7 +57,7 @@ export class SearchPage implements OnInit {
   searchMedia(): void {
     const term = this.query.trim();
 
-    if (!term && !this.selectedType) {
+    if (!term && !this.selectedCategory && !this.selectedFormat) {
       this.results = [];
       this.searched = false;
       this.error = false;
@@ -51,9 +71,11 @@ export class SearchPage implements OnInit {
     this.mediaService
       .getAll({
         search: term || undefined,
-        type: this.selectedType || undefined,
+        category: this.selectedCategory || undefined,
+        format: this.selectedFormat || undefined,
         page: 0,
         size: 50,
+        sort: ['title,asc'],
       })
       .subscribe({
         next: (response) => {
@@ -71,21 +93,10 @@ export class SearchPage implements OnInit {
 
   clearSearch(): void {
     this.query = '';
-    this.selectedType = '';
+    this.selectedCategory = '';
+    this.selectedFormat = '';
     this.results = [];
     this.searched = false;
     this.error = false;
-  }
-
-  getTypeLabel(type: MediaType): string {
-    const labels: Record<MediaType, string> = {
-      ANIME: 'Anime',
-      MOVIE: 'Película',
-      SERIES: 'Serie',
-      OVA: 'OVA',
-      SPECIAL: 'Especial',
-    };
-
-    return labels[type] ?? type;
   }
 }

@@ -1,0 +1,21 @@
+<a class="media-card" [routerLink]="['/media', media().slug]">
+  <div
+    class="media-art"
+    [class.movie-art]="media().format === 'MOVIE'"
+    [class.series-art]="media().format === 'SERIES'"
+    [class.special-art]="media().format !== 'MOVIE' && media().format !== 'SERIES'"
+  >
+    @if (posterUrl(); as poster) {
+      <img class="media-poster" [src]="poster" [alt]="media().title" loading="lazy" />
+    }
+
+    <span class="media-badge">{{ formatLabel(media().format) }}</span>
+    <strong>{{ media().title }}</strong>
+  </div>
+
+  <div class="media-info">
+    <h3>{{ media().title }}</h3>
+    <p>{{ media().releaseYear || 'Año desconocido' }} · {{ categoryLabel(media().category) }}</p>
+    <span class="status">{{ statusLabel(media().status) }}</span>
+  </div>
+</a>

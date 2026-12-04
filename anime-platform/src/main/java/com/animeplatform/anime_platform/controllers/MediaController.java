@@ -1,59 +1,89 @@
 package com.animeplatform.anime_platform.controllers;
 
-
-import com.animeplatform.anime_platform.dtos.MediaDetailDto;
-import com.animeplatform.anime_platform.dtos.MediaRequestDto;
-import com.animeplatform.anime_platform.dtos.MediaSummaryDto;
-import com.animeplatform.anime_platform.models.enums.MediaType;
-import com.animeplatform.anime_platform.services.mediaService.MediaService;
-import jakarta.validation.Valid;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import com.animeplatform.anime_platform.dtos.EpisodeResponse;
+import com.animeplatform.anime_platform.dtos.MediaDetailResponse;
+import com.animeplatform.anime_platform.dtos.MediaSummaryResponse;
+import com.animeplatform.anime_platform.dtos.SeasonResponse;
+import com.animeplatform.anime_platform.models.enums.MediaCategory;
+import com.animeplatform.anime_platform.models.enums.MediaFormat;
+import com.animeplatform.anime_platform.models.enums.MediaStatus;
+import com.animeplatform.anime_platform.services.MediaService;
+import com.animeplatform.anime_platform.services.SeasonService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/media")
+@RequiredArgsConstructor
 public class MediaController {
 
-    @Autowired
-    private MediaService mediaService;
+    private final MediaService mediaService;
+    private final SeasonService seasonService;
 
     @GetMapping
-    public Page<MediaSummaryDto> getMedia(
-            @RequestParam(required = false) String search,
-            @RequestParam(required = false) MediaType type,
-            @PageableDefault(
-                    size = 20,
-                    sort = "title",
-                    direction = Sort.Direction.ASC
-            ) Pageable pageable
+    public Page<MediaSummaryResponse> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) MediaCategory category,
+            @RequestParam(required = false) MediaFormat format,
+            @RequestParam(required = false) MediaStatus status,
+            @RequestParam(required = false) String genre,
+            @RequestParam(required = false) Integer year,
+            @RequestParam(required = false) Boolean featured,
+            @PageableDefault(size = 20, sort = "title", direction = Sort.Direction.ASC)
+            Pageable pageable
     ) {
-        return mediaService.getMedia(search, type, pageable);
+        return mediaService.list(q, category, format, status, genre, year, featured, pageable);
     }
 
-    @GetMapping("/{id}")
-    public MediaDetailDto getMediaById(@PathVariable Long id) {
-        return mediaService.getMediaById(id);
+    @GetMapping("/featured")
+    public List<MediaSummaryResponse> featured(
+            @RequestParam(defaultValue = "8") int limit
+    ) {
+        return mediaService.featured(limit);
     }
 
-    @GetMapping("/slug/{slug}")
-    public MediaDetailDto getMediaBySlug(@PathVariable String slug) {
-        return mediaService.getMediaBySlug(slug);
+    @GetMapping("/{slug}")
+    public MediaDetailResponse get(@PathVariable String slug) {
+        return mediaService.getBySlug(slug);
     }
 
-    @PostMapping
-    public ResponseEntity<MediaDetailDto> createMedia(@Valid @RequestBody MediaRequestDto request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(mediaService.createMedia(request));
+    @GetMapping("/{slug}/seasons")
+    public List<SeasonResponse> seasons(@PathVariable String slug) {
+        return seasonService.listByMediaSlug(slug);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<MediaDetailDto> updateMedia(@PathVariable Long id, @Valid @RequestBody MediaRequestDto request) {
-        return ResponseEntity.ok(mediaService.updateMedia(id, request));
+    @GetMapping("/{slug}/seasons/{seasonNumber}")
+    public SeasonResponse season(
+            @PathVariable String slug,
+            @PathVariable int seasonNumber
+    ) {
+        return seasonService.getSeason(slug, seasonNumber);
+    }
+
+    @GetMapping("/{slug}/seasons/{seasonNumber}/episodes")
+    public List<EpisodeResponse> episodes(
+            @PathVariable String slug,
+            @PathVariable int seasonNumber
+    ) {
+        return seasonService.listEpisodes(slug, seasonNumber);
+    }
+
+    @GetMapping("/{slug}/seasons/{seasonNumber}/episodes/{episodeNumber}")
+    public EpisodeResponse episode(
+            @PathVariable String slug,
+            @PathVariable int seasonNumber,
+            @PathVariable int episodeNumber
+    ) {
+        return seasonService.getEpisode(slug, seasonNumber, episodeNumber);
     }
 }
