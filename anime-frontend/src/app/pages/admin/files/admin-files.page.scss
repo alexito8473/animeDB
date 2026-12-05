@@ -1,0 +1,128 @@
+:host {
+  display: block;
+}
+
+.files-breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+
+  button {
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+
+    &:disabled {
+      color: var(--text);
+      cursor: default;
+    }
+  }
+
+  span {
+    color: var(--muted-2);
+  }
+}
+
+.files-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.files-folder-form,
+.files-upload-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.files-folder-form input {
+  width: 220px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  outline: none;
+
+  &:focus {
+    border-color: var(--accent);
+  }
+}
+
+.files-upload-form input[type='file'] {
+  max-width: 230px;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.files-note {
+  margin: 0 0 16px;
+  color: var(--muted-2);
+  font-size: 0.76rem;
+
+  code {
+    padding: 1px 4px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--bg-soft);
+    color: var(--muted);
+  }
+}
+
+.file-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+
+  &.directory {
+    color: var(--accent);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--accent-hover);
+    }
+  }
+}
+
+.file-icon {
+  color: var(--muted-2);
+  font-size: 0.9rem;
+}
+
+.files-actions {
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .files-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .files-folder-form input {
+    width: 100%;
+  }
+}

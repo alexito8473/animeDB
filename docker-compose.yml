@@ -37,26 +37,47 @@ services:
         condition: service_healthy
 
   backend:
-    image: eclipse-temurin:21-jre
+    build:
+      context: ./anime-platform
+      dockerfile: Dockerfile
+    image: anime-platform-backend:latest
+    pull_policy: build
     container_name: anime-backend
     restart: unless-stopped
-    working_dir: /app
-    command: ["java", "-jar", "/app/anime-platform.jar"]
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/anime_db
       DB_USERNAME: anime_user
       DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
       MEDIA_ROOT: /srv/anime-platform/media
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     ports:
       - "8080:8080"
     volumes:
-      - ./anime-platform/target/anime-platform-0.0.1-SNAPSHOT.jar:/app/anime-platform.jar:ro
       - /srv/anime-platform/media:/srv/anime-platform/media
     networks:
       - anime-network
     depends_on:
       postgres:
         condition: service_healthy
+
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    container_name: anime-filebrowser
+    restart: unless-stopped
+    environment:
+      FB_DATABASE: /database/filebrowser.db
+      FB_ROOT: /srv
+      FB_PORT: 80
+      FB_ADDRESS: 0.0.0.0
+      FB_LOG: stdout
+    ports:
+      - "8081:80"
+    volumes:
+      - /srv/anime-platform/media:/srv
+      - /srv/anime-platform/filebrowser:/database
+    networks:
+      - anime-network
+
   frontend:
     build:
       context: ./anime-frontend
@@ -71,7 +92,8 @@ services:
     networks:
       - anime-network
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
 networks:
   anime-network:
     name: anime-network

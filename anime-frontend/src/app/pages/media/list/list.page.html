@@ -1,101 +1,91 @@
 <main class="page-container">
   <header class="page-heading">
     <div>
-      <span class="eyebrow">ANIMEDB / CATÁLOGO</span>
-      <h1>Explora el universo del anime</h1>
-      <p>Encuentra tu próxima historia favorita.</p>
+      <p class="page-kicker">Catálogo</p>
+      <h1>Todos los títulos</h1>
+      <p>
+        {{ totalElements() }}
+        {{ totalElements() === 1 ? 'título disponible' : 'títulos disponibles' }}
+        en AnimeDB.
+      </p>
     </div>
 
-    <a routerLink="/search" class="search-link">⌕ Buscar títulos</a>
+    <a routerLink="/search" class="search-link">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.2 4.2" />
+      </svg>
+      Buscar títulos
+    </a>
   </header>
 
   <form class="filters" (ngSubmit)="applyFilters()">
-    <div class="filter-group">
-      <label for="search">Buscar</label>
-      <input
-        id="search"
-        name="search"
-        type="search"
-        [(ngModel)]="search"
-        placeholder="Título, sinopsis..."
-      />
-    </div>
+    <input
+      id="search"
+      name="search"
+      type="search"
+      [(ngModel)]="search"
+      placeholder="Buscar por título, sinopsis..."
+      aria-label="Buscar en el catálogo"
+    />
 
-    <div class="filter-group">
-      <label for="category">Categoría</label>
-      <select id="category" name="category" [(ngModel)]="selectedCategory">
-        @for (category of categories; track category.value) {
-          <option [value]="category.value">{{ category.label }}</option>
-        }
-      </select>
-    </div>
+    <select id="category" name="category" [(ngModel)]="selectedCategory" aria-label="Categoría">
+      @for (category of categories; track category.value) {
+        <option [value]="category.value">{{ category.label }}</option>
+      }
+    </select>
 
-    <div class="filter-group">
-      <label for="format">Formato</label>
-      <select id="format" name="format" [(ngModel)]="selectedFormat">
-        @for (format of formats; track format.value) {
-          <option [value]="format.value">{{ format.label }}</option>
-        }
-      </select>
-    </div>
+    <select id="format" name="format" [(ngModel)]="selectedFormat" aria-label="Formato">
+      @for (format of formats; track format.value) {
+        <option [value]="format.value">{{ format.label }}</option>
+      }
+    </select>
 
-    <div class="filter-actions">
-      <button type="submit" class="apply-button">Aplicar filtros</button>
-      <button type="button" class="reset-button" (click)="resetFilters()">Limpiar</button>
-    </div>
+    <button type="submit" class="apply-button">Aplicar</button>
+    <button type="button" class="reset-button" (click)="resetFilters()">Limpiar</button>
   </form>
 
-  @if (loading) {
+  @if (loading()) {
     <div class="state-message">Cargando catálogo...</div>
   }
 
-  @if (error && !loading) {
-    <div class="state-message error">
+  @if (error() && !loading()) {
+    <div class="state-message">
       <h2>No se pudo cargar el catálogo</h2>
       <p>Comprueba la conexión con el servidor e inténtalo de nuevo.</p>
       <button type="button" class="apply-button" (click)="retry()">Reintentar</button>
     </div>
   }
 
-  @if (!loading && !error) {
+  @if (!loading() && !error()) {
     <section class="catalog">
-      <div class="section-heading">
-        <div>
-          <h2>Todos los títulos</h2>
-          <p>{{ totalElements }} {{ totalElements === 1 ? 'título' : 'títulos' }} en el catálogo.</p>
-        </div>
-      </div>
-
-      @if (media.length === 0) {
+      @if (media().length === 0) {
         <div class="empty-state">
-          <span class="empty-icon">▦</span>
           <h3>No hay títulos con esos filtros</h3>
           <p>Prueba a cambiar la búsqueda o a limpiar los filtros.</p>
-          <button type="button" class="apply-button" (click)="resetFilters()">Limpiar filtros</button>
+          <button type="button" class="apply-button" (click)="resetFilters()">
+            Limpiar filtros
+          </button>
         </div>
       }
 
-      @if (media.length > 0) {
+      @if (media().length > 0) {
         <div class="media-grid">
-          @for (item of media; track item.id) {
+          @for (item of media(); track item.id) {
             <app-media-card [media]="item" />
           }
         </div>
 
-        @if (totalPages > 1) {
+        @if (totalPages() > 1) {
           <nav class="pagination" aria-label="Paginación del catálogo">
-            <button
-              type="button"
-              [disabled]="page === 0"
-              (click)="changePage(page - 1)"
-            >
+            <button type="button" [disabled]="page() === 0" (click)="changePage(page() - 1)">
               ← Anterior
             </button>
-            <span>Página {{ page + 1 }} de {{ totalPages }}</span>
+            <span>Página {{ page() + 1 }} de {{ totalPages() }}</span>
             <button
               type="button"
-              [disabled]="page >= totalPages - 1"
-              (click)="changePage(page + 1)"
+              [disabled]="page() >= totalPages() - 1"
+              (click)="changePage(page() + 1)"
             >
               Siguiente →
             </button>

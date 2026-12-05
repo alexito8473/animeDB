@@ -1,0 +1,80 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN</p>
+    <h1>Resumen</h1>
+    <p>Gestiona el catálogo, las temporadas, los vídeos y los archivos del servidor.</p>
+  </div>
+  <a routerLink="/admin/media/new" class="admin-button">+ Añadir medio</a>
+</header>
+
+<section class="admin-stats">
+  <article class="admin-stat-card">
+    <span class="admin-stat-icon">▦</span>
+    <strong>{{ mediaCount() ?? '—' }}</strong>
+    <span>Medios en el catálogo</span>
+  </article>
+  <article class="admin-stat-card">
+    <span class="admin-stat-icon">◈</span>
+    <strong>{{ genreCount() ?? '—' }}</strong>
+    <span>Géneros registrados</span>
+  </article>
+  <article class="admin-stat-card">
+    <span class="admin-stat-icon">🗀</span>
+    <strong>{{ rootFileCount() ?? '—' }}</strong>
+    <span>Elementos en la raíz de medios</span>
+  </article>
+</section>
+
+<section class="admin-card">
+  <div class="admin-section-head">
+    <div>
+      <h2>Accesos rápidos</h2>
+      <p>Las tareas más habituales del panel.</p>
+    </div>
+  </div>
+
+  <div class="admin-quick-grid">
+    <a routerLink="/admin/media" class="admin-quick-card">
+      <strong>Catálogo</strong>
+      <span>Busca, edita o elimina títulos existentes.</span>
+    </a>
+    <a routerLink="/admin/media/new" class="admin-quick-card">
+      <strong>Nuevo medio</strong>
+      <span>Crea una película, serie, OVA o especial.</span>
+    </a>
+    <a routerLink="/admin/files" class="admin-quick-card">
+      <strong>Archivos</strong>
+      <span>Sube películas, episodios y subtítulos.</span>
+    </a>
+    <a routerLink="/admin/genres" class="admin-quick-card">
+      <strong>Géneros</strong>
+      <span>Administra las categorías del catálogo.</span>
+    </a>
+  </div>
+</section>
+
+<section class="admin-card">
+  <div class="admin-section-head">
+    <div>
+      <h2>Cómo subir un vídeo</h2>
+      <p>Dos formas equivalentes de dejar un archivo disponible para el reproductor.</p>
+    </div>
+  </div>
+
+  <ol class="admin-steps">
+    <li>
+      <strong>Desde el panel:</strong> entra en un medio, abre la sección de vídeos o de un
+      episodio y usa «Subir archivo». El backend lo guarda en la carpeta correcta y crea la
+      fuente automáticamente.
+    </li>
+    <li>
+      <strong>Desde el gestor de archivos:</strong> abre
+      <a routerLink="/admin/files">Archivos</a>, crea las carpetas que necesites y sube los
+      vídeos. Después registra la ruta local en el formulario de vídeo del medio o episodio.
+    </li>
+    <li>
+      <strong>FileBrowser (opcional):</strong> en Docker, el puerto 8081 permite gestionar la
+      misma carpeta <code>/srv/anime-platform/media</code> con una interfaz de archivos.
+    </li>
+  </ol>
+</section>

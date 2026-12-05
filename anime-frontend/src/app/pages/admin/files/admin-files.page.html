@@ -1,0 +1,137 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN / ARCHIVOS</p>
+    <h1>Archivos</h1>
+    <p>
+      Gestor de la carpeta de medios del servidor. Los vídeos subidos aquí deben registrarse
+      después en la ficha o en el episodio correspondiente.
+    </p>
+  </div>
+  <button type="button" class="admin-button secondary" (click)="load(path())">
+    Actualizar
+  </button>
+</header>
+
+@if (message()) {
+  <p class="admin-message success">{{ message() }}</p>
+}
+@if (errorMessage()) {
+  <p class="admin-message error">{{ errorMessage() }}</p>
+}
+
+<section class="admin-card">
+  <nav class="files-breadcrumbs" aria-label="Ruta de carpetas">
+    @for (crumb of breadcrumbs(); track crumb.path; let last = $last) {
+      <button type="button" [disabled]="last" (click)="goToPath(crumb.path)">
+        {{ crumb.label }}
+      </button>
+      @if (!last) {
+        <span>/</span>
+      }
+    }
+  </nav>
+
+  <div class="files-toolbar">
+    <form class="files-folder-form" (ngSubmit)="createFolder()">
+      <input
+        type="text"
+        name="folderName"
+        [(ngModel)]="folderName"
+        placeholder="Nombre de la nueva carpeta"
+        aria-label="Nombre de la nueva carpeta"
+      />
+      <button type="submit" class="admin-button secondary" [disabled]="creating()">
+        {{ creating() ? 'Creando...' : '+ Crear carpeta' }}
+      </button>
+    </form>
+
+    <form class="files-upload-form" (ngSubmit)="upload()">
+      <input
+        type="file"
+        accept=".mp4,.webm,.mkv,.m4v,.mov,.ogv,.vtt,.srt,.ass,.ssa"
+        (change)="onFileSelected($event)"
+        aria-label="Archivo para subir"
+      />
+      <label class="admin-checkbox">
+        <input type="checkbox" name="overwrite" [(ngModel)]="overwrite" />
+        Sobrescribir
+      </label>
+      <button
+        type="submit"
+        class="admin-button"
+        [disabled]="uploading() || !uploadFile"
+      >
+        {{ uploading() ? 'Subiendo...' : 'Subir archivo' }}
+      </button>
+    </form>
+  </div>
+
+  <p class="files-note">
+    Ruta actual: <code>{{ path() || '/' }}</code> · Se corresponde con la carpeta
+    <code>/srv/anime-platform/media</code> del servidor.
+  </p>
+
+  @if (loading()) {
+    <p class="admin-message">Cargando archivos...</p>
+  }
+
+  @if (error() && !loading()) {
+    <div class="admin-message error">
+      <p>No se pudo abrir la carpeta.</p>
+      <button type="button" class="admin-button" (click)="load(path())">Reintentar</button>
+    </div>
+  }
+
+  @if (!loading() && !error()) {
+    @if (entries().length === 0) {
+      <div class="admin-empty">
+        <h3>Esta carpeta está vacía</h3>
+        <p>Crea una carpeta o sube un vídeo o subtítulo.</p>
+      </div>
+    } @else {
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Tipo</th>
+              <th>Tamaño</th>
+              <th>Modificado</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of entries(); track entry.path) {
+              <tr>
+                <td>
+                  <button
+                    type="button"
+                    class="file-name"
+                    [class.directory]="entry.directory"
+                    (click)="open(entry)"
+                  >
+                    <span class="file-icon">{{ entry.directory ? '🗀' : '▤' }}</span>
+                    {{ entry.name }}
+                  </button>
+                </td>
+                <td>{{ extension(entry) }}</td>
+                <td>{{ entry.directory ? '—' : formatSize(entry.size) }}</td>
+                <td>{{ formatDate(entry.modifiedAt) }}</td>
+                <td class="files-actions">
+                  @if (entry.directory) {
+                    <button type="button" class="admin-link" (click)="open(entry)">
+                      Abrir
+                    </button>
+                  }
+                  <button type="button" class="admin-link danger" (click)="remove(entry)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

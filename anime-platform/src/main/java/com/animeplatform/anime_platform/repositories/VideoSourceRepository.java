@@ -24,6 +24,14 @@ public interface VideoSourceRepository extends JpaRepository<VideoSource, Long> 
             """)
     List<VideoSource> findByEpisodeIds(@Param("episodeIds") Collection<Long> episodeIds);
 
+    @Query("""
+            select v.episode.id as episodeId, count(v) as total
+            from VideoSource v
+            where v.episode.id in :episodeIds
+            group by v.episode.id
+            """)
+    List<EpisodeVideoCount> countByEpisodeIds(@Param("episodeIds") Collection<Long> episodeIds);
+
     @Modifying
     @Query("""
             update VideoSource v set v.primarySource = false
@@ -37,4 +45,10 @@ public interface VideoSourceRepository extends JpaRepository<VideoSource, Long> 
             where v.episode.id = :episodeId and v.primarySource = true
             """)
     void clearPrimaryForEpisode(@Param("episodeId") Long episodeId);
+
+    interface EpisodeVideoCount {
+        Long getEpisodeId();
+
+        Long getTotal();
+    }
 }

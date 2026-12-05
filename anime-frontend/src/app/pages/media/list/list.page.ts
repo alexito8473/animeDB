@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -20,17 +20,17 @@ export class ListPage implements OnInit {
   private readonly mediaService = inject(MediaService);
   private readonly route = inject(ActivatedRoute);
 
-  media: MediaSummary[] = [];
-  loading = true;
-  error = false;
+  readonly media = signal<MediaSummary[]>([]);
+  readonly loading = signal(true);
+  readonly error = signal(false);
 
   search = '';
   selectedCategory: MediaCategory | '' = '';
   selectedFormat: MediaFormat | '' = '';
-  page = 0;
+  readonly page = signal(0);
   size = 12;
-  totalPages = 0;
-  totalElements = 0;
+  readonly totalPages = signal(0);
+  readonly totalElements = signal(0);
 
   readonly categories: { label: string; value: MediaCategory | '' }[] = [
     { label: 'Todas las categorías', value: '' },
@@ -59,12 +59,12 @@ export class ListPage implements OnInit {
   }
 
   loadMedia(): void {
-    this.loading = true;
-    this.error = false;
+    this.loading.set(true);
+    this.error.set(false);
 
     this.mediaService
       .getAll({
-        page: this.page,
+        page: this.page(),
         size: this.size,
         search: this.search.trim() || undefined,
         category: this.selectedCategory || undefined,
@@ -73,22 +73,22 @@ export class ListPage implements OnInit {
       })
       .subscribe({
         next: (response) => {
-          this.media = response.content ?? [];
-          this.totalPages = response.totalPages;
-          this.totalElements = response.totalElements;
-          this.page = response.number;
-          this.loading = false;
+          this.media.set(response.content ?? []);
+          this.totalPages.set(response.totalPages);
+          this.totalElements.set(response.totalElements);
+          this.page.set(response.number);
+          this.loading.set(false);
         },
         error: (err) => {
           console.error('Error al cargar el catálogo:', err);
-          this.error = true;
-          this.loading = false;
+          this.error.set(true);
+          this.loading.set(false);
         },
       });
   }
 
   applyFilters(): void {
-    this.page = 0;
+    this.page.set(0);
     this.loadMedia();
   }
 
@@ -100,11 +100,11 @@ export class ListPage implements OnInit {
   }
 
   changePage(newPage: number): void {
-    if (newPage < 0 || newPage >= this.totalPages) {
+    if (newPage < 0 || newPage >= this.totalPages()) {
       return;
     }
 
-    this.page = newPage;
+    this.page.set(newPage);
     this.loadMedia();
   }
 

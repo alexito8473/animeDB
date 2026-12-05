@@ -4,6 +4,7 @@ import com.animeplatform.anime_platform.config.PublicUrlBuilder;
 import com.animeplatform.anime_platform.config.exceptions.BadRequestException;
 import com.animeplatform.anime_platform.config.exceptions.ConflictException;
 import com.animeplatform.anime_platform.config.exceptions.ResourceNotFoundException;
+import com.animeplatform.anime_platform.dtos.StorageUploadResponse;
 import com.animeplatform.anime_platform.dtos.SubtitleRequest;
 import com.animeplatform.anime_platform.dtos.SubtitleResponse;
 import com.animeplatform.anime_platform.dtos.VideoSourceRequest;
@@ -13,6 +14,7 @@ import com.animeplatform.anime_platform.models.Media;
 import com.animeplatform.anime_platform.models.Subtitle;
 import com.animeplatform.anime_platform.models.VideoSource;
 import com.animeplatform.anime_platform.models.enums.SourceType;
+import com.animeplatform.anime_platform.models.enums.SubtitleFormat;
 import com.animeplatform.anime_platform.repositories.EpisodeRepository;
 import com.animeplatform.anime_platform.repositories.MediaRepository;
 import com.animeplatform.anime_platform.repositories.SubtitleRepository;
@@ -20,6 +22,7 @@ import com.animeplatform.anime_platform.repositories.VideoSourceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URI;
 import java.util.ArrayList;
@@ -38,6 +41,7 @@ public class VideoService {
     private final SubtitleRepository subtitleRepository;
     private final MediaRepository mediaRepository;
     private final EpisodeRepository episodeRepository;
+    private final StorageService storageService;
     private final PublicUrlBuilder urlBuilder;
 
     // ============================================================
@@ -128,6 +132,62 @@ public class VideoService {
     }
 
     @Transactional
+    public VideoSourceResponse uploadForMedia(
+            Long mediaId,
+            MultipartFile file,
+            String label,
+            String quality,
+            String audioLanguage,
+            Boolean primary,
+            boolean overwrite
+    ) {
+        Media media = findMedia(mediaId);
+        StorageUploadResponse stored = storageService.storeVideoForMedia(media, file, overwrite);
+
+        VideoSourceRequest request = new VideoSourceRequest(
+                label,
+                SourceType.LOCAL,
+                stored.path(),
+                stored.mimeType(),
+                quality,
+                audioLanguage,
+                primary,
+                stored.size(),
+                null
+        );
+
+        return createForMedia(mediaId, request);
+    }
+
+    @Transactional
+    public VideoSourceResponse uploadForEpisode(
+            Long episodeId,
+            MultipartFile file,
+            String label,
+            String quality,
+            String audioLanguage,
+            Boolean primary,
+            boolean overwrite
+    ) {
+        Episode episode = findEpisode(episodeId);
+        StorageUploadResponse stored = storageService.storeVideoForEpisode(episode, file, overwrite);
+
+        VideoSourceRequest request = new VideoSourceRequest(
+                label,
+                SourceType.LOCAL,
+                stored.path(),
+                stored.mimeType(),
+                quality,
+                audioLanguage,
+                primary,
+                stored.size(),
+                null
+        );
+
+        return createForEpisode(episodeId, request);
+    }
+
+    @Transactional
     public VideoSourceResponse update(Long videoSourceId, VideoSourceRequest request) {
         VideoSource source = findVideoSource(videoSourceId);
         apply(source, request, false, true);
@@ -149,8 +209,36 @@ public class VideoService {
     // ============================================================
 
     @Transactional
-    public SubtitleResponse addSubtitle(Long videoSourceId, SubtitleRequest request) {
+    public SubtitleResponse uploadSubtitle(
+            Long videoSourceId,
+            MultipartFile file,
+            String languageCode,
+            String label,
+            Boolean defaultSubtitle
+    ) {
         VideoSource source = findVideoSource(videoSourceId);
+        String language = normalizeLanguage(languageCode);
+        SubtitleFormat format = subtitleFormat(file == null ? null : file.getOriginalFilename());
+
+        if (subtitleRepository.existsByVideoSourceIdAndLanguageCodeAndFormat(
+                source.getId(), language, format)) {
+            throw new ConflictException("Ya existe un subtítulo para ese idioma y formato");
+        }
+
+        StorageUploadResponse stored =
+                storageService.storeSubtitleForVideo(source, file, language);
+
+        return addSubtitle(videoSourceId, new SubtitleRequest(
+                language,
+                label,
+                format,
+                stored.path(),
+                defaultSubtitle
+        ));
+    }
+
+    @Transactional
+    public SubtitleResponse addSubtitle(Long videoSourceId, SubtitleRequest request) {        VideoSource source = findVideoSource(videoSourceId);
         String languageCode = normalizeLanguage(request.languageCode());
 
         if (subtitleRepository.existsByVideoSourceIdAndLanguageCodeAndFormat(
@@ -329,6 +417,30 @@ public class VideoService {
     private VideoSource findVideoSource(Long id) {
         return videoSourceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró la fuente de vídeo " + id));
+    }
+
+    private Media findMedia(Long id) {
+        return mediaRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el título " + id));
+    }
+
+    private Episode findEpisode(Long id) {
+        return episodeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el episodio " + id));
+    }
+
+    private SubtitleFormat subtitleFormat(String filename) {
+        String name = filename == null ? "" : filename.toLowerCase(Locale.ROOT);
+        int dot = name.lastIndexOf('.');
+        String extension = dot < 0 ? "" : name.substring(dot + 1);
+
+        return switch (extension) {
+            case "vtt", "srt" -> SubtitleFormat.VTT;
+            case "ass" -> SubtitleFormat.ASS;
+            case "ssa" -> SubtitleFormat.SSA;
+            default -> throw new BadRequestException(
+                    "El subtítulo debe ser un archivo vtt, srt, ass o ssa");
+        };
     }
 
     private Map<Long, List<Subtitle>> subtitlesBySource(List<VideoSource> sources) {

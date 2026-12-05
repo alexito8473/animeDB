@@ -1,38 +1,37 @@
 <header class="navbar">
   <a class="brand" routerLink="/" aria-label="AnimeDB, inicio">
-    <span class="brand-icon">◉</span>
-    <span>Anime<span class="brand-accent">DB</span></span>
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="currentColor" />
+      <path d="M13 10.2v11.6L23 16z" fill="#061017" />
+    </svg>
+    <span class="brand-name">ANIMEDB</span>
   </a>
 
   <nav class="nav-links" aria-label="Navegación principal">
-    <a
-      routerLink="/"
-      [routerLinkActiveOptions]="{ exact: true }"
-      routerLinkActive="active"
-      class="nav-link"
-    >
-      <span class="nav-icon">⌂</span>
-      <span>Inicio</span>
+    <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">
+      Inicio
     </a>
-
     <a
       routerLink="/media"
-      routerLinkActive="active"
       [routerLinkActiveOptions]="{ exact: true }"
-      class="nav-link"
+      routerLinkActive="active"
     >
-      <span class="nav-icon">▦</span>
-      <span>Catálogo</span>
+      Catálogo
     </a>
-
-    <a routerLink="/search" routerLinkActive="active" class="nav-link">
-      <span class="nav-icon">⌕</span>
-      <span>Buscar</span>
-    </a>
+    <a routerLink="/media" [queryParams]="{ format: 'SERIES' }">Series</a>
+    <a routerLink="/media" [queryParams]="{ format: 'MOVIE' }">Películas</a>
+    <a routerLink="/search" routerLinkActive="active">Buscar</a>
   </nav>
 
-  <a routerLink="/search" class="search-box">
-    <span class="search-icon">⌕</span>
-    <span>Buscar anime, película, serie...</span>
-  </a>
+  <div class="nav-actions">
+    <a routerLink="/search" class="search-box" aria-label="Buscar títulos">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.2 4.2" />
+      </svg>
+      <span>Buscar títulos, series...</span>
+    </a>
+
+    <a routerLink="/admin" class="admin-entry">Admin</a>
+  </div>
 </header>

@@ -1,6 +1,8 @@
 package com.animeplatform.anime_platform.repositories;
 
 import com.animeplatform.anime_platform.models.Episode;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,6 +16,21 @@ import java.util.Optional;
 public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     List<Episode> findBySeasonIdOrderByEpisodeNumberAsc(Long seasonId);
+
+    @Query("""
+            select e from Episode e
+            where e.season.id = :seasonId
+              and (
+                :q is null
+                or lower(e.title) like lower(concat('%', :q, '%'))
+                or cast(e.episodeNumber as string) like concat('%', :q, '%')
+              )
+            """)
+    Page<Episode> searchBySeason(
+            @Param("seasonId") Long seasonId,
+            @Param("q") String q,
+            Pageable pageable
+    );
 
     Optional<Episode> findBySeasonIdAndEpisodeNumber(Long seasonId, Integer episodeNumber);
 

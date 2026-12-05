@@ -178,6 +178,22 @@ public class ImageService {
         return ProfileImageSet.empty();
     }
 
+    @Transactional(readOnly = true)
+    public List<ImageResponse> list(ImageOwnerType ownerType, Long ownerId) {
+        if (ownerType == null || ownerId == null) {
+            throw new BadRequestException("El propietario de las imágenes es obligatorio");
+        }
+
+        List<ImageAssetRepository.ImageMetadata> rows = switch (ownerType) {
+            case MEDIA -> imageAssetRepository.findMetadataByMediaIds(List.of(ownerId));
+            case SEASON -> imageAssetRepository.findMetadataBySeasonIds(List.of(ownerId));
+            case EPISODE -> imageAssetRepository.findMetadataByEpisodeIds(List.of(ownerId));
+            case PROFILE -> imageAssetRepository.findMetadataByProfileIds(List.of(ownerId));
+        };
+
+        return rows.stream().map(this::toResponse).toList();
+    }
+
     // ============================================================
     // SERVIR IMAGEN
     // ============================================================

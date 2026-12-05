@@ -8,133 +8,163 @@
 .navbar {
   display: flex;
   align-items: center;
-  gap: 44px;
-  min-height: 72px;
-  padding: 0 6%;
-  background: rgba(8, 13, 23, 0.94);
-  border-bottom: 1px solid rgba(154, 177, 211, 0.12);
-  backdrop-filter: blur(18px);
+  gap: 30px;
+  min-height: 64px;
+  padding: 0 clamp(16px, 4vw, 48px);
+  border-bottom: 1px solid #ffffff0d;
+  background: #0b1017f2;
+  backdrop-filter: blur(14px);
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  color: #f4f7fc;
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -1px;
+  gap: 9px;
+  color: var(--accent);
   text-decoration: none;
 }
 
-.brand-icon {
-  color: #2388ff;
-  font-size: 32px;
-  line-height: 1;
+.brand-mark {
+  width: 26px;
+  height: 26px;
 }
 
-.brand-accent {
-  color: #2388ff;
+.brand-name {
+  color: var(--text);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
 }
 
 .nav-links {
   display: flex;
+  align-items: stretch;
   align-self: stretch;
-  gap: 26px;
+  gap: 22px;
+
+  a {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 0;
+    color: var(--muted);
+    font-size: 0.83rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.15s ease;
+
+    &:hover,
+    &.active {
+      color: var(--text);
+    }
+
+    &.active::after {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 2px;
+      background: var(--accent);
+      content: '';
+    }
+  }
 }
 
-.nav-link {
-  position: relative;
-  display: inline-flex;
+.nav-actions {
+  display: flex;
   align-items: center;
-  gap: 8px;
-  color: #9ba9bf;
-  font-size: 13px;
-  text-decoration: none;
-  transition: color 0.2s ease;
-
-  &:hover,
-  &.active {
-    color: #f4f7fc;
-  }
-
-  &.active::after {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    height: 2px;
-    background: #2388ff;
-    content: '';
-  }
-}
-
-.nav-icon {
-  font-size: 20px;
+  gap: 16px;
+  margin-left: auto;
 }
 
 .search-box {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: min(320px, 30%);
-  margin-left: auto;
-  padding: 11px 16px;
-  color: #7f90aa;
-  background: #172236;
-  border: 1px solid transparent;
-  border-radius: 30px;
-  font-size: 12px;
+  gap: 8px;
+  width: min(260px, 26vw);
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #0e151d;
+  color: var(--muted-2);
+  font-size: 0.78rem;
   text-decoration: none;
-  transition: border-color 0.2s ease;
+
+  svg {
+    width: 15px;
+    height: 15px;
+    flex: 0 0 15px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.8;
+  }
 
   &:hover {
-    border-color: rgba(35, 136, 255, 0.45);
+    border-color: var(--border-strong);
+    color: var(--muted);
   }
 }
 
-.search-icon {
-  color: #e0e9f8;
-  font-size: 20px;
-  line-height: 1;
+.admin-entry {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 980px) {
+  .nav-links a:nth-child(3),
+  .nav-links a:nth-child(4) {
+    display: none;
+  }
+
+  .search-box span {
+    display: none;
+  }
+
+  .search-box {
+    width: 36px;
+    height: 36px;
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@media (max-width: 680px) {
   .navbar {
     flex-wrap: wrap;
-    justify-content: space-between;
     gap: 0;
-    padding: 12px 5%;
-  }
-
-  .brand {
-    font-size: 21px;
+    padding: 10px 16px;
   }
 
   .nav-links {
     order: 3;
-    justify-content: space-between;
     width: 100%;
-    height: 44px;
-    margin-top: 10px;
-  }
-
-  .nav-link {
-    flex: 1;
-    justify-content: center;
-    font-size: 12px;
-  }
-
-  .search-box {
-    width: 42px;
     height: 40px;
-    justify-content: center;
-    margin-left: auto;
-    padding: 0;
+    justify-content: space-between;
+    gap: 8px;
 
-    > span:last-child {
-      display: none;
+    a {
+      flex: 1;
+      justify-content: center;
+      font-size: 0.76rem;
     }
+  }
+
+  .brand-name {
+    font-size: 0.95rem;
+  }
+
+  .admin-entry {
+    display: none;
   }
 }

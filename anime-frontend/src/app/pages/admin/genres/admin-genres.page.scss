@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+.genre-description {
+  max-width: 420px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.genre-actions {
+  display: flex;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+code {
+  padding: 2px 5px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 0.74rem;
+}

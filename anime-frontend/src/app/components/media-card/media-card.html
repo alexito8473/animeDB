@@ -1,21 +1,26 @@
-<a class="media-card" [routerLink]="['/media', media().slug]">
-  <div
-    class="media-art"
-    [class.movie-art]="media().format === 'MOVIE'"
-    [class.series-art]="media().format === 'SERIES'"
-    [class.special-art]="media().format !== 'MOVIE' && media().format !== 'SERIES'"
-  >
+<a class="media-card" [routerLink]="['/media', media().slug]" [attr.aria-label]="media().title">
+  <div class="poster">
     @if (posterUrl(); as poster) {
-      <img class="media-poster" [src]="poster" [alt]="media().title" loading="lazy" />
+      <img [src]="poster" [alt]="media().title" loading="lazy" />
+    } @else {
+      <div class="poster-fallback">
+        <span>{{ media().title }}</span>
+      </div>
     }
 
-    <span class="media-badge">{{ formatLabel(media().format) }}</span>
-    <strong>{{ media().title }}</strong>
-  </div>
+    <span class="format-badge">{{ formatLabel(media().format) }}</span>
+    <span class="play-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M8 5.5v13l11-6.5z" />
+      </svg>
+    </span>
 
-  <div class="media-info">
-    <h3>{{ media().title }}</h3>
-    <p>{{ media().releaseYear || 'Año desconocido' }} · {{ categoryLabel(media().category) }}</p>
-    <span class="status">{{ statusLabel(media().status) }}</span>
+    <div class="card-body">
+      <strong>{{ media().title }}</strong>
+      <span>
+        {{ media().releaseYear || 'Sin año' }} · {{ categoryLabel(media().category) }}
+      </span>
+      <small>{{ statusLabel(media().status) }}</small>
+    </div>
   </div>
 </a>

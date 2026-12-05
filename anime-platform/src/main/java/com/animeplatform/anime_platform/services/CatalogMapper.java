@@ -2,6 +2,7 @@ package com.animeplatform.anime_platform.services;
 
 import com.animeplatform.anime_platform.dtos.EpisodeImageSet;
 import com.animeplatform.anime_platform.dtos.EpisodeResponse;
+import com.animeplatform.anime_platform.dtos.EpisodeSummaryResponse;
 import com.animeplatform.anime_platform.dtos.GenreResponse;
 import com.animeplatform.anime_platform.dtos.MediaDetailResponse;
 import com.animeplatform.anime_platform.dtos.MediaImageSet;
@@ -123,6 +124,26 @@ public class CatalogMapper {
                 episode.getStatus(),
                 imageUrl(safeImages.thumbnail()),
                 videos
+        );
+    }
+
+    public EpisodeSummaryResponse toEpisodeSummary(
+            Episode episode,
+            EpisodeImageSet images,
+            long videoCount
+    ) {
+        EpisodeImageSet safeImages = images == null ? EpisodeImageSet.empty() : images;
+
+        return new EpisodeSummaryResponse(
+                episode.getId(),
+                episode.getEpisodeNumber(),
+                episode.getTitle(),
+                episode.getSynopsis(),
+                episode.getDurationSeconds(),
+                episode.getAirDate(),
+                episode.getStatus(),
+                imageUrl(safeImages.thumbnail()),
+                videoCount
         );
     }
 

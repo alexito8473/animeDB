@@ -1,0 +1,115 @@
+<article class="video-card">
+  <header class="video-head">
+    <div class="video-title">
+      <strong>{{ video().label || 'Fuente de vídeo' }}</strong>
+      <span class="video-badges">
+        <span>{{ video().sourceType === 'LOCAL' ? 'Local' : 'URL' }}</span>
+        @if (video().quality) {
+          <span>{{ video().quality }}</span>
+        }
+        @if (video().audioLanguage) {
+          <span>Audio: {{ video().audioLanguage }}</span>
+        }
+        @if (video().primary) {
+          <span class="primary">Principal</span>
+        }
+      </span>
+    </div>
+
+    @if (showDelete()) {
+      <button
+        type="button"
+        class="admin-link danger"
+        [disabled]="deleting()"
+        (click)="deleteVideo()"
+      >
+        {{ deleting() ? 'Eliminando...' : 'Eliminar' }}
+      </button>
+    }
+  </header>
+
+  <p class="video-url" [title]="streamUrl()">{{ streamUrl() }}</p>
+
+  <div class="video-meta">
+    <span>{{ formatBytes(video().sizeBytes) }}</span>
+    @if (video().durationSeconds) {
+      <span>{{ video().durationSeconds }} s</span>
+    }
+    @if (video().mimeType) {
+      <span>{{ video().mimeType }}</span>
+    }
+  </div>
+
+  <div class="subtitle-row">
+    <span class="subtitle-label">Subtítulos</span>
+    @for (subtitle of video().subtitles; track subtitle.id) {
+      <span class="subtitle-chip">
+        {{ subtitle.languageCode }}
+        <small>{{ subtitle.format }}</small>
+        <button
+          type="button"
+          aria-label="Eliminar subtítulo"
+          (click)="deleteSubtitle(subtitle)"
+        >
+          ×
+        </button>
+      </span>
+    } @empty {
+      <span class="subtitle-empty">Ninguno todavía</span>
+    }
+  </div>
+
+  <details class="subtitle-form">
+    <summary>+ Añadir subtítulo</summary>
+
+    <div class="subtitle-form-body">
+      <input
+        type="file"
+        accept=".vtt,.srt,.ass,.ssa"
+        (change)="onSubtitleFileSelected($event)"
+        aria-label="Archivo de subtítulos"
+      />
+
+      <input
+        type="text"
+        placeholder="Código (es, en...)"
+        [(ngModel)]="languageCode"
+        [ngModelOptions]="{ standalone: true }"
+        aria-label="Código de idioma"
+      />
+
+      <input
+        type="text"
+        placeholder="Etiqueta (Español)"
+        [(ngModel)]="subtitleLabel"
+        [ngModelOptions]="{ standalone: true }"
+        aria-label="Etiqueta del subtítulo"
+      />
+
+      <label class="subtitle-default">
+        <input
+          type="checkbox"
+          [(ngModel)]="defaultSubtitle"
+          [ngModelOptions]="{ standalone: true }"
+        />
+        Predeterminado
+      </label>
+
+      <button
+        type="button"
+        class="admin-button small"
+        [disabled]="uploading() || !subtitleFile"
+        (click)="uploadSubtitle()"
+      >
+        {{ uploading() ? 'Subiendo...' : 'Subir' }}
+      </button>
+    </div>
+  </details>
+
+  @if (message()) {
+    <p class="video-message success">{{ message() }}</p>
+  }
+  @if (error()) {
+    <p class="video-message error">{{ error() }}</p>
+  }
+</article>

@@ -14,6 +14,18 @@ export interface Episode {
   videos: VideoSource[];
 }
 
+export interface EpisodeSummary {
+  id: number;
+  episodeNumber: number;
+  title: string;
+  synopsis?: string | null;
+  durationSeconds?: number | null;
+  airDate?: string | null;
+  status: EpisodeStatus;
+  thumbnailUrl?: string | null;
+  videoCount: number;
+}
+
 export interface EpisodeRequest {
   episodeNumber: number;
   title: string;

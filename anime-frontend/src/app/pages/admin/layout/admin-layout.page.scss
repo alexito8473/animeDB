@@ -1,0 +1,118 @@
+:host {
+  display: block;
+}
+
+.admin-sidebar {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 16px;
+  border-bottom: 1px solid var(--border);
+
+  strong {
+    display: block;
+    font-size: 0.95rem;
+    font-weight: 650;
+  }
+
+  small {
+    color: var(--muted-2);
+    font-size: 0.72rem;
+  }
+}
+
+.admin-brand-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 6px;
+  background: #12222b;
+  color: var(--accent);
+  font-size: 1rem;
+}
+
+.admin-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 9px 11px;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 0.85rem;
+    text-decoration: none;
+
+    > span:first-child {
+      width: 18px;
+      color: var(--muted-2);
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    &:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    &.active {
+      background: #12222b;
+      color: var(--text);
+
+      > span:first-child {
+        color: var(--accent);
+      }
+    }
+  }
+}
+
+.admin-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 16px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.78rem;
+
+  a {
+    color: var(--muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+}
+
+.admin-note {
+  margin: 4px 0 0;
+  color: var(--muted-2);
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .admin-sidebar {
+    position: static;
+  }
+
+  .admin-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

@@ -1,0 +1,131 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN</p>
+    <h1>Medios</h1>
+    <p>{{ totalElements() }} títulos en el catálogo.</p>
+  </div>
+  <a routerLink="/admin/media/new" class="admin-button">+ Añadir medio</a>
+</header>
+
+<form class="admin-filters" (ngSubmit)="applyFilters()">
+  <input
+    type="search"
+    name="search"
+    [(ngModel)]="search"
+    placeholder="Buscar por título o sinopsis..."
+    aria-label="Buscar medios"
+  />
+
+  <select name="category" [(ngModel)]="category" aria-label="Categoría">
+    @for (item of categories; track item.value) {
+      <option [value]="item.value">{{ item.label }}</option>
+    }
+  </select>
+
+  <select name="format" [(ngModel)]="format" aria-label="Formato">
+    @for (item of formats; track item.value) {
+      <option [value]="item.value">{{ item.label }}</option>
+    }
+  </select>
+
+  <select name="status" [(ngModel)]="status" aria-label="Estado">
+    @for (item of statuses; track item.value) {
+      <option [value]="item.value">{{ item.label }}</option>
+    }
+  </select>
+
+  <button type="submit" class="admin-button">Filtrar</button>
+  <button type="button" class="admin-button secondary" (click)="resetFilters()">
+    Limpiar
+  </button>
+</form>
+
+@if (loading()) {
+  <p class="admin-message">Cargando medios...</p>
+}
+
+@if (error() && !loading()) {
+  <div class="admin-message error">
+    <p>No se pudieron cargar los medios.</p>
+    <button type="button" class="admin-button" (click)="load()">Reintentar</button>
+  </div>
+}
+
+@if (!loading() && !error()) {
+  @if (media().length === 0) {
+    <div class="admin-empty">
+      <h3>No hay medios con esos filtros</h3>
+      <p>Cambia la búsqueda o crea un título nuevo.</p>
+      <a routerLink="/admin/media/new" class="admin-button">+ Añadir medio</a>
+    </div>
+  } @else {
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Título</th>
+            <th>Tipo</th>
+            <th>Año</th>
+            <th>Estado</th>
+            <th>Destacado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of media(); track item.id) {
+            <tr>
+              <td class="admin-thumb-cell">
+                @if (posterUrl(item); as poster) {
+                  <img class="admin-thumb" [src]="poster" [alt]="item.title" />
+                } @else {
+                  <span class="admin-thumb placeholder">▦</span>
+                }
+              </td>
+              <td>
+                <strong>{{ item.title }}</strong>
+                <span class="admin-slug">{{ item.slug }}</span>
+              </td>
+              <td>
+                <span class="admin-badge">{{ formatLabel(item.format) }}</span>
+                <span class="admin-badge muted">{{ categoryLabel(item.category) }}</span>
+              </td>
+              <td>{{ item.releaseYear || '—' }}</td>
+              <td>{{ statusLabel(item.status) }}</td>
+              <td>{{ item.featured ? 'Sí' : 'No' }}</td>
+              <td class="admin-row-actions">
+                <a [routerLink]="['/admin/media', item.id, 'edit']" class="admin-link">Editar</a>
+                <a [routerLink]="['/admin/media', item.id]" class="admin-link">Gestionar</a>
+                <a [routerLink]="['/media', item.slug]" class="admin-link muted" target="_blank">
+                  Ver
+                </a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (totalPages() > 1) {
+      <nav class="admin-pagination" aria-label="Paginación de medios">
+        <button
+          type="button"
+          class="admin-button secondary"
+          [disabled]="page() === 0"
+          (click)="changePage(page() - 1)"
+        >
+          ← Anterior
+        </button>
+        <span>Página {{ page() + 1 }} de {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="admin-button secondary"
+          [disabled]="page() >= totalPages() - 1"
+          (click)="changePage(page() + 1)"
+        >
+          Siguiente →
+        </button>
+      </nav>
+    }
+  }
+}

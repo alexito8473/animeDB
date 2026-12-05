@@ -1,0 +1,239 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN / MEDIOS</p>
+    <h1>{{ isEdit ? 'Editar medio' : 'Nuevo medio' }}</h1>
+    <p>
+      {{
+        isEdit
+          ? 'Actualiza los metadatos del título. Los vídeos y temporadas se gestionan aparte.'
+          : 'Crea la ficha del título. Después podrás añadir temporadas, vídeos e imágenes.'
+      }}
+    </p>
+  </div>
+  <a routerLink="/admin/media" class="admin-button secondary">← Volver</a>
+</header>
+
+@if (loading()) {
+  <p class="admin-message">Cargando datos del medio...</p>
+}
+
+@if (error() && !loading()) {
+  <div class="admin-message error">
+    <p>No se pudo cargar el medio.</p>
+    <button type="button" class="admin-button" (click)="loadMedia(mediaId!)">
+      Reintentar
+    </button>
+  </div>
+}
+
+@if (!loading() && !error()) {
+  @if (message()) {
+    <p class="admin-message success">{{ message() }}</p>
+  }
+  @if (errorMessage()) {
+    <p class="admin-message error">{{ errorMessage() }}</p>
+  }
+
+  <form (ngSubmit)="save()" class="admin-form">
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Identidad</h2>
+          <p>Título, formato y sinopsis que verá el público.</p>
+        </div>
+      </div>
+
+      <div class="admin-form-grid">
+        <label class="admin-field">
+          <span>Título *</span>
+          <input name="title" type="text" [(ngModel)]="form.title" required />
+        </label>
+
+        <label class="admin-field">
+          <span>Título original</span>
+          <input name="originalTitle" type="text" [(ngModel)]="form.originalTitle" />
+        </label>
+
+        <label class="admin-field">
+          <span>Slug (URL)</span>
+          <input
+            name="slug"
+            type="text"
+            [(ngModel)]="form.slug"
+            placeholder="se genera a partir del título"
+          />
+        </label>
+
+        <label class="admin-field">
+          <span>Categoría</span>
+          <select name="category" [(ngModel)]="form.category">
+            @for (category of categories; track category) {
+              <option [value]="category">{{ category }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="admin-field">
+          <span>Formato</span>
+          <select name="format" [(ngModel)]="form.format">
+            @for (format of formats; track format) {
+              <option [value]="format">{{ format }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="admin-field">
+          <span>Estado</span>
+          <select name="status" [(ngModel)]="form.status">
+            @for (status of statuses; track status) {
+              <option [value]="status">{{ status }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="admin-field admin-field-full">
+          <span>Sinopsis</span>
+          <textarea name="synopsis" rows="5" [(ngModel)]="form.synopsis"></textarea>
+        </label>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Clasificación</h2>
+          <p>Años, edad recomendada y demografía.</p>
+        </div>
+      </div>
+
+      <div class="admin-form-grid">
+        <label class="admin-field">
+          <span>Año de estreno</span>
+          <input name="releaseYear" type="number" [(ngModel)]="form.releaseYear" />
+        </label>
+
+        <label class="admin-field">
+          <span>Año de fin</span>
+          <input name="endYear" type="number" [(ngModel)]="form.endYear" />
+        </label>
+
+        <label class="admin-field">
+          <span>Edad mínima</span>
+          <select name="minAge" [(ngModel)]="form.minAge">
+            @for (age of ages; track age) {
+              <option [ngValue]="age">+{{ age }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="admin-field">
+          <span>Demografía</span>
+          <select name="demographic" [(ngModel)]="form.demographic">
+            <option value="">Sin definir</option>
+            @for (demographic of demographics; track demographic) {
+              <option [value]="demographic">{{ demographic }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="admin-field">
+          <span>Duración de película (min)</span>
+          <input name="durationMinutes" type="number" [(ngModel)]="form.durationMinutes" />
+        </label>
+
+        <label class="admin-field">
+          <span>Duración por episodio (min)</span>
+          <input
+            name="episodeDurationMinutes"
+            type="number"
+            [(ngModel)]="form.episodeDurationMinutes"
+          />
+        </label>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Producción y publicación</h2>
+          <p>Estudio, país y tráiler externo.</p>
+        </div>
+      </div>
+
+      <div class="admin-form-grid">
+        <label class="admin-field">
+          <span>Estudio</span>
+          <input name="studio" type="text" [(ngModel)]="form.studio" />
+        </label>
+
+        <label class="admin-field">
+          <span>País</span>
+          <input name="country" type="text" [(ngModel)]="form.country" />
+        </label>
+
+        <label class="admin-field admin-field-full">
+          <span>URL del tráiler</span>
+          <input
+            name="trailerUrl"
+            type="url"
+            [(ngModel)]="form.trailerUrl"
+            placeholder="https://..."
+          />
+        </label>
+
+        <label class="admin-checkbox admin-field-full">
+          <input name="featured" type="checkbox" [(ngModel)]="form.featured" />
+          <span>Destacar en la portada</span>
+        </label>
+      </div>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Géneros</h2>
+          <p>Selecciona todos los que correspondan.</p>
+        </div>
+      </div>
+
+      @if (genres().length === 0) {
+        <p class="admin-muted">
+          No hay géneros todavía. <a routerLink="/admin/genres">Crea uno aquí</a>.
+        </p>
+      } @else {
+        <div class="admin-genre-grid">
+          @for (genre of genres(); track genre.id) {
+            <label class="admin-checkbox">
+              <input
+                type="checkbox"
+                [checked]="selectedGenreIds().includes(genre.id)"
+                (change)="toggleGenre(genre.id, $event)"
+              />
+              <span>{{ genre.name }}</span>
+            </label>
+          }
+        </div>
+      }
+    </section>
+
+    <div class="admin-form-actions">
+      <button type="submit" class="admin-button" [disabled]="saving()">
+        {{ saving() ? 'Guardando...' : isEdit ? 'Guardar cambios' : 'Crear medio' }}
+      </button>
+
+      @if (isEdit) {
+        <a [routerLink]="['/admin/media', mediaId]" class="admin-button secondary">
+          Gestionar contenido
+        </a>
+        <button
+          type="button"
+          class="admin-button danger"
+          [disabled]="deleting()"
+          (click)="deleteMedia()"
+        >
+          {{ deleting() ? 'Eliminando...' : 'Eliminar medio' }}
+        </button>
+      }
+    </div>
+  </form>
+}

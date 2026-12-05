@@ -1,0 +1,46 @@
+<div class="admin-shell">
+  <aside class="admin-sidebar">
+    <div class="admin-brand">
+      <span class="admin-brand-icon">⚙</span>
+      <div>
+        <strong>AnimeDB</strong>
+        <small>Panel de administración</small>
+      </div>
+    </div>
+
+    <nav class="admin-nav" aria-label="Secciones de administración">
+      <a routerLink="/admin" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">
+        <span>▤</span>
+        <span>Resumen</span>
+      </a>
+      <a
+        routerLink="/admin/media"
+        [routerLinkActiveOptions]="{ exact: false }"
+        routerLinkActive="active"
+      >
+        <span>▦</span>
+        <span>Medios</span>
+      </a>
+      <a routerLink="/admin/genres" routerLinkActive="active">
+        <span>◈</span>
+        <span>Géneros</span>
+      </a>
+      <a routerLink="/admin/files" routerLinkActive="active">
+        <span>🗀</span>
+        <span>Archivos</span>
+      </a>
+    </nav>
+
+    <div class="admin-sidebar-footer">
+      <a routerLink="/" class="admin-web-link">← Volver a la web</a>
+      <a routerLink="/admin/files" class="admin-filebrowser-link">
+        Gestor de vídeos
+      </a>
+      <p class="admin-note">Sin autenticación. Solo para pruebas.</p>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <router-outlet />
+  </main>
+</div>

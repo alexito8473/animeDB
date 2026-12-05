@@ -5,6 +5,7 @@ import com.animeplatform.anime_platform.config.exceptions.ResourceNotFoundExcept
 import com.animeplatform.anime_platform.dtos.EpisodeImageSet;
 import com.animeplatform.anime_platform.dtos.EpisodeRequest;
 import com.animeplatform.anime_platform.dtos.EpisodeResponse;
+import com.animeplatform.anime_platform.dtos.EpisodeSummaryResponse;
 import com.animeplatform.anime_platform.dtos.SeasonImageSet;
 import com.animeplatform.anime_platform.dtos.SeasonRequest;
 import com.animeplatform.anime_platform.dtos.SeasonResponse;
@@ -16,7 +17,10 @@ import com.animeplatform.anime_platform.models.enums.EpisodeStatus;
 import com.animeplatform.anime_platform.repositories.EpisodeRepository;
 import com.animeplatform.anime_platform.repositories.MediaRepository;
 import com.animeplatform.anime_platform.repositories.SeasonRepository;
+import com.animeplatform.anime_platform.repositories.VideoSourceRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +35,7 @@ public class SeasonService {
     private final MediaRepository mediaRepository;
     private final SeasonRepository seasonRepository;
     private final EpisodeRepository episodeRepository;
+    private final VideoSourceRepository videoSourceRepository;
     private final ImageService imageService;
     private final VideoService videoService;
     private final CatalogMapper mapper;
@@ -88,6 +93,62 @@ public class SeasonService {
         List<VideoSourceResponse> videos = videoService.forEpisode(episode.getId());
 
         return mapper.toEpisode(episode, images, videos);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EpisodeSummaryResponse> pageEpisodes(
+            String mediaSlug,
+            int seasonNumber,
+            String search,
+            Pageable pageable
+    ) {
+        Season season = findSeason(mediaSlug, seasonNumber);
+        return pageEpisodesForSeason(season.getId(), search, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EpisodeSummaryResponse> pageEpisodesForSeason(
+            Long seasonId,
+            String search,
+            Pageable pageable
+    ) {
+        Season season = findSeasonById(seasonId);
+        String query = search == null || search.isBlank() ? null : search.trim();
+
+        Page<Episode> page = episodeRepository.searchBySeason(season.getId(), query, pageable);
+        List<Long> episodeIds = page.getContent().stream().map(Episode::getId).toList();
+
+        Map<Long, EpisodeImageSet> images = imageService.imagesForEpisodes(episodeIds);
+        Map<Long, Long> videoCounts = videoCounts(episodeIds);
+
+        return page.map(episode -> mapper.toEpisodeSummary(
+                episode,
+                images.get(episode.getId()),
+                videoCounts.getOrDefault(episode.getId(), 0L)
+        ));
+    }
+
+    @Transactional(readOnly = true)
+    public EpisodeResponse getEpisodeById(Long episodeId) {
+        Episode episode = findEpisodeById(episodeId);
+        return mapper.toEpisode(
+                episode,
+                imageService.imagesForEpisode(episodeId),
+                videoService.forEpisode(episodeId)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public SeasonResponse getSeasonById(Long seasonId) {
+        Season season = findSeasonById(seasonId);
+        long count = episodeRepository.countBySeasonId(seasonId);
+
+        return mapper.toSeason(
+                season,
+                imageService.imagesForSeason(seasonId),
+                count,
+                List.of()
+        );
     }
 
     // ============================================================
@@ -216,6 +277,18 @@ public class SeasonService {
         Map<Long, Long> result = new HashMap<>();
         for (EpisodeRepository.SeasonEpisodeCount row : episodeRepository.countBySeasonIds(seasonIds)) {
             result.put(row.getSeasonId(), row.getTotal());
+        }
+        return result;
+    }
+
+    private Map<Long, Long> videoCounts(List<Long> episodeIds) {
+        if (episodeIds.isEmpty()) {
+            return Map.of();
+        }
+
+        Map<Long, Long> result = new HashMap<>();
+        for (VideoSourceRepository.EpisodeVideoCount row : videoSourceRepository.countByEpisodeIds(episodeIds)) {
+            result.put(row.getEpisodeId(), row.getTotal());
         }
         return result;
     }

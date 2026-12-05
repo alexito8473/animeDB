@@ -1,0 +1,120 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN / GÉNEROS</p>
+    <h1>Géneros</h1>
+    <p>Categorías que se asignan a los títulos del catálogo.</p>
+  </div>
+</header>
+
+@if (message()) {
+  <p class="admin-message success">{{ message() }}</p>
+}
+@if (errorMessage()) {
+  <p class="admin-message error">{{ errorMessage() }}</p>
+}
+
+<section class="admin-card">
+  <div class="admin-section-head">
+    <div>
+      <h2>{{ form.id ? 'Editar género' : 'Nuevo género' }}</h2>
+      <p>El slug se genera automáticamente si se deja vacío.</p>
+    </div>
+    @if (form.id) {
+      <button type="button" class="admin-link" (click)="reset()">Cancelar edición</button>
+    }
+  </div>
+
+  <form class="admin-form" (ngSubmit)="save()">
+    <div class="admin-form-grid">
+      <label class="admin-field">
+        <span>Nombre *</span>
+        <input type="text" name="genreName" [(ngModel)]="form.name" required />
+      </label>
+
+      <label class="admin-field">
+        <span>Slug</span>
+        <input
+          type="text"
+          name="genreSlug"
+          [(ngModel)]="form.slug"
+          placeholder="se genera automáticamente"
+        />
+      </label>
+
+      <label class="admin-field admin-field-full">
+        <span>Descripción</span>
+        <textarea name="genreDescription" rows="2" [(ngModel)]="form.description"></textarea>
+      </label>
+    </div>
+
+    <div class="admin-form-actions">
+      <button type="submit" class="admin-button" [disabled]="saving()">
+        {{ saving() ? 'Guardando...' : form.id ? 'Guardar género' : 'Crear género' }}
+      </button>
+      @if (form.id) {
+        <button type="button" class="admin-button secondary" (click)="reset()">
+          Descartar cambios
+        </button>
+      }
+    </div>
+  </form>
+</section>
+
+<section class="admin-card">
+  <div class="admin-section-head">
+    <div>
+      <h2>Géneros registrados</h2>
+      <p>{{ genres().length }} en el catálogo.</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="admin-message">Cargando géneros...</p>
+  }
+
+  @if (error() && !loading()) {
+    <div class="admin-message error">
+      <p>No se pudieron cargar los géneros.</p>
+      <button type="button" class="admin-button" (click)="load()">Reintentar</button>
+    </div>
+  }
+
+  @if (!loading() && !error()) {
+    @if (genres().length === 0) {
+      <div class="admin-empty">
+        <h3>No hay géneros</h3>
+        <p>Crea el primero con el formulario de arriba.</p>
+      </div>
+    } @else {
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Slug</th>
+              <th>Descripción</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (genre of genres(); track genre.id) {
+              <tr>
+                <td><strong>{{ genre.name }}</strong></td>
+                <td><code>{{ genre.slug }}</code></td>
+                <td class="genre-description">{{ genre.description || '—' }}</td>
+                <td class="genre-actions">
+                  <button type="button" class="admin-link" (click)="edit(genre)">
+                    Editar
+                  </button>
+                  <button type="button" class="admin-link danger" (click)="delete(genre)">
+                    Eliminar
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>

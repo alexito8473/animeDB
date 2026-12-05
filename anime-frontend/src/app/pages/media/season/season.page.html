@@ -1,0 +1,263 @@
+<main class="season-container">
+  <a class="back-link" [routerLink]="['/media', slug]">← Volver a {{ media()?.title || 'la ficha' }}</a>
+
+  @if (loadingMedia()) {
+    <section class="message">Cargando temporada...</section>
+  }
+
+  @if (mediaError() && !loadingMedia()) {
+    <section class="message error">
+      <h2>No se ha podido cargar este título</h2>
+      <p>Comprueba la conexión con el servidor e inténtalo de nuevo.</p>
+      <button type="button" (click)="loadMedia()">Reintentar</button>
+    </section>
+  }
+
+  @if (media(); as data) {
+    <section class="season-hero">
+      @if (backdropUrl(); as backdrop) {
+        <img class="hero-backdrop" [src]="backdrop" [alt]="data.title" />
+      }
+
+      <div class="hero-content">
+        <div class="hero-poster">
+          @if (posterUrl(); as poster) {
+            <img [src]="poster" [alt]="data.title" />
+          } @else {
+            <span>{{ data.title }}</span>
+          }
+        </div>
+
+        <div class="hero-info">
+          <p class="eyebrow">TEMPORADA {{ seasonNumber }}</p>
+          <h1>{{ season()?.title || 'Temporada ' + seasonNumber }}</h1>
+          <p class="series-title">{{ data.title }} · {{ data.releaseYear || 'Año desconocido' }}</p>
+
+          @if (season()?.synopsis) {
+            <p class="synopsis">{{ season()?.synopsis }}</p>
+          } @else if (data.synopsis) {
+            <p class="synopsis">{{ data.synopsis }}</p>
+          }
+
+          <div class="hero-meta">
+            <span>{{ season()?.episodeCount ?? 0 }} episodios</span>
+            @if (season()?.releaseYear) {
+              <span>{{ season()?.releaseYear }}</span>
+            }
+            <span>Hasta {{ PAGE_SIZE }} por página</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    @if (episodeError()) {
+      <section class="message error">
+        <p>No se ha podido cargar el episodio seleccionado.</p>
+      </section>
+    } @else if (loadingEpisode()) {
+      <section class="message player-message">Cargando episodio...</section>
+    } @else if (selectedEpisode(); as episode) {
+      <section class="player-section" id="player">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">REPRODUCIENDO</p>
+            <h2>{{ videoTitle() }}</h2>
+          </div>
+          <span class="count">{{ episodeStatusLabel(episode.status) }}</span>
+        </div>
+
+        @if (selectedVideo(); as video) {
+          <div class="player-shell">
+            <video
+              class="player-video"
+              controls
+              preload="metadata"
+              [src]="mediaUrl(video.streamUrl)"
+            >
+              @for (subtitle of video.subtitles; track subtitle.id) {
+                <track
+                  kind="subtitles"
+                  [src]="subtitleUrl(subtitle)"
+                  [srclang]="subtitle.languageCode"
+                  [label]="subtitle.label || subtitle.languageCode"
+                  [default]="subtitle.defaultSubtitle"
+                />
+              }
+            </video>
+          </div>
+
+          <div class="player-footer">
+            <div class="episode-nav">
+              <button type="button" [disabled]="!hasPrevious()" (click)="previousEpisode()">
+                ← Anterior
+              </button>
+              <button type="button" [disabled]="!hasNext()" (click)="nextEpisode()">
+                Siguiente →
+              </button>
+            </div>
+
+            @if (video.subtitles.length > 0) {
+              <p class="subtitle-note">
+                {{ video.subtitles.length }}
+                {{ video.subtitles.length === 1 ? 'subtítulo' : 'subtítulos' }} disponible{{
+                  video.subtitles.length === 1 ? '' : 's'
+                }}
+              </p>
+            }
+          </div>
+
+          @if (episode.videos.length > 1) {
+            <div class="source-list">
+              @for (source of episode.videos; track source.id) {
+                <button
+                  type="button"
+                  class="source-button"
+                  [class.active]="source.id === video.id"
+                  (click)="selectVideo(source)"
+                >
+                  <strong>{{ source.quality || source.label || 'Fuente' }}</strong>
+                  @if (source.audioLanguage) {
+                    <small>Audio: {{ source.audioLanguage }}</small>
+                  }
+                </button>
+              }
+            </div>
+          }
+        } @else {
+          <div class="empty-player">
+            <p>Este episodio todavía no tiene una fuente de vídeo disponible.</p>
+          </div>
+        }
+
+        @if (episode.synopsis) {
+          <p class="episode-synopsis">{{ episode.synopsis }}</p>
+        }
+      </section>
+    }
+
+    <section class="episodes-section">
+      <div class="section-heading episodes-heading">
+        <div>
+          <p class="eyebrow">EPISODIOS</p>
+          <h2>Lista de episodios</h2>
+        </div>
+
+        @if (episodePage(); as currentPage) {
+          <span class="count">{{ currentPage.totalElements }} en total</span>
+        }
+      </div>
+
+      <form class="episode-search" (ngSubmit)="applySearch()">
+        <input
+          type="search"
+          name="search"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          placeholder="Buscar por título o número de episodio..."
+          aria-label="Buscar episodios"
+        />
+        <button type="submit">Buscar</button>
+        @if (search()) {
+          <button type="button" class="secondary" (click)="clearSearch()">Limpiar</button>
+        }
+      </form>
+
+      @if (loadingEpisodes()) {
+        <p class="message">Cargando episodios...</p>
+      }
+
+      @if (episodesError() && !loadingEpisodes()) {
+        <div class="message error">
+          <p>No se pudieron cargar los episodios.</p>
+          <button type="button" (click)="loadEpisodes()">Reintentar</button>
+        </div>
+      }
+
+      @if (!loadingEpisodes() && !episodesError() && episodePage()?.content?.length === 0) {
+        <div class="empty-state">
+          <h3>{{ search() ? 'No hay episodios que coincidan' : 'Todavía no hay episodios' }}</h3>
+          <p>
+            {{
+              search()
+                ? 'Prueba con otra búsqueda o limpia el filtro.'
+                : 'Esta temporada todavía no tiene episodios publicados.'
+            }}
+          </p>
+          @if (search()) {
+            <button type="button" (click)="clearSearch()">Ver todos</button>
+          }
+        </div>
+      }
+
+      @if (!loadingEpisodes() && !episodesError() && episodePage(); as currentPage) {
+        @if (currentPage.content.length > 0) {
+          <div class="episode-grid">
+            @for (episode of currentPage.content; track episode.id) {
+              <button
+                type="button"
+                class="episode-card"
+                [class.active]="selectedNumber() === episode.episodeNumber"
+                (click)="selectEpisode(episode)"
+              >
+                <span class="episode-thumb">
+                  @if (thumbnailUrl(episode.thumbnailUrl); as thumbnail) {
+                    <img [src]="thumbnail" [alt]="episode.title" loading="lazy" />
+                  } @else {
+                    <span class="thumb-placeholder">E{{ episode.episodeNumber }}</span>
+                  }
+                  <span class="play-icon">▶</span>
+                </span>
+
+                <span class="episode-body">
+                  <span class="episode-top">
+                    <span class="episode-number">T{{ seasonNumber }}E{{ episode.episodeNumber }}</span>
+                    <span class="episode-status">{{ episodeStatusLabel(episode.status) }}</span>
+                  </span>
+
+                  <strong class="episode-title">{{ episode.title }}</strong>
+
+                  @if (episode.synopsis) {
+                    <span class="episode-summary">{{ episode.synopsis }}</span>
+                  }
+
+                  <span class="episode-meta">
+                    @if (episodeDurationLabel(episode.durationSeconds); as duration) {
+                      <span>{{ duration }}</span>
+                    }
+                    @if (episode.airDate) {
+                      <span>{{ formatAirDate(episode.airDate) }}</span>
+                    }
+                    <span>
+                      {{ episode.videoCount }}
+                      {{ episode.videoCount === 1 ? 'fuente' : 'fuentes' }}
+                    </span>
+                  </span>
+                </span>
+              </button>
+            }
+          </div>
+
+          @if (currentPage.totalPages > 1) {
+            <nav class="pagination" aria-label="Paginación de episodios">
+              <button
+                type="button"
+                [disabled]="currentPage.first"
+                (click)="changePage(currentPage.number - 1)"
+              >
+                ← Anterior
+              </button>
+              <span>Página {{ currentPage.number + 1 }} de {{ currentPage.totalPages }}</span>
+              <button
+                type="button"
+                [disabled]="currentPage.last"
+                (click)="changePage(currentPage.number + 1)"
+              >
+                Siguiente →
+              </button>
+            </nav>
+          }
+        }
+      }
+    </section>
+  }
+</main>

@@ -1,6 +1,6 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 
 import { MediaCard } from '../../components/media-card/media-card';
 import { MediaCategory, MediaFormat, MediaSummary } from '../../models/media.model';
@@ -19,11 +19,11 @@ export class SearchPage implements OnInit {
   query = '';
   selectedCategory: MediaCategory | '' = '';
   selectedFormat: MediaFormat | '' = '';
-  results: MediaSummary[] = [];
+  readonly results = signal<MediaSummary[]>([]);
 
-  loading = false;
-  error = false;
-  searched = false;
+  readonly loading = signal(false);
+  readonly error = signal(false);
+  readonly searched = signal(false);
 
   readonly categories: { label: string; value: MediaCategory | '' }[] = [
     { label: 'Todas las categorías', value: '' },
@@ -58,15 +58,15 @@ export class SearchPage implements OnInit {
     const term = this.query.trim();
 
     if (!term && !this.selectedCategory && !this.selectedFormat) {
-      this.results = [];
-      this.searched = false;
-      this.error = false;
+      this.results.set([]);
+      this.searched.set(false);
+      this.error.set(false);
       return;
     }
 
-    this.loading = true;
-    this.error = false;
-    this.searched = true;
+    this.loading.set(true);
+    this.error.set(false);
+    this.searched.set(true);
 
     this.mediaService
       .getAll({
@@ -79,14 +79,14 @@ export class SearchPage implements OnInit {
       })
       .subscribe({
         next: (response) => {
-          this.results = response.content ?? [];
-          this.loading = false;
+          this.results.set(response.content ?? []);
+          this.loading.set(false);
         },
         error: (err) => {
           console.error('Error al buscar medios:', err);
-          this.results = [];
-          this.error = true;
-          this.loading = false;
+          this.results.set([]);
+          this.error.set(true);
+          this.loading.set(false);
         },
       });
   }
@@ -95,8 +95,8 @@ export class SearchPage implements OnInit {
     this.query = '';
     this.selectedCategory = '';
     this.selectedFormat = '';
-    this.results = [];
-    this.searched = false;
-    this.error = false;
+    this.results.set([]);
+    this.searched.set(false);
+    this.error.set(false);
   }
 }

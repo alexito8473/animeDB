@@ -1,104 +1,104 @@
-<main class="search-container">
-  <section class="search-hero">
-    <p class="eyebrow">ENCUENTRA TU PRÓXIMA HISTORIA</p>
-    <h1>Buscar en AnimeDB</h1>
-    <p class="subtitle">Busca anime, películas, series, OVAs, ONAs y especiales.</p>
+<main class="search-page">
+  <header class="search-head">
+    <p class="kicker">Buscar</p>
+    <h1>Encuentra tu próxima historia</h1>
+    <p class="subtitle">Busca entre anime, series, películas, OVAs, ONAs y especiales.</p>
+  </header>
 
-    <form class="search-form" (ngSubmit)="searchMedia()">
-      <div class="search-input-wrapper">
-        <span class="search-icon" aria-hidden="true">⌕</span>
+  <form class="search-form" (ngSubmit)="searchMedia()">
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m16 16 4.2 4.2" />
+      </svg>
 
-        <input
-          type="search"
-          name="query"
-          [(ngModel)]="query"
-          placeholder="Escribe un título..."
-          aria-label="Título que quieres buscar"
-        />
+      <input
+        type="search"
+        name="query"
+        [(ngModel)]="query"
+        placeholder="Título, serie, película..."
+        aria-label="Título que quieres buscar"
+      />
 
-        @if (query) {
-          <button
-            type="button"
-            class="clear-button"
-            aria-label="Limpiar texto"
-            (click)="query = ''"
-          >
-            ×
-          </button>
-        }
-      </div>
+      @if (query) {
+        <button type="button" class="clear-input" aria-label="Limpiar texto" (click)="query = ''">
+          ×
+        </button>
+      }
+    </div>
 
-      <select name="category" [(ngModel)]="selectedCategory" aria-label="Filtrar por categoría">
-        @for (category of categories; track category.value) {
-          <option [value]="category.value">{{ category.label }}</option>
-        }
-      </select>
+    <select name="category" [(ngModel)]="selectedCategory" aria-label="Filtrar por categoría">
+      @for (category of categories; track category.value) {
+        <option [value]="category.value">{{ category.label }}</option>
+      }
+    </select>
 
-      <select name="format" [(ngModel)]="selectedFormat" aria-label="Filtrar por formato">
-        @for (format of formats; track format.value) {
-          <option [value]="format.value">{{ format.label }}</option>
-        }
-      </select>
+    <select name="format" [(ngModel)]="selectedFormat" aria-label="Filtrar por formato">
+      @for (format of formats; track format.value) {
+        <option [value]="format.value">{{ format.label }}</option>
+      }
+    </select>
 
-      <button type="submit" class="search-button" [disabled]="loading">
-        {{ loading ? 'Buscando...' : 'Buscar' }}
-      </button>
+    <button type="submit" class="button primary" [disabled]="loading()">
+      {{ loading() ? 'Buscando...' : 'Buscar' }}
+    </button>
 
-      <button type="button" class="reset-button" (click)="clearSearch()">Limpiar</button>
-    </form>
-  </section>
+    <button type="button" class="button ghost" (click)="clearSearch()">Limpiar</button>
+  </form>
 
-  <section class="results-section">
-    @if (loading) {
+  <section class="results">
+    @if (loading()) {
       <div class="state-message">
-        <div class="loader"></div>
+        <span class="spinner" aria-hidden="true"></span>
         <p>Buscando títulos...</p>
       </div>
     }
 
-    @if (error && !loading) {
-      <div class="state-message error">
+    @if (error() && !loading()) {
+      <div class="state-message">
         <h2>No se pudo completar la búsqueda</h2>
-        <p>Comprueba que el backend esté funcionando e inténtalo otra vez.</p>
-        <button type="button" class="search-button" (click)="searchMedia()">Reintentar</button>
+        <p>Comprueba que el servidor esté disponible e inténtalo otra vez.</p>
+        <button type="button" class="button primary" (click)="searchMedia()">Reintentar</button>
       </div>
     }
 
-    @if (!loading && !error) {
-      @if (searched) {
+    @if (!loading() && !error()) {
+      @if (searched()) {
         <div class="results-heading">
           <div>
-            <p class="eyebrow">RESULTADOS</p>
+            <p class="kicker">Resultados</p>
             <h2>
-              {{ results.length }}
-              {{ results.length === 1 ? 'título encontrado' : 'títulos encontrados' }}
+              {{ results().length }}
+              {{ results().length === 1 ? 'título encontrado' : 'títulos encontrados' }}
             </h2>
           </div>
           @if (query.trim()) {
-            <span>Búsqueda: "{{ query.trim() }}"</span>
+            <span>Búsqueda: «{{ query.trim() }}»</span>
           }
         </div>
       }
 
-      @if (!searched) {
+      @if (!searched()) {
         <div class="empty-state">
-          <div class="empty-icon">⌕</div>
+          <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.2 4.2" />
+          </svg>
           <h2>¿Qué te apetece ver?</h2>
-          <p>Escribe un título o selecciona una categoría o formato y pulsa Buscar.</p>
+          <p>Escribe un título o elige una categoría y pulsa Buscar.</p>
         </div>
       }
 
-      @if (searched && results.length === 0) {
+      @if (searched() && results().length === 0) {
         <div class="empty-state">
-          <div class="empty-icon">∅</div>
           <h2>No encontramos resultados</h2>
           <p>Prueba con otro título o cambia los filtros seleccionados.</p>
         </div>
       }
 
-      @if (results.length > 0) {
+      @if (results().length > 0) {
         <div class="results-grid">
-          @for (item of results; track item.id) {
+          @for (item of results(); track item.id) {
             <app-media-card [media]="item" />
           }
         </div>

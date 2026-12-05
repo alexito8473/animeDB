@@ -1,6 +1,7 @@
 package com.animeplatform.anime_platform.controllers;
 
 import com.animeplatform.anime_platform.dtos.EpisodeResponse;
+import com.animeplatform.anime_platform.dtos.EpisodeSummaryResponse;
 import com.animeplatform.anime_platform.dtos.MediaDetailResponse;
 import com.animeplatform.anime_platform.dtos.MediaSummaryResponse;
 import com.animeplatform.anime_platform.dtos.SeasonResponse;
@@ -76,6 +77,17 @@ public class MediaController {
             @PathVariable int seasonNumber
     ) {
         return seasonService.listEpisodes(slug, seasonNumber);
+    }
+
+    @GetMapping("/{slug}/seasons/{seasonNumber}/episodes/page")
+    public Page<EpisodeSummaryResponse> episodePage(
+            @PathVariable String slug,
+            @PathVariable int seasonNumber,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 24, sort = "episodeNumber", direction = Sort.Direction.ASC)
+            Pageable pageable
+    ) {
+        return seasonService.pageEpisodes(slug, seasonNumber, q, pageable);
     }
 
     @GetMapping("/{slug}/seasons/{seasonNumber}/episodes/{episodeNumber}")

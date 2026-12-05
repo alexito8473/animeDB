@@ -2,18 +2,25 @@ package com.animeplatform.anime_platform.controllers.admin;
 
 import com.animeplatform.anime_platform.dtos.EpisodeRequest;
 import com.animeplatform.anime_platform.dtos.EpisodeResponse;
+import com.animeplatform.anime_platform.dtos.EpisodeSummaryResponse;
 import com.animeplatform.anime_platform.dtos.SeasonRequest;
 import com.animeplatform.anime_platform.dtos.SeasonResponse;
 import com.animeplatform.anime_platform.services.SeasonService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,6 +30,26 @@ import org.springframework.web.bind.annotation.RestController;
 public class AdminSeasonController {
 
     private final SeasonService seasonService;
+
+    @GetMapping("/seasons/{id}")
+    public SeasonResponse getSeason(@PathVariable Long id) {
+        return seasonService.getSeasonById(id);
+    }
+
+    @GetMapping("/seasons/{id}/episodes")
+    public Page<EpisodeSummaryResponse> listEpisodes(
+            @PathVariable Long id,
+            @RequestParam(required = false) String q,
+            @PageableDefault(size = 24, sort = "episodeNumber", direction = Sort.Direction.ASC)
+            Pageable pageable
+    ) {
+        return seasonService.pageEpisodesForSeason(id, q, pageable);
+    }
+
+    @GetMapping("/episodes/{id}")
+    public EpisodeResponse getEpisode(@PathVariable Long id) {
+        return seasonService.getEpisodeById(id);
+    }
 
     @PutMapping("/seasons/{id}")
     public SeasonResponse updateSeason(

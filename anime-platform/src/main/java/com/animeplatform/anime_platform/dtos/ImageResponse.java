@@ -4,7 +4,7 @@ import com.animeplatform.anime_platform.models.enums.ImageType;
 
 public record ImageResponse(
         Long id,
-        ImageType type,
+        ImageType imageType,
         String url,
         Integer width,
         Integer height,

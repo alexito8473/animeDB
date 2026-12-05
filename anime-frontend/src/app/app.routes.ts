@@ -14,6 +14,10 @@ export const routes: Routes = [
     loadChildren: () => import('./routes/search/search.routes').then((m) => m.SEARCH_ROUTES),
   },
   {
+    path: 'admin',
+    loadChildren: () => import('./routes/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
+  {
     path: '**',
     loadComponent: () => import('./pages/not-found/not-found.page').then((m) => m.NotFoundPage),
   },

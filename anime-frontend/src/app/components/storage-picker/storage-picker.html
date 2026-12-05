@@ -1,0 +1,57 @@
+@if (visible()) {
+  <div class="picker-overlay" (click)="close()">
+    <section class="picker-dialog" (click)="$event.stopPropagation()" aria-modal="true">
+      <header class="picker-head">
+        <div>
+          <h2>{{ title() }}</h2>
+          <p>Selecciona un archivo de la carpeta de medios.</p>
+        </div>
+        <button type="button" class="picker-close" (click)="close()" aria-label="Cerrar">×</button>
+      </header>
+
+      <nav class="picker-breadcrumbs" aria-label="Ruta de carpetas">
+        @for (crumb of breadcrumbs(); track crumb.path; let last = $last) {
+          <button
+            type="button"
+            [disabled]="last"
+            (click)="goToPath(crumb.path)"
+          >
+            {{ crumb.label }}
+          </button>
+          @if (!last) {
+            <span>/</span>
+          }
+        }
+      </nav>
+
+      @if (loading()) {
+        <p class="picker-message">Cargando archivos...</p>
+      }
+
+      @if (error()) {
+        <p class="picker-message error">{{ error() }}</p>
+      }
+
+      @if (!loading() && !error()) {
+        @if (entries().length === 0) {
+          <p class="picker-message">Esta carpeta está vacía.</p>
+        } @else {
+          <div class="picker-list">
+            @for (entry of entries(); track entry.path) {
+              @if (isVisible(entry)) {
+                <button type="button" class="picker-entry" (click)="goTo(entry)">
+                  <span class="picker-icon">{{ entry.directory ? '🗀' : '▤' }}</span>
+                  <span class="picker-name">
+                    <strong>{{ entry.name }}</strong>
+                    <small>{{ entry.directory ? 'Carpeta' : formatSize(entry.size) }}</small>
+                  </span>
+                  <span class="picker-action">{{ entry.directory ? 'Abrir →' : 'Elegir' }}</span>
+                </button>
+              }
+            }
+          </div>
+        }
+      }
+    </section>
+  </div>
+}

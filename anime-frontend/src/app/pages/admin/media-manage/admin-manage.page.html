@@ -1,0 +1,853 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN / MEDIOS</p>
+    <h1>{{ media()?.title || 'Gestionar medio' }}</h1>
+    <p>Temporadas, episodios, fuentes de vídeo, subtítulos e imágenes de este título.</p>
+  </div>
+
+  <div class="manage-head-actions">
+    <a [routerLink]="['/admin/media', mediaId, 'edit']" class="admin-button secondary">
+      Editar ficha
+    </a>
+    @if (media(); as data) {
+      <a [routerLink]="['/media', data.slug]" target="_blank" class="admin-button secondary">
+        Ver público
+      </a>
+    }
+    <a routerLink="/admin/media" class="admin-button secondary">← Medios</a>
+  </div>
+</header>
+
+@if (loading()) {
+  <p class="admin-message">Cargando el medio...</p>
+}
+
+@if (error() && !loading()) {
+  <div class="admin-message error">
+    <p>No se pudo cargar el medio.</p>
+    <button type="button" class="admin-button" (click)="loadMedia()">Reintentar</button>
+  </div>
+}
+
+@if (!loading() && !error() && media(); as data) {
+  <nav class="admin-tabs" aria-label="Secciones del medio">
+    <button
+      type="button"
+      [class.active]="activeTab() === 'seasons'"
+      (click)="setTab('seasons')"
+    >
+      Temporadas <span>{{ data.seasons.length }}</span>
+    </button>
+    <button
+      type="button"
+      [class.active]="activeTab() === 'episodes'"
+      (click)="setTab('episodes')"
+    >
+      Episodios
+      <span>{{ data.episodeCount }}</span>
+    </button>
+    <button
+      type="button"
+      [class.active]="activeTab() === 'videos'"
+      (click)="setTab('videos')"
+    >
+      Vídeos <span>{{ data.videos.length }}</span>
+    </button>
+    <button
+      type="button"
+      [class.active]="activeTab() === 'images'"
+      (click)="setTab('images')"
+    >
+      Imágenes <span>{{ images().length }}</span>
+    </button>
+  </nav>
+
+  @if (activeTab() === 'seasons') {
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>{{ seasonForm.id ? 'Editar temporada' : 'Nueva temporada' }}</h2>
+          <p>Las temporadas agrupan los episodios de una serie, OVA o especial.</p>
+        </div>
+        @if (seasonForm.id) {
+          <button type="button" class="admin-link" (click)="cancelSeasonEdit()">
+            Cancelar edición
+          </button>
+        }
+      </div>
+
+      @if (seasonMessage()) {
+        <p class="admin-message success">{{ seasonMessage() }}</p>
+      }
+      @if (seasonError()) {
+        <p class="admin-message error">{{ seasonError() }}</p>
+      }
+
+      <form class="admin-form" (ngSubmit)="saveSeason()">
+        <div class="admin-form-grid">
+          <label class="admin-field">
+            <span>Número de temporada *</span>
+            <input
+              type="number"
+              name="seasonNumber"
+              min="1"
+              [(ngModel)]="seasonForm.seasonNumber"
+              required
+            />
+          </label>
+
+          <label class="admin-field">
+            <span>Año de estreno</span>
+            <input type="number" name="seasonYear" [(ngModel)]="seasonForm.releaseYear" />
+          </label>
+
+          <label class="admin-field admin-field-full">
+            <span>Título</span>
+            <input
+              type="text"
+              name="seasonTitle"
+              [(ngModel)]="seasonForm.title"
+              placeholder="Temporada 1"
+            />
+          </label>
+
+          <label class="admin-field admin-field-full">
+            <span>Sinopsis</span>
+            <textarea
+              name="seasonSynopsis"
+              rows="3"
+              [(ngModel)]="seasonForm.synopsis"
+            ></textarea>
+          </label>
+        </div>
+
+        <div class="admin-form-actions">
+          <button type="submit" class="admin-button" [disabled]="savingSeason()">
+            {{
+              savingSeason()
+                ? 'Guardando...'
+                : seasonForm.id
+                  ? 'Guardar temporada'
+                  : 'Crear temporada'
+            }}
+          </button>
+          @if (seasonForm.id) {
+            <button type="button" class="admin-button secondary" (click)="cancelSeasonEdit()">
+              Descartar cambios
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Temporadas registradas</h2>
+          <p>{{ data.seasons.length }} en este título.</p>
+        </div>
+      </div>
+
+      @if (data.seasons.length === 0) {
+        <div class="admin-empty">
+          <h3>Todavía no hay temporadas</h3>
+          <p>Crea la primera temporada con el formulario de arriba.</p>
+        </div>
+      } @else {
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Temporada</th>
+                <th>Título</th>
+                <th>Episodios</th>
+                <th>Año</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (season of data.seasons; track season.id) {
+                <tr>
+                  <td>
+                    <span class="season-number-pill">{{ season.seasonNumber }}</span>
+                  </td>
+                  <td>
+                    <strong>{{ season.title || 'Temporada ' + season.seasonNumber }}</strong>
+                    @if (season.synopsis) {
+                      <span class="manage-hint">{{ season.synopsis }}</span>
+                    }
+                  </td>
+                  <td>{{ season.episodeCount }}</td>
+                  <td>{{ season.releaseYear || '—' }}</td>
+                  <td class="manage-row-actions">
+                    <button type="button" class="admin-link" (click)="editSeason(season)">
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-link"
+                      (click)="manageSeasonEpisodes(season)"
+                    >
+                      Episodios
+                    </button>
+                    <button
+                      type="button"
+                      class="admin-link danger"
+                      (click)="deleteSeason(season)"
+                    >
+                      Eliminar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (activeTab() === 'episodes') {
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Episodios</h2>
+          <p>Selecciona una temporada, busca y gestiona sus episodios.</p>
+        </div>
+        <button
+          type="button"
+          class="admin-button"
+          [disabled]="!selectedSeasonId()"
+          (click)="newEpisode()"
+        >
+          + Nuevo episodio
+        </button>
+      </div>
+
+      @if (data.seasons.length === 0) {
+        <div class="admin-empty">
+          <h3>Primero crea una temporada</h3>
+          <p>Los episodios siempre pertenecen a una temporada.</p>
+          <button type="button" class="admin-button" (click)="setTab('seasons')">
+            Ir a temporadas
+          </button>
+        </div>
+      } @else {
+        <form class="manage-episode-toolbar" (ngSubmit)="searchEpisodes()">
+          <select
+            name="seasonSelect"
+            [ngModel]="selectedSeasonId()"
+            (ngModelChange)="selectSeason($event)"
+            aria-label="Temporada"
+          >
+            @for (season of data.seasons; track season.id) {
+              <option [ngValue]="season.id">
+                Temporada {{ season.seasonNumber }} · {{ season.title || 'Sin título' }}
+              </option>
+            }
+          </select>
+
+          <input
+            type="search"
+            name="episodeSearch"
+            [(ngModel)]="episodeSearch"
+            placeholder="Buscar por título o número..."
+            aria-label="Buscar episodios"
+          />
+
+          <button type="submit" class="admin-button secondary">Buscar</button>
+
+          @if (episodeSearch) {
+            <button type="button" class="admin-link" (click)="clearEpisodeSearch()">
+              Limpiar
+            </button>
+          }
+        </form>
+
+        @if (episodeMessage()) {
+          <p class="admin-message success">{{ episodeMessage() }}</p>
+        }
+        @if (episodeErrorMsg()) {
+          <p class="admin-message error">{{ episodeErrorMsg() }}</p>
+        }
+
+        @if (episodeFormOpen()) {
+          <div class="manage-form-panel">
+            <div class="admin-section-head">
+              <div>
+                <h3>{{ episodeForm.id ? 'Editar episodio' : 'Nuevo episodio' }}</h3>
+                <p>Los datos se muestran en la pantalla pública de la temporada.</p>
+              </div>
+              <button type="button" class="admin-link" (click)="cancelEpisodeForm()">
+                Cancelar
+              </button>
+            </div>
+
+            <form class="admin-form" (ngSubmit)="saveEpisode()">
+              <div class="admin-form-grid">
+                <label class="admin-field">
+                  <span>Número *</span>
+                  <input
+                    type="number"
+                    name="episodeNumber"
+                    min="1"
+                    [(ngModel)]="episodeForm.episodeNumber"
+                    required
+                  />
+                </label>
+
+                <label class="admin-field">
+                  <span>Estado</span>
+                  <select name="episodeStatus" [(ngModel)]="episodeForm.status">
+                    @for (status of statuses; track status) {
+                      <option [value]="status">{{ status }}</option>
+                    }
+                  </select>
+                </label>
+
+                <label class="admin-field admin-field-full">
+                  <span>Título *</span>
+                  <input
+                    type="text"
+                    name="episodeTitle"
+                    [(ngModel)]="episodeForm.title"
+                    required
+                  />
+                </label>
+
+                <label class="admin-field">
+                  <span>Duración (segundos)</span>
+                  <input
+                    type="number"
+                    name="episodeDuration"
+                    [(ngModel)]="episodeForm.durationSeconds"
+                  />
+                </label>
+
+                <label class="admin-field">
+                  <span>Fecha de emisión</span>
+                  <input type="date" name="episodeAirDate" [(ngModel)]="episodeForm.airDate" />
+                </label>
+
+                <label class="admin-field admin-field-full">
+                  <span>Sinopsis</span>
+                  <textarea
+                    name="episodeSynopsis"
+                    rows="3"
+                    [(ngModel)]="episodeForm.synopsis"
+                  ></textarea>
+                </label>
+              </div>
+
+              <div class="admin-form-actions">
+                <button type="submit" class="admin-button" [disabled]="savingEpisode()">
+                  {{
+                    savingEpisode()
+                      ? 'Guardando...'
+                      : episodeForm.id
+                        ? 'Guardar episodio'
+                        : 'Crear episodio'
+                  }}
+                </button>
+                <button
+                  type="button"
+                  class="admin-button secondary"
+                  (click)="cancelEpisodeForm()"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </form>
+          </div>
+        }
+
+        @if (episodesLoading()) {
+          <p class="admin-message">Cargando episodios...</p>
+        }
+
+        @if (episodesError() && !episodesLoading()) {
+          <div class="admin-message error">
+            <p>No se pudieron cargar los episodios.</p>
+            <button type="button" class="admin-button" (click)="loadEpisodePage()">
+              Reintentar
+            </button>
+          </div>
+        }
+
+        @if (!episodesLoading() && !episodesError() && episodePage(); as page) {
+          @if (page.content.length === 0) {
+            <div class="admin-empty">
+              <h3>No hay episodios</h3>
+              <p>
+                {{
+                  episodeSearch
+                    ? 'Ningún episodio coincide con la búsqueda.'
+                    : 'Esta temporada todavía no tiene episodios.'
+                }}
+              </p>
+            </div>
+          } @else {
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>N.º</th>
+                    <th>Título</th>
+                    <th>Estado</th>
+                    <th>Duración</th>
+                    <th>Fuentes</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (episode of page.content; track episode.id) {
+                    <tr>
+                      <td>{{ episode.episodeNumber }}</td>
+                      <td>
+                        <strong>{{ episode.title }}</strong>
+                        @if (episode.airDate) {
+                          <span class="manage-hint">{{ episode.airDate }}</span>
+                        }
+                      </td>
+                      <td>{{ episode.status }}</td>
+                      <td>{{ formatDuration(episode.durationSeconds) }}</td>
+                      <td>{{ episode.videoCount }}</td>
+                      <td class="manage-row-actions">
+                        <button
+                          type="button"
+                          class="admin-link"
+                          (click)="editEpisode(episode)"
+                        >
+                          Editar
+                        </button>
+                        <button
+                          type="button"
+                          class="admin-link"
+                          (click)="manageEpisodeVideos(episode)"
+                        >
+                          Vídeos
+                        </button>
+                        <button
+                          type="button"
+                          class="admin-link danger"
+                          (click)="deleteEpisode(episode)"
+                        >
+                          Eliminar
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (page.totalPages > 1) {
+              <nav class="admin-pagination" aria-label="Paginación de episodios">
+                <button
+                  type="button"
+                  class="admin-button secondary"
+                  [disabled]="page.first"
+                  (click)="changeEpisodePage(page.number - 1)"
+                >
+                  ← Anterior
+                </button>
+                <span>Página {{ page.number + 1 }} de {{ page.totalPages }}</span>
+                <button
+                  type="button"
+                  class="admin-button secondary"
+                  [disabled]="page.last"
+                  (click)="changeEpisodePage(page.number + 1)"
+                >
+                  Siguiente →
+                </button>
+              </nav>
+            }
+          }
+        }
+
+        @if (episodeDetailLoading()) {
+          <p class="admin-message">Cargando vídeos del episodio...</p>
+        }
+
+        @if (selectedEpisode(); as episode) {
+          <div class="manage-form-panel episode-videos-panel">
+            <div class="admin-section-head">
+              <div>
+                <h3>Episodio {{ episode.episodeNumber }} · {{ episode.title }}</h3>
+                <p>Fuentes de vídeo, subtítulos y archivos de este episodio.</p>
+              </div>
+              <button
+                type="button"
+                class="admin-link"
+                (click)="closeSelectedEpisode()"
+              >
+                Cerrar
+              </button>
+            </div>
+
+            @if (episode.videos.length === 0) {
+              <p class="admin-muted">
+                Este episodio todavía no tiene fuentes. Añade una URL o sube un archivo.
+              </p>
+            } @else {
+              <div class="video-admin-list">
+                @for (video of episode.videos; track video.id) {
+                  <app-video-admin-card
+                    [video]="video"
+                    (changed)="refreshSelectedEpisode()"
+                  />
+                }
+              </div>
+            }
+
+            @if (videoMessage()) {
+              <p class="admin-message success">{{ videoMessage() }}</p>
+            }
+            @if (videoError()) {
+              <p class="admin-message error">{{ videoError() }}</p>
+            }
+
+            <div class="manage-two-col">
+              <div class="manage-subcard">
+                <h4>Añadir fuente por URL</h4>
+                <form class="admin-form" (ngSubmit)="addEpisodeVideo()">
+                  <div class="admin-form-grid">
+                    <label class="admin-field admin-field-full">
+                      <span>URL *</span>
+                      <input
+                        type="text"
+                        name="episodeVideoUrl"
+                        [(ngModel)]="episodeVideoForm.url"
+                        placeholder="/media/path/al-episodio.mp4 o https://..."
+                      />
+                    </label>
+                    <label class="admin-field">
+                      <span>Etiqueta</span>
+                      <input
+                        type="text"
+                        name="episodeVideoLabel"
+                        [(ngModel)]="episodeVideoForm.label"
+                      />
+                    </label>
+                    <label class="admin-field">
+                      <span>Calidad</span>
+                      <input
+                        type="text"
+                        name="episodeVideoQuality"
+                        [(ngModel)]="episodeVideoForm.quality"
+                        placeholder="1080p"
+                      />
+                    </label>
+                    <label class="admin-field">
+                      <span>Idioma de audio</span>
+                      <input
+                        type="text"
+                        name="episodeVideoAudio"
+                        [(ngModel)]="episodeVideoForm.audioLanguage"
+                        placeholder="es"
+                      />
+                    </label>
+                    <label class="admin-checkbox">
+                      <input
+                        type="checkbox"
+                        name="episodeVideoPrimary"
+                        [(ngModel)]="episodeVideoForm.primary"
+                      />
+                      Principal
+                    </label>
+                  </div>
+                  <div class="admin-form-actions">
+                    <button type="submit" class="admin-button" [disabled]="savingVideo()">
+                      {{ savingVideo() ? 'Añadiendo...' : 'Añadir fuente' }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="manage-subcard">
+                <h4>Subir archivo de vídeo</h4>
+                <form class="admin-form" (ngSubmit)="uploadVideo('episode')">
+                  <div class="admin-form-grid">
+                    <label class="admin-field admin-field-full">
+                      <span>Archivo</span>
+                      <input
+                        type="file"
+                        accept=".mp4,.webm,.mkv,.m4v,.mov,.ogv,video/*"
+                        (change)="onVideoFileSelected($event)"
+                      />
+                    </label>
+                    <label class="admin-field">
+                      <span>Etiqueta</span>
+                      <input
+                        type="text"
+                        name="episodeUploadLabel"
+                        [(ngModel)]="videoUploadForm.label"
+                      />
+                    </label>
+                    <label class="admin-field">
+                      <span>Calidad</span>
+                      <input
+                        type="text"
+                        name="episodeUploadQuality"
+                        [(ngModel)]="videoUploadForm.quality"
+                        placeholder="1080p"
+                      />
+                    </label>
+                    <label class="admin-checkbox">
+                      <input
+                        type="checkbox"
+                        name="episodeUploadPrimary"
+                        [(ngModel)]="videoUploadForm.primary"
+                      />
+                      Principal
+                    </label>
+                    <label class="admin-checkbox">
+                      <input
+                        type="checkbox"
+                        name="episodeUploadOverwrite"
+                        [(ngModel)]="videoUploadForm.overwrite"
+                      />
+                      Sobrescribir si existe
+                    </label>
+                  </div>
+                  <div class="admin-form-actions">
+                    <button
+                      type="submit"
+                      class="admin-button"
+                      [disabled]="uploadingVideo() || !videoUploadForm.file"
+                    >
+                      {{ uploadingVideo() ? 'Subiendo...' : 'Subir vídeo' }}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        }
+      }
+    </section>
+  }
+
+  @if (activeTab() === 'videos') {
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Vídeos del título</h2>
+          <p>
+            Fuentes asociadas directamente a la ficha, pensadas para películas y especiales.
+          </p>
+        </div>
+      </div>
+
+      @if (videoMessage()) {
+        <p class="admin-message success">{{ videoMessage() }}</p>
+      }
+      @if (videoError()) {
+        <p class="admin-message error">{{ videoError() }}</p>
+      }
+
+      @if (data.videos.length === 0) {
+        <p class="admin-muted">Todavía no hay fuentes de vídeo para este título.</p>
+      } @else {
+        <div class="video-admin-list">
+          @for (video of data.videos; track video.id) {
+            <app-video-admin-card [video]="video" (changed)="reloadMedia()" />
+          }
+        </div>
+      }
+
+      <div class="manage-two-col">
+        <div class="manage-subcard">
+          <h4>Añadir fuente por URL</h4>
+          <form class="admin-form" (ngSubmit)="addMediaVideo()">
+            <div class="admin-form-grid">
+              <label class="admin-field admin-field-full">
+                <span>URL *</span>
+                <input
+                  type="text"
+                  name="mediaVideoUrl"
+                  [(ngModel)]="mediaVideoForm.url"
+                  placeholder="/api/media/files/... o https://..."
+                />
+              </label>
+              <label class="admin-field">
+                <span>Etiqueta</span>
+                <input type="text" name="mediaVideoLabel" [(ngModel)]="mediaVideoForm.label" />
+              </label>
+              <label class="admin-field">
+                <span>Calidad</span>
+                <input
+                  type="text"
+                  name="mediaVideoQuality"
+                  [(ngModel)]="mediaVideoForm.quality"
+                  placeholder="1080p"
+                />
+              </label>
+              <label class="admin-field">
+                <span>Idioma de audio</span>
+                <input
+                  type="text"
+                  name="mediaVideoAudio"
+                  [(ngModel)]="mediaVideoForm.audioLanguage"
+                  placeholder="es"
+                />
+              </label>
+              <label class="admin-checkbox">
+                <input
+                  type="checkbox"
+                  name="mediaVideoPrimary"
+                  [(ngModel)]="mediaVideoForm.primary"
+                />
+                Principal
+              </label>
+            </div>
+            <div class="admin-form-actions">
+              <button type="submit" class="admin-button" [disabled]="savingVideo()">
+                {{ savingVideo() ? 'Añadiendo...' : 'Añadir fuente' }}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="manage-subcard">
+          <h4>Subir archivo de vídeo</h4>
+          <form class="admin-form" (ngSubmit)="uploadVideo('media')">
+            <div class="admin-form-grid">
+              <label class="admin-field admin-field-full">
+                <span>Archivo</span>
+                <input
+                  type="file"
+                  accept=".mp4,.webm,.mkv,.m4v,.mov,.ogv,video/*"
+                  (change)="onVideoFileSelected($event)"
+                />
+              </label>
+              <label class="admin-field">
+                <span>Etiqueta</span>
+                <input type="text" name="mediaUploadLabel" [(ngModel)]="videoUploadForm.label" />
+              </label>
+              <label class="admin-field">
+                <span>Calidad</span>
+                <input
+                  type="text"
+                  name="mediaUploadQuality"
+                  [(ngModel)]="videoUploadForm.quality"
+                  placeholder="1080p"
+                />
+              </label>
+              <label class="admin-checkbox">
+                <input
+                  type="checkbox"
+                  name="mediaUploadPrimary"
+                  [(ngModel)]="videoUploadForm.primary"
+                />
+                Principal
+              </label>
+              <label class="admin-checkbox">
+                <input
+                  type="checkbox"
+                  name="mediaUploadOverwrite"
+                  [(ngModel)]="videoUploadForm.overwrite"
+                />
+                Sobrescribir si existe
+              </label>
+            </div>
+            <div class="admin-form-actions">
+              <button
+                type="submit"
+                class="admin-button"
+                [disabled]="uploadingVideo() || !videoUploadForm.file"
+              >
+                {{ uploadingVideo() ? 'Subiendo...' : 'Subir vídeo' }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  }
+
+  @if (activeTab() === 'images') {
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Subir imagen</h2>
+          <p>Póster, fondo, galería, miniatura o logotipo del título.</p>
+        </div>
+      </div>
+
+      @if (imageMessage()) {
+        <p class="admin-message success">{{ imageMessage() }}</p>
+      }
+      @if (imageError()) {
+        <p class="admin-message error">{{ imageError() }}</p>
+      }
+
+      <form class="admin-form" (ngSubmit)="uploadImage()">
+        <div class="admin-form-grid">
+          <label class="admin-field">
+            <span>Tipo de imagen</span>
+            <select name="imageType" [(ngModel)]="imageType">
+              @for (type of imageTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="admin-field">
+            <span>Texto alternativo</span>
+            <input type="text" name="imageAlt" [(ngModel)]="imageAltText" />
+          </label>
+
+          <label class="admin-field admin-field-full">
+            <span>Archivo</span>
+            <input type="file" accept="image/*" (change)="onImageFileSelected($event)" />
+          </label>
+        </div>
+
+        <div class="admin-form-actions">
+          <button
+            type="submit"
+            class="admin-button"
+            [disabled]="uploadingImage() || !imageFile"
+          >
+            {{ uploadingImage() ? 'Subiendo...' : 'Subir imagen' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Imágenes del medio</h2>
+          <p>{{ images().length }} registradas.</p>
+        </div>
+      </div>
+
+      @if (images().length === 0) {
+        <p class="admin-muted">Todavía no hay imágenes asociadas a este título.</p>
+      } @else {
+        <div class="manage-image-grid">
+          @for (image of images(); track image.id) {
+            <article class="manage-image-card">
+              <img [src]="resolveUrl(image.url)" [alt]="image.altText || image.imageType" />
+              <div class="manage-image-meta">
+                <span class="admin-badge">{{ image.imageType }}</span>
+                @if (image.altText) {
+                  <p>{{ image.altText }}</p>
+                }
+                <button
+                  type="button"
+                  class="admin-link danger"
+                  (click)="deleteImage(image)"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+  }
+}
