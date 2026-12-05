@@ -17,14 +17,18 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     List<Episode> findBySeasonIdOrderByEpisodeNumberAsc(Long seasonId);
 
+
+
+    // se ha borrado             and (
+    //                :q is null
+    //                or lower(e.title) like lower(concat('%', :q, '%'))
+    //                or cast(e.episodeNumber as string) like concat('%', :q, '%')
+    //              ) para acer pruebas
+
     @Query("""
             select e from Episode e
             where e.season.id = :seasonId
-              and (
-                :q is null
-                or lower(e.title) like lower(concat('%', :q, '%'))
-                or cast(e.episodeNumber as string) like concat('%', :q, '%')
-              )
+  
             """)
     Page<Episode> searchBySeason(
             @Param("seasonId") Long seasonId,

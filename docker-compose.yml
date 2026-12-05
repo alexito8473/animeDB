@@ -64,6 +64,7 @@ services:
     image: filebrowser/filebrowser:latest
     container_name: anime-filebrowser
     restart: unless-stopped
+    user: "0:0"
     environment:
       FB_DATABASE: /database/filebrowser.db
       FB_ROOT: /srv
