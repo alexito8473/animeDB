@@ -32,3 +32,9 @@ Claves y certificados privados
 *.key
 *.p12
 *.pfx
+
+SQL generados con imágenes en base64
+*.generated.sql
+
+Backups de base de datos
+backup_*.sql

@@ -1,6 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { forkJoin, Observable, of, switchMap } from 'rxjs';
 
 import { VideoAdminCard } from '../../../components/video-admin-card/video-admin-card';
 import {
@@ -18,12 +19,13 @@ import {
 import { Season, SeasonRequest } from '../../../models/season.model';
 import { SourceType } from '../../../models/video.model';
 import { ApiService } from '../../../services/api.service';
-import { ImageService } from '../../../services/image.service';
+import { ImageOwnerType, ImageService } from '../../../services/image.service';
 import { MediaService } from '../../../services/media.service';
 import { SeasonService } from '../../../services/season.service';
 import { VideoService } from '../../../services/video.service';
 
 type ManageTab = 'seasons' | 'episodes' | 'videos' | 'images';
+type ImageOwnerMode = Exclude<ImageOwnerType, 'PROFILE'>;
 
 @Component({
   imports: [FormsModule, RouterLink, VideoAdminCard],
@@ -113,11 +115,16 @@ export class AdminManagePage implements OnInit {
 
   // Imágenes
   readonly images = signal<ImageAsset[]>([]);
-  readonly imageTypes: ImageType[] = ['POSTER', 'BACKDROP', 'GALLERY', 'THUMBNAIL', 'LOGO'];
+  readonly imageOwnerType = signal<ImageOwnerMode>('MEDIA');
+  readonly imageSeasonId = signal<number | null>(null);
+  readonly imageEpisodeId = signal<number | null>(null);
+  readonly imageEpisodes = signal<EpisodeSummary[]>([]);
+  readonly imageEpisodesLoading = signal(false);
   imageType: ImageType = 'POSTER';
   imageFile: File | null = null;
   imageAltText = '';
   readonly uploadingImage = signal(false);
+  readonly uploadingThumbnailId = signal<number | null>(null);
   readonly imageMessage = signal('');
   readonly imageError = signal('');
 
@@ -620,13 +627,94 @@ export class AdminManagePage implements OnInit {
   // ============================================================
 
   loadImages(): void {
-    this.imageService.list('MEDIA', this.mediaId).subscribe({
+    const ownerId = this.imageOwnerId();
+    if (!ownerId) {
+      this.images.set([]);
+      return;
+    }
+
+    this.imageService.list(this.imageOwnerType(), ownerId).subscribe({
       next: (images) => this.images.set(images),
       error: (err) => {
         console.error('Error al cargar las imágenes:', err);
         this.imageError.set('No se pudieron cargar las imágenes.');
       },
     });
+  }
+
+  setImageOwner(type: ImageOwnerMode): void {
+    this.imageOwnerType.set(type);
+    this.imageEpisodeId.set(null);
+    this.imageType = this.availableImageTypes[0];
+
+    if (type !== 'MEDIA') {
+      const seasonId = this.imageSeasonId() ?? this.media()?.seasons[0]?.id ?? null;
+      this.imageSeasonId.set(seasonId);
+      this.loadImageEpisodes(seasonId);
+    }
+
+    this.loadImages();
+  }
+
+  selectImageSeason(seasonId: number | null): void {
+    this.imageSeasonId.set(seasonId);
+    this.imageEpisodeId.set(null);
+
+    if (this.imageOwnerType() === 'EPISODE') {
+      this.loadImageEpisodes(seasonId);
+    }
+
+    this.loadImages();
+  }
+
+  selectImageEpisode(episodeId: number | null): void {
+    this.imageEpisodeId.set(episodeId);
+    this.loadImages();
+  }
+
+  imageOwnerId(): number | null {
+    switch (this.imageOwnerType()) {
+      case 'SEASON':
+        return this.imageSeasonId();
+      case 'EPISODE':
+        return this.imageEpisodeId();
+      default:
+        return this.mediaId;
+    }
+  }
+
+  get availableImageTypes(): ImageType[] {
+    switch (this.imageOwnerType()) {
+      case 'EPISODE':
+        return ['THUMBNAIL'];
+      case 'SEASON':
+        return ['POSTER', 'BACKDROP'];
+      default:
+        return ['POSTER', 'BACKDROP', 'GALLERY', 'LOGO'];
+    }
+  }
+
+  get imageOwnerLabel(): string {
+    switch (this.imageOwnerType()) {
+      case 'SEASON': {
+        const season = this.media()?.seasons.find(
+          (item) => item.id === this.imageSeasonId(),
+        );
+        return season
+          ? `Temporada ${season.seasonNumber}${season.title ? ` · ${season.title}` : ''}`
+          : 'esta temporada';
+      }
+      case 'EPISODE': {
+        const episode = this.imageEpisodes().find(
+          (item) => item.id === this.imageEpisodeId(),
+        );
+        return episode
+          ? `Episodio ${episode.episodeNumber} · ${episode.title}`
+          : 'este episodio';
+      }
+      default:
+        return this.media()?.title || 'este medio';
+    }
   }
 
   onImageFileSelected(event: Event): void {
@@ -643,24 +731,72 @@ export class AdminManagePage implements OnInit {
       return;
     }
 
+    const ownerId = this.imageOwnerId();
+    if (!ownerId) {
+      this.imageError.set('Selecciona el propietario de la imagen.');
+      return;
+    }
+
     this.uploadingImage.set(true);
-    this.imageService
-      .upload('MEDIA', this.mediaId, this.imageType, this.imageFile, this.imageAltText)
-      .subscribe({
-        next: () => {
-          this.uploadingImage.set(false);
-          this.imageFile = null;
-          this.imageAltText = '';
-          this.imageMessage.set('Imagen subida correctamente.');
-          this.loadImages();
-          this.reloadMedia();
-        },
-        error: (err) => {
-          console.error('Error al subir la imagen:', err);
-          this.uploadingImage.set(false);
-          this.imageError.set(err?.error?.message ?? 'No se pudo subir la imagen.');
-        },
-      });
+    this.uploadReplacingImage(
+      this.imageOwnerType(),
+      ownerId,
+      this.imageType,
+      this.imageFile,
+      this.imageAltText,
+    ).subscribe({
+      next: () => {
+        this.uploadingImage.set(false);
+        this.imageFile = null;
+        this.imageAltText = '';
+        this.imageMessage.set('Imagen subida correctamente.');
+        this.loadImages();
+        this.refreshAfterImageChange();
+      },
+      error: (err) => {
+        console.error('Error al subir la imagen:', err);
+        this.uploadingImage.set(false);
+        this.imageError.set(err?.error?.message ?? 'No se pudo subir la imagen.');
+      },
+    });
+  }
+
+  uploadEpisodeThumbnail(episode: EpisodeSummary, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    input.value = '';
+
+    if (!file) {
+      return;
+    }
+
+    this.episodeMessage.set('');
+    this.episodeErrorMsg.set('');
+    this.uploadingThumbnailId.set(episode.id);
+
+    this.uploadReplacingImage(
+      'EPISODE',
+      episode.id,
+      'THUMBNAIL',
+      file,
+      `Miniatura E${episode.episodeNumber}`,
+    ).subscribe({
+      next: () => {
+        this.uploadingThumbnailId.set(null);
+        this.episodeMessage.set('Miniatura actualizada correctamente.');
+        this.loadEpisodePage(this.episodePage()?.number ?? 0);
+        if (this.selectedEpisode()?.id === episode.id) {
+          this.refreshSelectedEpisode();
+        }
+      },
+      error: (err) => {
+        console.error('Error al subir la miniatura:', err);
+        this.uploadingThumbnailId.set(null);
+        this.episodeErrorMsg.set(
+          err?.error?.message ?? 'No se pudo subir la miniatura.',
+        );
+      },
+    });
   }
 
   deleteImage(image: ImageAsset): void {
@@ -672,13 +808,72 @@ export class AdminManagePage implements OnInit {
       next: () => {
         this.imageMessage.set('Imagen eliminada.');
         this.loadImages();
-        this.reloadMedia();
+        this.refreshAfterImageChange();
       },
       error: (err) => {
         console.error('Error al eliminar la imagen:', err);
         this.imageError.set(err?.error?.message ?? 'No se pudo eliminar la imagen.');
       },
     });
+  }
+
+  private uploadReplacingImage(
+    ownerType: ImageOwnerType,
+    ownerId: number,
+    imageType: ImageType,
+    file: File,
+    altText?: string,
+  ): Observable<ImageAsset> {
+    return this.imageService.list(ownerType, ownerId).pipe(
+      switchMap((images) => {
+        if (imageType === 'GALLERY') {
+          return of(null);
+        }
+
+        const duplicates = images.filter(
+          (image) => image.imageType === imageType,
+        );
+        if (duplicates.length === 0) {
+          return of(null);
+        }
+
+        return forkJoin(
+          duplicates.map((image) => this.imageService.delete(image.id)),
+        );
+      }),
+      switchMap(() =>
+        this.imageService.upload(ownerType, ownerId, imageType, file, altText),
+      ),
+    );
+  }
+
+  private loadImageEpisodes(seasonId: number | null): void {
+    if (!seasonId || this.imageOwnerType() !== 'EPISODE') {
+      this.imageEpisodes.set([]);
+      return;
+    }
+
+    this.imageEpisodesLoading.set(true);
+    this.seasonService.getEpisodePageById(seasonId, 0, 200).subscribe({
+      next: (page) => {
+        this.imageEpisodes.set(page.content);
+        this.imageEpisodesLoading.set(false);
+      },
+      error: (err) => {
+        console.error('Error al cargar los episodios para las imágenes:', err);
+        this.imageEpisodes.set([]);
+        this.imageEpisodesLoading.set(false);
+      },
+    });
+  }
+
+  private refreshAfterImageChange(): void {
+    if (this.imageOwnerType() === 'MEDIA' || this.imageOwnerType() === 'SEASON') {
+      this.reloadMedia();
+    }
+    if (this.imageOwnerType() === 'EPISODE') {
+      this.loadEpisodePage(this.episodePage()?.number ?? 0);
+    }
   }
 
   resolveUrl(path?: string | null): string | undefined {
@@ -727,6 +922,10 @@ export class AdminManagePage implements OnInit {
       this.selectedSeasonId.set(null);
       this.episodePage.set(null);
       this.selectedEpisode.set(null);
+    }
+
+    if (!media.seasons.some((season) => season.id === this.imageSeasonId())) {
+      this.imageSeasonId.set(media.seasons[0]?.id ?? null);
     }
 
     const seasonId = this.selectedSeasonId();

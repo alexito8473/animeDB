@@ -392,6 +392,7 @@
                 <thead>
                   <tr>
                     <th>N.º</th>
+                    <th>Miniatura</th>
                     <th>Título</th>
                     <th>Estado</th>
                     <th>Duración</th>
@@ -403,6 +404,36 @@
                   @for (episode of page.content; track episode.id) {
                     <tr>
                       <td>{{ episode.episodeNumber }}</td>
+                      <td class="manage-thumb-cell">
+                        @if (episode.thumbnailUrl) {
+                          <img
+                            class="manage-episode-thumb"
+                            [src]="resolveUrl(episode.thumbnailUrl)"
+                            [alt]="episode.title"
+                            loading="lazy"
+                          />
+                        } @else {
+                          <span class="manage-thumb-placeholder">
+                            E{{ episode.episodeNumber }}
+                          </span>
+                        }
+                        <label class="admin-link manage-thumb-upload">
+                          {{
+                            uploadingThumbnailId() === episode.id
+                              ? 'Subiendo...'
+                              : episode.thumbnailUrl
+                                ? 'Cambiar'
+                                : 'Subir'
+                          }}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            hidden
+                            [disabled]="uploadingThumbnailId() === episode.id"
+                            (change)="uploadEpisodeThumbnail(episode, $event)"
+                          />
+                        </label>
+                      </td>
                       <td>
                         <strong>{{ episode.title }}</strong>
                         @if (episode.airDate) {
@@ -771,7 +802,7 @@
       <div class="admin-section-head">
         <div>
           <h2>Subir imagen</h2>
-          <p>Póster, fondo, galería, miniatura o logotipo del título.</p>
+          <p>Elige si la imagen pertenece al medio, a una temporada o a un episodio.</p>
         </div>
       </div>
 
@@ -785,9 +816,61 @@
       <form class="admin-form" (ngSubmit)="uploadImage()">
         <div class="admin-form-grid">
           <label class="admin-field">
+            <span>Propietario</span>
+            <select
+              name="imageOwnerType"
+              [ngModel]="imageOwnerType()"
+              (ngModelChange)="setImageOwner($event)"
+            >
+              <option value="MEDIA">Medio</option>
+              <option value="SEASON">Temporada</option>
+              <option value="EPISODE">Episodio</option>
+            </select>
+          </label>
+
+          @if (imageOwnerType() !== 'MEDIA') {
+            <label class="admin-field">
+              <span>Temporada</span>
+              <select
+                name="imageSeason"
+                [ngModel]="imageSeasonId()"
+                (ngModelChange)="selectImageSeason($event)"
+              >
+                @for (season of media()?.seasons ?? []; track season.id) {
+                  <option [ngValue]="season.id">
+                    Temporada {{ season.seasonNumber }} ·
+                    {{ season.title || 'Sin título' }}
+                  </option>
+                }
+              </select>
+            </label>
+          }
+
+          @if (imageOwnerType() === 'EPISODE') {
+            <label class="admin-field">
+              <span>Episodio</span>
+              <select
+                name="imageEpisode"
+                [ngModel]="imageEpisodeId()"
+                (ngModelChange)="selectImageEpisode($event)"
+              >
+                <option [ngValue]="null">Selecciona un episodio</option>
+                @for (episode of imageEpisodes(); track episode.id) {
+                  <option [ngValue]="episode.id">
+                    E{{ episode.episodeNumber }} · {{ episode.title }}
+                  </option>
+                }
+              </select>
+              @if (imageEpisodesLoading()) {
+                <small>Cargando episodios...</small>
+              }
+            </label>
+          }
+
+          <label class="admin-field">
             <span>Tipo de imagen</span>
             <select name="imageType" [(ngModel)]="imageType">
-              @for (type of imageTypes; track type) {
+              @for (type of availableImageTypes; track type) {
                 <option [value]="type">{{ type }}</option>
               }
             </select>
@@ -808,7 +891,7 @@
           <button
             type="submit"
             class="admin-button"
-            [disabled]="uploadingImage() || !imageFile"
+            [disabled]="uploadingImage() || !imageFile || !imageOwnerId()"
           >
             {{ uploadingImage() ? 'Subiendo...' : 'Subir imagen' }}
           </button>
@@ -819,13 +902,15 @@
     <section class="admin-card">
       <div class="admin-section-head">
         <div>
-          <h2>Imágenes del medio</h2>
+          <h2>Imágenes de {{ imageOwnerLabel }}</h2>
           <p>{{ images().length }} registradas.</p>
         </div>
       </div>
 
       @if (images().length === 0) {
-        <p class="admin-muted">Todavía no hay imágenes asociadas a este título.</p>
+        <p class="admin-muted">
+          Todavía no hay imágenes asociadas a {{ imageOwnerType() === 'MEDIA' ? 'este título' : 'este propietario' }}.
+        </p>
       } @else {
         <div class="manage-image-grid">
           @for (image of images(); track image.id) {

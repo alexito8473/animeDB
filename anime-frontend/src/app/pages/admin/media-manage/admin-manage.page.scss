@@ -60,6 +60,36 @@
   white-space: nowrap;
 }
 
+.manage-thumb-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.manage-episode-thumb,
+.manage-thumb-placeholder {
+  display: grid;
+  width: 76px;
+  height: 43px;
+  flex: 0 0 76px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.manage-episode-thumb {
+  object-fit: cover;
+}
+
+.manage-thumb-upload {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .manage-hint {
   display: block;
   overflow: hidden;

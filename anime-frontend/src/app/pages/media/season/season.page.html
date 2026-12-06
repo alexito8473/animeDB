@@ -143,7 +143,47 @@
         </div>
 
         @if (episodePage(); as currentPage) {
-          <span class="count">{{ currentPage.totalElements }} en total</span>
+          <div class="episodes-heading-actions">
+            <span class="count">{{ currentPage.totalElements }} en total</span>
+
+            <div class="view-toggle" role="group" aria-label="Vista de episodios">
+              <button
+                type="button"
+                [class.active]="viewMode() === 'grid'"
+                [attr.aria-pressed]="viewMode() === 'grid'"
+                (click)="setViewMode('grid')"
+              >
+                Cuadrícula
+              </button>
+              <button
+                type="button"
+                [class.active]="viewMode() === 'list'"
+                [attr.aria-pressed]="viewMode() === 'list'"
+                (click)="setViewMode('list')"
+              >
+                Lista
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="view-toggle" role="group" aria-label="Vista de episodios">
+            <button
+              type="button"
+              [class.active]="viewMode() === 'grid'"
+              [attr.aria-pressed]="viewMode() === 'grid'"
+              (click)="setViewMode('grid')"
+            >
+              Cuadrícula
+            </button>
+            <button
+              type="button"
+              [class.active]="viewMode() === 'list'"
+              [attr.aria-pressed]="viewMode() === 'list'"
+              (click)="setViewMode('list')"
+            >
+              Lista
+            </button>
+          </div>
         }
       </div>
 
@@ -191,7 +231,7 @@
 
       @if (!loadingEpisodes() && !episodesError() && episodePage(); as currentPage) {
         @if (currentPage.content.length > 0) {
-          <div class="episode-grid">
+          <div class="episode-grid" [class.list]="viewMode() === 'list'">
             @for (episode of currentPage.content; track episode.id) {
               <button
                 type="button"

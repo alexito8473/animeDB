@@ -27,7 +27,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?Falta PGADMIN_EMAIL en .env}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Falta PGADMIN_PASSWORD en .env}
     ports:
-      - "${SERVER_LAN_IP}:5050:80"
+      - "${SERVER_LAN_IP:-127.0.0.1}:5050:80"
     volumes:
       - /srv/anime-platform/pgadmin:/var/lib/pgadmin
     networks:

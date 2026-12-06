@@ -1,4 +1,11 @@
-import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -16,6 +23,9 @@ import {
 } from '../../../utils/media-labels';
 
 const PAGE_SIZE = 24;
+const EPISODE_VIEW_KEY = 'animedb.episode-view';
+
+type EpisodeView = 'grid' | 'list';
 
 @Component({
   imports: [FormsModule, RouterLink],
@@ -53,9 +63,24 @@ export class SeasonPage implements OnInit, OnDestroy {
   readonly loadingEpisode = signal(false);
   readonly episodeError = signal(false);
 
+  readonly viewMode = signal<EpisodeView>('grid');
+
   readonly episodeStatusLabel = episodeStatusLabel;
   readonly episodeDurationLabel = episodeDurationLabel;
   readonly PAGE_SIZE = PAGE_SIZE;
+
+  constructor() {
+    afterNextRender(() => {
+      try {
+        const saved = localStorage.getItem(EPISODE_VIEW_KEY);
+        if (saved === 'grid' || saved === 'list') {
+          this.viewMode.set(saved);
+        }
+      } catch {
+        // localStorage puede estar deshabilitado; se mantiene la vista por defecto.
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.slug = this.route.snapshot.paramMap.get('slug') ?? '';
@@ -170,6 +195,15 @@ export class SeasonPage implements OnInit, OnDestroy {
     this.selectedVideo.set(video);
   }
 
+  setViewMode(mode: EpisodeView): void {
+    this.viewMode.set(mode);
+    try {
+      localStorage.setItem(EPISODE_VIEW_KEY, mode);
+    } catch {
+      // Si no se puede persistir, la vista sigue funcionando en esta sesión.
+    }
+  }
+
   previousEpisode(): void {
     const previous = this.neighbour(-1);
     if (previous) {
@@ -193,11 +227,13 @@ export class SeasonPage implements OnInit, OnDestroy {
   }
 
   posterUrl(): string | undefined {
-    return this.api.resolve(this.media()?.posterUrl);
+    return this.api.resolve(this.season()?.posterUrl ?? this.media()?.posterUrl);
   }
 
   backdropUrl(): string | undefined {
-    return this.api.resolve(this.media()?.backdropUrl);
+    return this.api.resolve(
+      this.season()?.backdropUrl ?? this.media()?.backdropUrl,
+    );
   }
 
   mediaUrl(path?: string | null): string | undefined {
