@@ -33,35 +33,21 @@ jobs:
           git fetch origin master
           git merge --ff-only origin/master
 
-      - name: Build Angular SSR
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /opt/anime-platform/anime-frontend
-
-          npm ci
-          npm run build
-
-          echo "Angular SSR compilado."
-
-      - name: Build Spring Boot backend
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd /opt/anime-platform/anime-platform
-
-          chmod +x ./mvnw
-          ./mvnw clean package -DskipTests
-
-          test -f target/anime-platform-0.0.1-SNAPSHOT.jar
-
-      - name: Deploy backend
+      - name: Build containers
         shell: bash
         run: |
           set -euo pipefail
           cd /opt/anime-platform
 
-          docker compose up -d --no-deps --force-recreate backend
+          docker compose build backend frontend
+
+      - name: Deploy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /opt/anime-platform
+
+          docker compose up -d --no-deps --force-recreate backend frontend
 
       - name: Verify backend
         shell: bash
@@ -78,4 +64,20 @@ jobs:
           done
 
           docker logs --tail 100 anime-backend
+          exit 1
+
+      - name: Verify frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://localhost:4000/ >/dev/null; then
+              echo "Frontend responde correctamente."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          docker logs --tail 100 anime-frontend
           exit 1
