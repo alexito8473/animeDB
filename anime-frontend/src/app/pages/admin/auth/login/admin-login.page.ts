@@ -23,6 +23,7 @@ export class AdminLoginPage implements OnInit {
   form = {
     username: '',
     password: '',
+    rememberMe: true,
   };
 
   ngOnInit(): void {
@@ -41,6 +42,7 @@ export class AdminLoginPage implements OnInit {
     this.auth.login({
       username: this.form.username.trim(),
       password: this.form.password,
+      rememberMe: this.form.rememberMe,
     }).subscribe({
       next: (session) => {
         this.submitting.set(false);

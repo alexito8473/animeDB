@@ -80,6 +80,7 @@ export interface AuditPage {
 export interface LoginRequest {
   username: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface RegisterPrimaryRequest {

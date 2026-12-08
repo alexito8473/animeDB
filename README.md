@@ -91,6 +91,12 @@ http://localhost:4000/admin/register-primary
 
 El primary elige su usuario y correo; el programa genera su contraseña y la muestra una sola vez. El token se elimina del archivo después de usarse y el backend no vuelve a generarlo en los siguientes arranques. La página de autorregistro deja de estar disponible y el frontend oculta el enlace; si alguien escribe la URL a mano, se le redirige al login. Solo puede existir un `ADMIN_PRIMARY` activo: si se desactiva o se elimina lógicamente, el superadministrador puede crear el reemplazo desde el panel.
 
+### Sesiones de administrador
+
+La casilla **Mantener sesión iniciada** viene marcada por defecto. Con ella, la cookie `ANIMEDB_SESSION` es persistente y la sesión sobrevive al cierre del navegador; se renueva con el uso y caduca tras 30 días de inactividad (`REMEMBER_ME_TIMEOUT`). Si se desmarca, la cookie se borra al cerrar el navegador y la sesión caduca a las 8 horas (`SESSION_TIMEOUT`).
+
+La cookie es `HttpOnly`, `SameSite=Lax` y `Secure` cuando `SESSION_COOKIE_SECURE=true`. No se guarda ningún token de sesión en `localStorage`. El logout, el cambio de contraseña, el reset y la desactivación de la cuenta invalidan las sesiones.
+
 ### Roles
 
 | Rol | Nivel | Puede |
@@ -175,7 +181,8 @@ npm run build
 | `REDIS_PASSWORD` | Contraseña de Redis | obligatoria en Docker |
 | `REDIS_ENABLED` | Activa sesiones, caché y límites en Redis | `true` |
 | `CACHE_TYPE` | Tipo de caché de Spring | `redis` |
-| `SESSION_TIMEOUT` | Duración de la sesión de administrador | `8h` |
+| `SESSION_TIMEOUT` | Duración de la sesión sin recordar | `8h` |
+| `REMEMBER_ME_TIMEOUT` | Duración de la sesión con «Mantener sesión iniciada» | `30d` |
 | `SESSION_COOKIE_SECURE` | Cookie solo por HTTPS | `false` |
 | `MEDIA_ROOT` | Raíz de vídeos locales | `/srv/anime-platform/media` |
 | `VIRTUAL_THREADS` | Hilos virtuales de Java 21 | `true` |

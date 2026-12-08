@@ -22,8 +22,10 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 import org.springframework.test.context.TestPropertySource;
 
+import java.time.Duration;
 import java.time.OffsetDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -39,7 +41,7 @@ class AdminAuthServiceTests extends AdminTestSupport {
         MockHttpServletRequest request = request();
 
         AdminSessionResponse session = authService.login(
-                new LoginRequest("editor1", PASSWORD),
+                new LoginRequest("editor1", PASSWORD, false),
                 request,
                 new MockHttpServletResponse()
         );
@@ -61,13 +63,44 @@ class AdminAuthServiceTests extends AdminTestSupport {
     }
 
     @Test
+    void rememberMeExtendsTheSessionAndMarksTheCookieAsPersistent() {
+        createAdmin("editorRemember", "EDITOR", true, false);
+        MockHttpServletRequest request = request();
+
+        AdminSessionResponse session = authService.login(
+                new LoginRequest("editorRemember", PASSWORD, true),
+                request,
+                new MockHttpServletResponse()
+        );
+
+        assertThat(session.username()).isEqualTo("editorRemember");
+        assertThat(request.getAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR)).isNotNull();
+        assertThat(request.getSession(false).getMaxInactiveInterval())
+                .isEqualTo((int) Duration.ofDays(30).toSeconds());
+    }
+
+    @Test
+    void loginWithoutRememberMeKeepsTheSessionCookieBehaviour() {
+        createAdmin("editorNoRemember", "EDITOR", true, false);
+        MockHttpServletRequest request = request();
+
+        authService.login(
+                new LoginRequest("editorNoRemember", PASSWORD, false),
+                request,
+                new MockHttpServletResponse()
+        );
+
+        assertThat(request.getAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR)).isNull();
+    }
+
+    @Test
     void failedLoginsArePersistedAndLockTheAccount() {
         AdminUser admin = createAdmin("editor2", "EDITOR", true, false);
         MockHttpServletRequest request = request();
 
         for (int i = 0; i < 4; i++) {
             assertThatThrownBy(() -> authService.login(
-                    new LoginRequest("editor2", "Wrong-Password-123!"),
+                    new LoginRequest("editor2", "Wrong-Password-123!", false),
                     request,
                     new MockHttpServletResponse()
             )).isInstanceOf(UnauthorizedException.class);
@@ -76,7 +109,7 @@ class AdminAuthServiceTests extends AdminTestSupport {
         assertThat(reload(admin).getFailedLoginAttempts()).isEqualTo(4);
 
         assertThatThrownBy(() -> authService.login(
-                new LoginRequest("editor2", "Wrong-Password-123!"),
+                new LoginRequest("editor2", "Wrong-Password-123!", false),
                 request,
                 new MockHttpServletResponse()
         )).isInstanceOf(UnauthorizedException.class);
@@ -87,7 +120,7 @@ class AdminAuthServiceTests extends AdminTestSupport {
         assertThat(locked.getLockedUntil()).isAfter(OffsetDateTime.now().minusMinutes(1));
 
         assertThatThrownBy(() -> authService.login(
-                new LoginRequest("editor2", PASSWORD),
+                new LoginRequest("editor2", PASSWORD, false),
                 request,
                 new MockHttpServletResponse()
         )).isInstanceOf(TooManyRequestsException.class);
@@ -101,7 +134,7 @@ class AdminAuthServiceTests extends AdminTestSupport {
         createAdmin("reader1", "READER", false, false);
 
         assertThatThrownBy(() -> authService.login(
-                new LoginRequest("reader1", PASSWORD),
+                new LoginRequest("reader1", PASSWORD, false),
                 request(),
                 new MockHttpServletResponse()
         )).isInstanceOf(UnauthorizedException.class);

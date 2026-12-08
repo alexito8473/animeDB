@@ -31,6 +31,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
+import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,6 +65,9 @@ public class AuthService {
 
     @Value("${app.public-url:http://localhost:4000}")
     private String publicUrl;
+
+    @Value("${app.security.remember-me.timeout:30d}")
+    private Duration rememberMeTimeout;
 
     // Los intentos fallidos y su auditoría deben persistir aunque el método
     // termine lanzando 401/429. Sin noRollbackFor, la transacción revertía el
@@ -172,6 +176,7 @@ public class AuthService {
 
         AdminPrincipal principal = toPrincipal(admin);
         establishSession(request, principal);
+        rememberSessionIfRequested(requestBody.rememberMe(), request);
 
         auditService.record(
                 admin,
@@ -423,6 +428,22 @@ public class AuthService {
         return admin.getRole().getPermissions().stream()
                 .map(AdminPermission::getCode)
                 .collect(Collectors.toUnmodifiableSet());
+    }
+
+    private void rememberSessionIfRequested(Boolean rememberMe, HttpServletRequest request) {
+        if (!Boolean.TRUE.equals(rememberMe)) {
+            return;
+        }
+
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return;
+        }
+
+        // Spring Session escribe una cookie persistente cuando este atributo está
+        // presente. La caducidad real la controla Redis con este mismo intervalo.
+        request.setAttribute(SpringSessionRememberMeServices.REMEMBER_ME_LOGIN_ATTR, true);
+        session.setMaxInactiveInterval((int) rememberMeTimeout.toSeconds());
     }
 
     private void establishSession(HttpServletRequest request, AdminPrincipal principal) {

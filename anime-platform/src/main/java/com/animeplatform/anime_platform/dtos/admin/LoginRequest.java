@@ -10,6 +10,9 @@ public record LoginRequest(
 
         @NotBlank(message = "La contraseña es obligatoria")
         @Size(max = 200, message = "La contraseña es demasiado larga")
-        String password
+        String password,
+
+        // Opcional para no romper a los clientes que aún no envían la casilla.
+        Boolean rememberMe
 ) {
 }
