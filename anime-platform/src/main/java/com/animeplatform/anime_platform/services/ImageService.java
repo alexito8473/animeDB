@@ -21,6 +21,7 @@ import com.animeplatform.anime_platform.repositories.ImageAssetRepository;
 import com.animeplatform.anime_platform.repositories.MediaRepository;
 import com.animeplatform.anime_platform.repositories.ProfileRepository;
 import com.animeplatform.anime_platform.repositories.SeasonRepository;
+import com.animeplatform.anime_platform.services.admin.CatalogVersionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -54,6 +55,7 @@ public class ImageService {
     private final EpisodeRepository episodeRepository;
     private final ProfileRepository profileRepository;
     private final PublicUrlBuilder urlBuilder;
+    private final CatalogVersionService catalogVersionService;
 
     @Value("${app.images.max-bytes:15728640}")
     private long maxImageBytes;
@@ -200,6 +202,11 @@ public class ImageService {
 
     @Transactional(readOnly = true)
     public ResponseEntity<byte[]> serve(Long imageId) {
+        return serve(imageId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public ResponseEntity<byte[]> serve(Long imageId, String ifNoneMatch) {
         ImageAsset image = imageAssetRepository.findById(imageId)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró la imagen " + imageId));
 
@@ -210,13 +217,40 @@ public class ImageService {
             contentType = MediaType.APPLICATION_OCTET_STREAM;
         }
 
+        String etag = buildEtag(image);
+        if (etagMatches(ifNoneMatch, etag)) {
+            return ResponseEntity.status(304)
+                    .header(HttpHeaders.ETAG, etag)
+                    .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000, immutable")
+                    .build();
+        }
+
         return ResponseEntity.ok()
                 .contentType(contentType)
                 .contentLength(image.getImageData().length)
+                .header(HttpHeaders.ETAG, etag)
                 .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000, immutable")
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
                 .body(image.getImageData());
+    }
+
+    private String buildEtag(ImageAsset image) {
+        long version = image.getUpdatedAt() == null ? 0L : image.getUpdatedAt().toInstant().toEpochMilli();
+        return "\"img-%d-%d-%d\"".formatted(image.getId(), version, image.getImageData().length);
+    }
+
+    private boolean etagMatches(String ifNoneMatch, String etag) {
+        if (ifNoneMatch == null || ifNoneMatch.isBlank()) {
+            return false;
+        }
+        for (String candidate : ifNoneMatch.split(",")) {
+            String value = candidate.trim();
+            if (value.equals("*") || value.equals(etag) || value.equals("W/" + etag)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ============================================================
@@ -318,7 +352,9 @@ public class ImageService {
         image.setWidth(size == null ? null : size.width);
         image.setHeight(size == null ? null : size.height);
 
-        return toResponse(imageAssetRepository.save(image));
+        ImageResponse response = toResponse(imageAssetRepository.save(image));
+        catalogVersionService.bump();
+        return response;
     }
 
     @Transactional
@@ -326,6 +362,7 @@ public class ImageService {
         ImageAsset image = imageAssetRepository.findById(imageId)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró la imagen " + imageId));
         imageAssetRepository.delete(image);
+        catalogVersionService.bump();
     }
 
     // ============================================================
@@ -361,7 +398,9 @@ public class ImageService {
             case PROFILE -> image.setProfile(findProfile(ownerId));
         }
 
-        return toResponse(imageAssetRepository.save(image));
+        ImageResponse response = toResponse(imageAssetRepository.save(image));
+        catalogVersionService.bump();
+        return response;
     }
 
     private void validateImageType(ImageOwnerType ownerType, ImageType imageType) {
@@ -447,7 +486,7 @@ public class ImageService {
         return new ImageResponse(
                 row.getId(),
                 row.getImageType(),
-                urlBuilder.image(row.getId()),
+                urlBuilder.image(row.getId(), row.getUpdatedAt()),
                 row.getWidth(),
                 row.getHeight(),
                 row.getAltText(),
@@ -459,7 +498,7 @@ public class ImageService {
         return new ImageResponse(
                 image.getId(),
                 image.getImageType(),
-                urlBuilder.image(image.getId()),
+                urlBuilder.image(image.getId(), image.getUpdatedAt()),
                 image.getWidth(),
                 image.getHeight(),
                 image.getAltText(),

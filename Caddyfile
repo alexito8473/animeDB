@@ -1,0 +1,41 @@
+# ============================================================
+# AnimeDB · gateway de entrada
+# ------------------------------------------------------------
+# - /api/* va directamente al backend Java, sin pasar por Node/SSR.
+#   Así el vídeo y las imágenes no consumen sockets del renderizador.
+# - Todo lo demás va al frontend Angular SSR.
+# - Caddy reutiliza conexiones con el backend y propaga la cancelación
+#   del navegador al servidor, incluidas las peticiones Range del vídeo.
+# ============================================================
+
+{
+	admin off
+	auto_https off
+}
+
+:80 {
+	# Catálogo, autenticación, imágenes y streaming.
+	@api path /api /api/*
+	handle @api {
+		reverse_proxy backend:8080 {
+			# No buffering: los fragmentos de vídeo salen en cuanto llegan.
+			flush_interval -1
+			transport http {
+				keepalive 90s
+				keepalive_idle_conns 64
+				keepalive_idle_conns_per_host 64
+			}
+		}
+	}
+
+	# Aplicación Angular (SSR y estáticos).
+	handle {
+		encode zstd gzip
+		reverse_proxy frontend:4000 {
+			transport http {
+				keepalive 30s
+				keepalive_idle_conns 16
+			}
+		}
+	}
+}

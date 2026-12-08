@@ -9,6 +9,7 @@ import com.animeplatform.anime_platform.services.SeasonService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,16 +30,19 @@ public class AdminMediaController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE')")
     public MediaDetailResponse create(@Valid @RequestBody MediaRequest request) {
         return mediaService.create(request);
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_READ')")
     public MediaDetailResponse get(@PathVariable Long id) {
         return mediaService.getById(id);
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_UPDATE')")
     public MediaDetailResponse update(
             @PathVariable Long id,
             @Valid @RequestBody MediaRequest request
@@ -48,12 +52,14 @@ public class AdminMediaController {
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CONTENT_DELETE')")
     public void delete(@PathVariable Long id) {
         mediaService.delete(id);
     }
 
     @PostMapping("/{mediaId}/seasons")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE')")
     public SeasonResponse createSeason(
             @PathVariable Long mediaId,
             @Valid @RequestBody SeasonRequest request

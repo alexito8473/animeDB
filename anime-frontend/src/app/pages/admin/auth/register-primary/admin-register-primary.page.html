@@ -1,0 +1,113 @@
+<div class="auth-shell">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <span class="auth-brand-icon">⚙</span>
+      <div>
+        <strong>AnimeDB</strong>
+        <small>Panel de administración</small>
+      </div>
+    </div>
+
+    @if (result(); as created) {
+      <h1>Administrador principal creado</h1>
+      <p class="auth-subtitle">
+        Guarda esta contraseña ahora. No volverá a mostrarse y no se incluye en el correo.
+        La cuenta <strong>{{ created.admin.username }}</strong> ya puede iniciar sesión.
+      </p>
+
+      <div class="auth-password">
+        <code>{{ created.password }}</code>
+        <button class="auth-copy" type="button" (click)="copyPassword()">
+          {{ copied() ? 'Copiada' : 'Copiar' }}
+        </button>
+      </div>
+
+      <p class="auth-warning">
+        El token de autorregistro se ha eliminado del archivo <code>.confg</code>. Si pierdes
+        esta contraseña, el superadministrador podrá generar una nueva desde el panel.
+      </p>
+
+      <a class="auth-button" routerLink="/admin/login" style="display:block;text-align:center;text-decoration:none">
+        Ir a iniciar sesión
+      </a>
+    } @else {
+      <h1>Autorregistro del administrador principal</h1>
+      <p class="auth-subtitle">
+        Solo funciona una vez. Necesitas el token que el backend escribió en
+        <code>.confg/bootstrap-admin.json</code> al arrancar.
+      </p>
+
+      @if (loadingStatus()) {
+        <p class="auth-note">Comprobando el estado del autorregistro…</p>
+      } @else if (!status()?.primaryRegistrationOpen) {
+        <p class="auth-warning">
+          El autorregistro está cerrado. Ya existe un administrador principal o fue
+          desactivado. El superadministrador debe crear el reemplazo desde el panel.
+        </p>
+        <a class="auth-secondary" routerLink="/admin/login">Volver al inicio de sesión</a>
+      } @else {
+        @if (errorMessage()) {
+          <p class="auth-error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        <form (ngSubmit)="submit()">
+          <div class="auth-field">
+            <label for="token">Token de autorregistro</label>
+            <input
+              id="token"
+              name="token"
+              autocomplete="off"
+              [(ngModel)]="form.token"
+              [disabled]="submitting()"
+              required
+            />
+            <small>Está en el campo <code>primaryRegistration.token</code> del archivo.</small>
+          </div>
+
+          <div class="auth-field">
+            <label for="username">Usuario</label>
+            <input
+              id="username"
+              name="username"
+              autocomplete="username"
+              [(ngModel)]="form.username"
+              [disabled]="submitting()"
+              required
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="email">Correo</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              [(ngModel)]="form.email"
+              [disabled]="submitting()"
+              required
+            />
+          </div>
+
+          <div class="auth-field">
+            <label for="displayName">Nombre visible (opcional)</label>
+            <input
+              id="displayName"
+              name="displayName"
+              [(ngModel)]="form.displayName"
+              [disabled]="submitting()"
+            />
+          </div>
+
+          <button class="auth-button" type="submit" [disabled]="submitting()">
+            {{ submitting() ? 'Creando…' : 'Crear administrador principal' }}
+          </button>
+        </form>
+
+        <div class="auth-links">
+          <a routerLink="/admin/login">Volver al inicio de sesión</a>
+        </div>
+      }
+    }
+  </div>
+</div>

@@ -1,0 +1,280 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN</p>
+    <h1>Administradores</h1>
+    <p>
+      Solo el superadministrador y el administrador principal pueden gestionar cuentas.
+      Las cuentas se desactivan, nunca se borran, para conservar la auditoría.
+    </p>
+  </div>
+  @if (session()?.permissions?.includes('ADMIN_MANAGE')) {
+    <button class="admin-button" type="button" (click)="openCreate()">+ Nuevo administrador</button>
+  }
+</header>
+
+@if (oneTime(); as created) {
+  <section class="admin-card one-time-card">
+    <div class="admin-section-head">
+      <div>
+        <h2>Contraseña de un solo uso</h2>
+        <p>
+          Esta contraseña no volverá a mostrarse y no se incluye en el correo. Entrégasela a
+          <strong>{{ created.admin.username }}</strong> por un canal seguro.
+        </p>
+      </div>
+      <button class="admin-link muted" type="button" (click)="dismissOneTime()">Cerrar</button>
+    </div>
+    <div class="one-time-password">
+      <code>{{ created.password }}</code>
+      <button class="admin-button secondary small" type="button" (click)="copyPassword()">
+        {{ copied() ? 'Copiada' : 'Copiar' }}
+      </button>
+    </div>
+    <p class="admin-muted">
+      @if (created.admin.mustChangePassword) {
+        El administrador deberá cambiarla en su primer acceso.
+      } @else {
+        La contraseña es permanente; el administrador puede cambiarla voluntariamente.
+      }
+    </p>
+  </section>
+}
+
+@if (notice()) {
+  <p class="admin-banner success">{{ notice() }}</p>
+}
+@if (errorMessage()) {
+  <p class="admin-banner error" role="alert">{{ errorMessage() }}</p>
+}
+
+@if (createOpen()) {
+  <section class="admin-card">
+    <div class="admin-section-head">
+      <div>
+        <h2>Nuevo administrador</h2>
+        <p>Se generará una contraseña aleatoria y se mostrará una sola vez.</p>
+      </div>
+      <button class="admin-link muted" type="button" (click)="cancelCreate()">Cancelar</button>
+    </div>
+
+    <form class="admin-form" (ngSubmit)="create()">
+      <div class="admin-form-grid">
+        <label class="admin-field">
+          <span>Usuario</span>
+          <input name="username" [(ngModel)]="createForm.username" required />
+        </label>
+        <label class="admin-field">
+          <span>Correo</span>
+          <input name="email" type="email" [(ngModel)]="createForm.email" required />
+        </label>
+        <label class="admin-field">
+          <span>Nombre visible</span>
+          <input name="displayName" [(ngModel)]="createForm.displayName" />
+        </label>
+        <label class="admin-field">
+          <span>Rol</span>
+          <select name="roleCode" [(ngModel)]="createForm.roleCode" required>
+            @for (role of roles(); track role.code) {
+              <option [value]="role.code">{{ role.name }} (nivel {{ role.level }})</option>
+            }
+          </select>
+        </label>
+        <label class="admin-checkbox admin-field-full">
+          <input
+            type="checkbox"
+            name="mustChangePassword"
+            [(ngModel)]="createForm.mustChangePassword"
+          />
+          Debe cambiar la contraseña en el primer acceso
+        </label>
+      </div>
+
+      <button class="admin-button" type="submit" [disabled]="saving()">
+        {{ saving() ? 'Creando…' : 'Crear administrador' }}
+      </button>
+    </form>
+  </section>
+}
+
+<section class="admin-card">
+  <div class="admin-filters">
+    <input
+      type="search"
+      placeholder="Buscar por usuario, correo o nombre…"
+      [(ngModel)]="search"
+      (keyup.enter)="applyFilters()"
+    />
+    <select [(ngModel)]="roleFilter" (change)="applyFilters()">
+      <option value="">Todos los roles</option>
+      @for (role of roles(); track role.code) {
+        <option [value]="role.code">{{ role.name }}</option>
+      }
+      <option value="SUPER_ADMIN">Superadministrador</option>
+    </select>
+    <select [(ngModel)]="activeFilter" (change)="applyFilters()">
+      <option value="">Todos los estados</option>
+      <option value="true">Activos</option>
+      <option value="false">Desactivados</option>
+    </select>
+    <button class="admin-button secondary small" type="button" (click)="applyFilters()">
+      Filtrar
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p class="admin-muted">Cargando administradores…</p>
+  } @else if (admins().length === 0) {
+    <p class="admin-muted">No hay administradores que coincidan con los filtros.</p>
+  } @else {
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr>
+            <th>Administrador</th>
+            <th>Rol</th>
+            <th>Estado</th>
+            <th>Último acceso</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (admin of admins(); track admin.id) {
+            <tr [class.is-inactive]="!admin.active">
+              <td>
+                <strong>{{ admin.username }}</strong>
+                @if (isSelf(admin)) {
+                  <span class="tag">tú</span>
+                }
+                <small>{{ admin.displayName || '—' }} · {{ admin.email }}</small>
+              </td>
+              <td>
+                <span class="role-pill" [class.is-super]="admin.roleCode === 'SUPER_ADMIN'">
+                  {{ admin.roleName }}
+                </span>
+                <small>Nivel {{ admin.roleLevel }}</small>
+              </td>
+              <td>
+                <span
+                  class="status-pill"
+                  [class.is-active]="admin.active && !admin.lockedUntil"
+                  [class.is-locked]="!!admin.lockedUntil"
+                >
+                  {{ statusLabel(admin) }}
+                </span>
+                @if (admin.mustChangePassword) {
+                  <small class="pending">Debe cambiar contraseña</small>
+                }
+              </td>
+              <td>
+                <span class="admin-muted">
+                  {{ admin.lastLoginAt ? (admin.lastLoginAt | date: 'dd/MM/yyyy HH:mm') : 'Nunca' }}
+                </span>
+              </td>
+              <td class="actions">
+                @if (editingId() === admin.id) {
+                  <button class="admin-link muted" type="button" (click)="cancelEdit()">
+                    Cancelar edición
+                  </button>
+                } @else {
+                  @if (isSelf(admin) || canManage(admin)) {
+                    <button class="admin-link" type="button" (click)="openEdit(admin)">
+                      Editar
+                    </button>
+                  }
+                  @if (canManage(admin) && !admin.active) {
+                    <button class="admin-link" type="button" (click)="toggleActive(admin)">
+                      Reactivar
+                    </button>
+                  }
+                  @if (canManage(admin) && admin.active) {
+                    <button class="admin-link danger" type="button" (click)="toggleActive(admin)">
+                      Desactivar
+                    </button>
+                  }
+                  @if (canManage(admin)) {
+                    <button class="admin-link" type="button" (click)="resetPassword(admin)">
+                      Nueva contraseña
+                    </button>
+                  }
+                  @if (!isSelf(admin) && !canManage(admin)) {
+                    <span class="admin-muted">—</span>
+                  }
+                }
+              </td>
+            </tr>
+
+            @if (editingId() === admin.id) {
+              <tr class="edit-row">
+                <td colspan="5">
+                  <form class="admin-form edit-form" (ngSubmit)="saveEdit(admin)">
+                    <div class="admin-form-grid">
+                      <label class="admin-field">
+                        <span>Correo</span>
+                        <input name="editEmail" type="email" [(ngModel)]="editForm.email" required />
+                      </label>
+                      <label class="admin-field">
+                        <span>Nombre visible</span>
+                        <input name="editDisplayName" [(ngModel)]="editForm.displayName" />
+                      </label>
+                      <label class="admin-field">
+                        <span>Rol</span>
+                        <select
+                          name="editRole"
+                          [(ngModel)]="editForm.roleCode"
+                          [disabled]="isSelf(admin) || admin.roleCode === 'SUPER_ADMIN'"
+                        >
+                          @for (role of roles(); track role.code) {
+                            @if (role.code !== 'ADMIN_PRIMARY' || admin.roleCode === 'ADMIN_PRIMARY') {
+                              <option [value]="role.code">{{ role.name }}</option>
+                            }
+                          }
+                          <option value="SUPER_ADMIN" disabled>Superadministrador</option>
+                        </select>
+                      </label>
+                      @if (canManage(admin)) {
+                        <label class="admin-checkbox">
+                          <input
+                            type="checkbox"
+                            name="editMustChange"
+                            [(ngModel)]="editForm.mustChangePassword"
+                          />
+                          Debe cambiar la contraseña
+                        </label>
+                      }
+                    </div>
+                    <button class="admin-button" type="submit" [disabled]="saving()">
+                      {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="admin-pagination">
+      <span>{{ totalElements() }} administrador(es)</span>
+      <div>
+        <button
+          class="admin-button secondary small"
+          type="button"
+          [disabled]="page() <= 0"
+          (click)="changePage(-1)"
+        >
+          ← Anterior
+        </button>
+        <span>Página {{ page() + 1 }} de {{ totalPages() || 1 }}</span>
+        <button
+          class="admin-button secondary small"
+          type="button"
+          [disabled]="page() + 1 >= totalPages()"
+          (click)="changePage(1)"
+        >
+          Siguiente →
+        </button>
+      </div>
+    </footer>
+  }
+</section>

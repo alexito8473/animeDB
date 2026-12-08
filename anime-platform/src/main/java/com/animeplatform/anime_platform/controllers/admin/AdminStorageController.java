@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +30,7 @@ public class AdminStorageController {
     private final StorageService storageService;
 
     @GetMapping
+    @PreAuthorize("hasAuthority('STORAGE_READ')")
     public List<StorageEntryResponse> list(
             @RequestParam(defaultValue = "") String path
     ) {
@@ -37,6 +39,7 @@ public class AdminStorageController {
 
     @PostMapping("/folders")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('STORAGE_WRITE')")
     public StorageEntryResponse createFolder(
             @Valid @RequestBody StorageFolderRequest request
     ) {
@@ -45,6 +48,7 @@ public class AdminStorageController {
 
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('STORAGE_WRITE')")
     public StorageUploadResponse upload(
             @RequestParam(defaultValue = "") String path,
             @RequestParam(defaultValue = "false") boolean overwrite,
@@ -55,6 +59,7 @@ public class AdminStorageController {
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('STORAGE_DELETE')")
     public void delete(@RequestParam String path) {
         storageService.delete(path);
     }

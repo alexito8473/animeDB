@@ -2,60 +2,129 @@
 
 Catálogo personal de anime, dibujos y acción real con panel de administración, reproductor de vídeo, subtítulos y gestión de imágenes.
 
+El catálogo público sigue abierto. La autenticación solo protege el panel `/admin` y la API de administración.
+
 ## Stack
 
 - **Frontend:** Angular 22 con SSR, signals y SCSS.
-- **Backend:** Spring Boot 4.1, Java 21, Spring Data JPA, Flyway y PostgreSQL 17.
-- **Infraestructura:** Docker Compose, FileBrowser para los archivos multimedia y pgAdmin.
+- **Gateway:** Caddy como único punto de entrada; `/api` va directo al backend y el resto al SSR.
+- **Backend:** Spring Boot 4.1, Java 21, Spring Security, Spring Data JPA, Flyway y PostgreSQL 17.
+- **Sesiones y rendimiento:** Redis para sesiones de administrador, caché del catálogo, versión global del catálogo y límites de acceso.
+- **Correo:** Mailpit en local; SMTP configurable para Gmail dedicado en producción.
+- **Infraestructura:** Docker Compose, Caddy, FileBrowser para los archivos multimedia y pgAdmin.
 
 ## Estructura
 
 ```text
 animeDB/
-├── anime-frontend/          # Aplicación Angular + servidor SSR con proxy /api
+├── anime-frontend/          # Angular SSR (solo HTML y estáticos)
 ├── anime-platform/          # API Spring Boot y migraciones Flyway
-├── docker-compose.yml       # PostgreSQL, backend, frontend, pgAdmin y FileBrowser
+├── Caddyfile                # Gateway: /api al backend, resto al frontend
+├── docker-compose.yml       # PostgreSQL, Redis, Mailpit, backend, frontend, Caddy, pgAdmin y FileBrowser
 └── .env.example             # Variables necesarias para Docker
 ```
 
 ## Arranque rápido con Docker
 
-1. Copia las variables de entorno y cambia las claves:
+1. Copia las variables de entorno y cambia todas las claves:
 
    ```bash
    cp .env.example .env
    ```
 
-2. Levanta los servicios:
+2. Prepara las carpetas persistentes. El backend se ejecuta como UID 1000 y necesita escribir en `.confg` y en `media`:
+
+   ```bash
+   sudo install -d -m 700 -o 1000 -g 1000 /srv/anime-platform/.confg
+   sudo install -d -m 755 -o 1000 -g 1000 /srv/anime-platform/media
+   ```
+
+   El servicio `config-init` vuelve a ajustar los permisos de `.confg` al arrancar.
+
+3. Levanta los servicios:
 
    ```bash
    docker compose up -d --build
    ```
 
-3. Abre la aplicación:
+4. Abre la aplicación:
 
    | Servicio | URL |
    |---|---|
-   | Frontend | http://localhost:4000 |
-   | API | http://localhost:8080 |
+   | AnimeDB (gateway Caddy) | http://localhost:4000 |
+   | Panel de administración | http://localhost:4000/admin |
+   | API (solo localhost) | http://localhost:8080 |
    | Swagger UI | http://localhost:8080/swagger-ui.html |
+   | Mailpit (correo de desarrollo) | http://localhost:8025 |
    | pgAdmin | http://localhost:5050 (o `http://$SERVER_LAN_IP:5050`) |
    | FileBrowser | http://localhost:8081 |
+
+   PostgreSQL, Redis, la API y FileBrowser están publicados solo en `127.0.0.1`. El puerto `4000` lo ocupa Caddy: `/api` se envía directamente al backend y el resto al frontend Angular. Node no transporta vídeo ni imágenes.
 
 Los datos persistentes se guardan en el host:
 
 - `/srv/anime-platform/postgres` — base de datos.
+- `/srv/anime-platform/redis` — sesiones, caché y límites.
 - `/srv/anime-platform/media` — vídeos e imágenes servidos por el backend.
+- `/srv/anime-platform/.confg` — credenciales de recuperación del superadministrador y token temporal del administrador principal.
+- `/srv/anime-platform/caddy` — configuración y estado de Caddy.
 - `/srv/anime-platform/filebrowser` — configuración de FileBrowser.
 - `/srv/anime-platform/pgadmin` — configuración de pgAdmin.
 
 En Windows puedes cambiar esas rutas por volúmenes con nombre o por rutas locales en `docker-compose.yml`.
 
+## Primer arranque y administradores
+
+Al arrancar sin administradores, el backend crea un `SUPER_ADMIN` llamado `admin` con una contraseña aleatoria. Las credenciales quedan en:
+
+```text
+/srv/anime-platform/.confg/bootstrap-admin.json
+```
+
+El archivo se guarda en texto plano con permisos `600` y la carpeta con `700`, fuera de Git y de la web pública. Si el superadministrador cambia su contraseña o su correo, el archivo se actualiza. Su cuenta `admin@animedb.local` no recibe correos: la recuperación del superadministrador es ese archivo.
+
+El archivo también contiene el token de un solo uso para autorregistrar al `ADMIN_PRIMARY` en:
+
+```text
+http://localhost:4000/admin/register-primary
+```
+
+El primary elige su usuario y correo; el programa genera su contraseña y la muestra una sola vez. El token se elimina del archivo después de usarse. Solo puede existir un `ADMIN_PRIMARY` activo: si se desactiva o se elimina lógicamente, el superadministrador puede crear el reemplazo desde el panel y el autorregistro queda cerrado.
+
+### Roles
+
+| Rol | Nivel | Puede |
+|---|---:|---|
+| `SUPER_ADMIN` | 100 | Todo. Solo uno, no se puede borrar ni crear otro. No puede desactivarse. |
+| `ADMIN_PRIMARY` | 80 | Todo el contenido, el almacenamiento, los administradores y la auditoría. Solo uno activo. |
+| `ADMIN` | 60 | Contenido y almacenamiento; no gestiona administradores. |
+| `EDITOR` | 40 | Crear y editar contenido; no borra. |
+| `WRITER` | 30 | Crear contenido. |
+| `DELETER` | 20 | Borrar contenido. |
+| `READER` | 10 | Solo lectura. |
+
+Los administradores no se borran: se desactivan para conservar la auditoría. Nadie puede autodesactivarse ni quitarse el rol. Las contraseñas generadas son permanentes por defecto; el creador puede marcar «debe cambiar contraseña» y el usuario siempre puede cambiarla voluntariamente.
+
+### Recuperación de contraseña
+
+- Caduca a los 10 minutos y es de un solo uso.
+- Máximo 10 solicitudes al día por cuenta y 20 por IP.
+- Espera mínima de 60 segundos entre solicitudes.
+- El token se guarda hasheado en la base de datos; el enlace se genera en el worker de correo.
+- La respuesta del formulario es genérica exista o no la cuenta.
+- Al completar el cambio se invalidan las sesiones anteriores.
+
+Los correos se encolan en `email_outbox` y se envían con reintentos. En local puedes verlos en Mailpit.
+
+### Auditoría
+
+`SUPER_ADMIN` y `ADMIN_PRIMARY` pueden consultar en `/admin/audit` los inicios y cierres de sesión, intentos fallidos, bloqueos, cambios de contraseña, resets, altas y cambios de administradores y límites alcanzados. Nunca se guardan contraseñas ni tokens en claro.
+
 ## Desarrollo local
 
 ### Backend
 
-Necesita PostgreSQL 17 y las variables `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
+Necesita PostgreSQL 17, Redis y las variables `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST` y `REDIS_PASSWORD`.
 
 ```bash
 cd anime-platform
@@ -69,10 +138,13 @@ cd anime-platform
 .\mvnw.cmd spring-boot:run
 ```
 
-Flyway aplica `src/main/resources/db/migration/V1__initial_schema_and_demo.sql` al arrancar. La cuenta demo es:
+Flyway aplica las migraciones de `src/main/resources/db/migration` al arrancar. El superadministrador se crea en `anime-platform/.confg/bootstrap-admin.json`.
 
-- Correo: `demo@animedb.local`
-- Contraseña: `password`
+Para arrancar sin Redis en un entorno de desarrollo aislado:
+
+```bash
+REDIS_ENABLED=false CACHE_TYPE=none ./mvnw spring-boot:run
+```
 
 ### Frontend
 
@@ -84,17 +156,38 @@ npm start
 
 El dev server escucha en http://localhost:4200 y reenvía `/api` a `http://localhost:8080` mediante `proxy.conf.json`.
 
+### Pruebas
+
+```bash
+cd anime-platform
+./mvnw test
+
+cd ../anime-frontend
+npm run build
+```
+
 ## Configuración relevante
 
 | Variable | Descripción | Valor por defecto |
 |---|---|---|
 | `DB_PASSWORD` | Contraseña de PostgreSQL | obligatoria en Docker |
 | `DB_URL` | JDBC del backend | `jdbc:postgresql://postgres:5432/anime_db` en Docker |
+| `REDIS_PASSWORD` | Contraseña de Redis | obligatoria en Docker |
+| `REDIS_ENABLED` | Activa sesiones, caché y límites en Redis | `true` |
+| `CACHE_TYPE` | Tipo de caché de Spring | `redis` |
+| `SESSION_TIMEOUT` | Duración de la sesión de administrador | `8h` |
+| `SESSION_COOKIE_SECURE` | Cookie solo por HTTPS | `false` |
 | `MEDIA_ROOT` | Raíz de vídeos locales | `/srv/anime-platform/media` |
 | `VIRTUAL_THREADS` | Hilos virtuales de Java 21 | `true` |
-| `DB_POOL_SIZE` | Tamaño máximo del pool Hikari | `10` |
+| `DB_POOL_SIZE` | Tamaño máximo del pool Hikari | `100` |
+| `HTTP_PORT` | Puerto público del gateway Caddy | `4000` |
+| `APP_PUBLIC_URL` | URL final usada en los enlaces de correo | `http://localhost:4000` |
 | `PUBLIC_BASE_URL` | URL pública para imágenes y streaming | vacío (relativo) |
-| `CORS_ALLOWED_ORIGINS` | Orígenes permitidos | `*` |
+| `CORS_ALLOWED_ORIGINS` | Orígenes permitidos para llamar a la API | `*` |
+| `TRUST_PROXY` | Confía en `X-Forwarded-For` del gateway | `true` en Docker |
+| `ADMIN_CONFIG_DIR` | Carpeta de `.confg` | `.confg` |
+| `MAIL_HOST` / `MAIL_PORT` | Servidor SMTP | `localhost:1025` |
+| `MAIL_ENABLED` | Envía correos reales | `false` |
 
 ## Imágenes de episodios y temporadas
 
@@ -104,11 +197,54 @@ Las imágenes se guardan en `image_asset` como `BYTEA` y pertenecen a un único 
 - `POSTER` y `BACKDROP` para una temporada.
 - `THUMBNAIL` para un episodio.
 
-La temporada pública muestra la miniatura del episodio automáticamente. Para insertar una imagen por SQL, usa `anime-platform/scripts/episode-thumbnail.sql` como plantilla y genera el archivo con la imagen en base64.
+La temporada pública muestra la miniatura del episodio automáticamente. Las URLs de imagen incluyen una versión (`?v=...`) basada en `updated_at`, de modo que el navegador puede cachearlas de forma agresiva sin servir una imagen vieja. También se devuelve `ETag` y se responde `304 Not Modified` cuando corresponde.
 
-## Seguridad
+Para insertar una imagen por SQL, usa `anime-platform/scripts/episode-thumbnail.sql` como plantilla y genera el archivo con la imagen en base64.
 
-El panel `/admin` **no tiene autenticación** en esta versión. No lo expongas directamente a Internet sin protegerlo con un proxy inverso, VPN o autenticación adicional.
+## Streaming, conexiones y capacidad
+
+El vídeo se sirve con peticiones HTTP `Range`. Cada vez que se mueve la barra de progreso, el navegador cancela la petición anterior y abre otra para el nuevo fragmento.
+
+Antes, todo `/api` pasaba por Node SSR. Si Node no cerraba la petición ascendente al cancelar el navegador, cada salto dejaba un socket leyendo el archivo. Las 682 conexiones y los ~668 MB de buffers podían ser **una sola sesión moviendo la barra**, no 682 espectadores.
+
+Ahora:
+
+- Caddy recibe `/api/*` y habla directamente con Spring Boot.
+- Node solo renderiza HTML y sirve los archivos estáticos.
+- Caddy reutiliza conexiones y propaga la cancelación del navegador al backend.
+- El proxy de Node queda como respaldo para desarrollo y destruye el socket ascendente en cuanto se cancela la petición.
+
+### ¿Cuántos usuarios aguanta?
+
+No lo limita el número de conexiones TCP, sino el ancho de banda de subida y la lectura de disco. Como referencia:
+
+```text
+espectadores ≈ (Mbps de subida × 0,8) / Mbps por vídeo
+```
+
+| Subida | 3 Mbps | 5 Mbps | 8 Mbps |
+|---|---:|---:|---:|
+| 100 Mbps | ~26 | ~16 | ~10 |
+| 300 Mbps | ~80 | ~48 | ~30 |
+| 600 Mbps | ~160 | ~96 | ~60 |
+| 1 Gbps | ~266 | ~160 | ~100 |
+
+Para 1.000 espectadores a 5 Mbps hacen falta unos 5 Gbps (≈625 MB/s) de salida sostenida y un disco capaz de ese ritmo. No es viable desde una conexión doméstica: a esa escala hay que usar CDN o almacenamiento de objetos (Cloudflare R2/Stream, Bunny, S3 + CloudFront) o un servidor dedicado con nginx y `sendfile`.
+
+Para comprobarlo en casa:
+
+- `docker stats` para ver RAM y CPU de `anime-frontend`, `anime-backend` y `anime-gateway`.
+- Mueve la barra de progreso 50 veces y comprueba que las conexiones al backend vuelven al nivel inicial (`ss -tan | grep :8080` en el host, o `/proc/net/tcp` dentro del contenedor).
+- `docker compose logs -f gateway` para detectar errores o cancelaciones.
+
+## Acceso remoto y aplicaciones
+
+El backend no debe publicarse directamente en Internet. El punto de entrada es Caddy, que envía `/api` al backend sin pasar por Node y puede exponerse mediante:
+
+- **Tailscale** para acceso privado desde los dispositivos del propietario.
+- **Cloudflare Tunnel + Access** si se quiere acceso público con autenticación adicional.
+
+En ambos casos, ajusta `APP_PUBLIC_URL`, `CORS_ALLOWED_ORIGINS`, `HTTP_PORT` y pon `SESSION_COOKIE_SECURE=true` cuando uses HTTPS. La futura app Flutter para Android TV, móvil, iOS, Windows y macOS consumirá la misma API; iOS requerirá un Mac y una cuenta de Apple para compilar y firmar.
 
 ## Despliegue
 

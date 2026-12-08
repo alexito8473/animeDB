@@ -19,6 +19,7 @@ import com.animeplatform.anime_platform.repositories.EpisodeRepository;
 import com.animeplatform.anime_platform.repositories.MediaRepository;
 import com.animeplatform.anime_platform.repositories.SubtitleRepository;
 import com.animeplatform.anime_platform.repositories.VideoSourceRepository;
+import com.animeplatform.anime_platform.services.admin.CatalogVersionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,7 @@ public class VideoService {
     private final EpisodeRepository episodeRepository;
     private final StorageService storageService;
     private final PublicUrlBuilder urlBuilder;
+    private final CatalogVersionService catalogVersionService;
 
     // ============================================================
     // CONSULTA PÚBLICA
@@ -111,6 +113,7 @@ public class VideoService {
         apply(source, request, firstSource, false);
 
         VideoSource saved = videoSourceRepository.save(source);
+        catalogVersionService.bump();
         return toResponse(saved, List.of());
     }
 
@@ -128,6 +131,7 @@ public class VideoService {
         apply(source, request, firstSource, false);
 
         VideoSource saved = videoSourceRepository.save(source);
+        catalogVersionService.bump();
         return toResponse(saved, List.of());
     }
 
@@ -193,6 +197,7 @@ public class VideoService {
         apply(source, request, false, true);
 
         VideoSource saved = videoSourceRepository.save(source);
+        catalogVersionService.bump();
         List<Subtitle> subtitles =
                 subtitleRepository.findByVideoSourceIdOrderByLanguageCodeAsc(saved.getId());
         return toResponse(saved, subtitles);
@@ -202,6 +207,7 @@ public class VideoService {
     public void delete(Long videoSourceId) {
         VideoSource source = findVideoSource(videoSourceId);
         videoSourceRepository.delete(source);
+        catalogVersionService.bump();
     }
 
     // ============================================================
@@ -238,7 +244,8 @@ public class VideoService {
     }
 
     @Transactional
-    public SubtitleResponse addSubtitle(Long videoSourceId, SubtitleRequest request) {        VideoSource source = findVideoSource(videoSourceId);
+    public SubtitleResponse addSubtitle(Long videoSourceId, SubtitleRequest request) {
+        VideoSource source = findVideoSource(videoSourceId);
         String languageCode = normalizeLanguage(request.languageCode());
 
         if (subtitleRepository.existsByVideoSourceIdAndLanguageCodeAndFormat(
@@ -259,8 +266,9 @@ public class VideoService {
         Subtitle subtitle = new Subtitle();
         subtitle.setVideoSource(source);
         apply(subtitle, request, languageCode, isDefault);
-
-        return toResponse(subtitleRepository.save(subtitle));
+        SubtitleResponse response = toResponse(subtitleRepository.save(subtitle));
+        catalogVersionService.bump();
+        return response;
     }
 
     @Transactional
@@ -284,7 +292,9 @@ public class VideoService {
         }
 
         apply(subtitle, request, languageCode, isDefault);
-        return toResponse(subtitleRepository.save(subtitle));
+        SubtitleResponse response = toResponse(subtitleRepository.save(subtitle));
+        catalogVersionService.bump();
+        return response;
     }
 
     @Transactional
@@ -292,6 +302,7 @@ public class VideoService {
         Subtitle subtitle = subtitleRepository.findById(subtitleId)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el subtítulo " + subtitleId));
         subtitleRepository.delete(subtitle);
+        catalogVersionService.bump();
     }
 
     // ============================================================

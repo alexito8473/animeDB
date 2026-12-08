@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +31,7 @@ public class AdminVideoController {
 
     @PostMapping("/media/{mediaId}/videos")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE')")
     public VideoSourceResponse createForMedia(
             @PathVariable Long mediaId,
             @Valid @RequestBody VideoSourceRequest request
@@ -39,6 +41,7 @@ public class AdminVideoController {
 
     @PostMapping("/episodes/{episodeId}/videos")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE')")
     public VideoSourceResponse createForEpisode(
             @PathVariable Long episodeId,
             @Valid @RequestBody VideoSourceRequest request
@@ -49,6 +52,7 @@ public class AdminVideoController {
     @PostMapping(value = "/media/{mediaId}/videos/upload",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE') and hasAuthority('STORAGE_WRITE')")
     public VideoSourceResponse uploadForMedia(
             @PathVariable Long mediaId,
             @RequestParam(required = false) String label,
@@ -65,6 +69,7 @@ public class AdminVideoController {
     @PostMapping(value = "/episodes/{episodeId}/videos/upload",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE') and hasAuthority('STORAGE_WRITE')")
     public VideoSourceResponse uploadForEpisode(
             @PathVariable Long episodeId,
             @RequestParam(required = false) String label,
@@ -79,6 +84,7 @@ public class AdminVideoController {
     }
 
     @PutMapping("/videos/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_UPDATE')")
     public VideoSourceResponse update(
             @PathVariable Long id,
             @Valid @RequestBody VideoSourceRequest request
@@ -88,12 +94,14 @@ public class AdminVideoController {
 
     @DeleteMapping("/videos/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CONTENT_DELETE')")
     public void delete(@PathVariable Long id) {
         videoService.delete(id);
     }
 
     @PostMapping("/videos/{videoSourceId}/subtitles")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE')")
     public SubtitleResponse addSubtitle(
             @PathVariable Long videoSourceId,
             @Valid @RequestBody SubtitleRequest request
@@ -104,6 +112,7 @@ public class AdminVideoController {
     @PostMapping(value = "/videos/{videoSourceId}/subtitles/upload",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE') and hasAuthority('STORAGE_WRITE')")
     public SubtitleResponse uploadSubtitle(
             @PathVariable Long videoSourceId,
             @RequestParam String languageCode,
@@ -116,6 +125,7 @@ public class AdminVideoController {
     }
 
     @PutMapping("/subtitles/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_UPDATE')")
     public SubtitleResponse updateSubtitle(
             @PathVariable Long id,
             @Valid @RequestBody SubtitleRequest request
@@ -125,6 +135,7 @@ public class AdminVideoController {
 
     @DeleteMapping("/subtitles/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CONTENT_DELETE')")
     public void deleteSubtitle(@PathVariable Long id) {
         videoService.deleteSubtitle(id);
     }

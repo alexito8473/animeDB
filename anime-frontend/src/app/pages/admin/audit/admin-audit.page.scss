@@ -1,0 +1,102 @@
+:host {
+  display: block;
+}
+
+.admin-banner {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+
+  &.error {
+    border: 1px solid rgba(226, 99, 111, 0.4);
+    background: rgba(226, 99, 111, 0.1);
+    color: #ffb3ba;
+  }
+}
+
+.date-field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.75rem;
+
+  input {
+    min-width: 130px;
+  }
+}
+
+.date-field input {
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.audit-table td {
+  font-size: 0.8rem;
+}
+
+.audit-table td small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted-2);
+  font-size: 0.7rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.action-pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+
+  &.is-danger {
+    border-color: rgba(226, 99, 111, 0.4);
+    color: #ffb3ba;
+  }
+}
+
+.details-cell {
+  max-width: 340px;
+
+  details summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 0.76rem;
+  }
+
+  pre {
+    max-height: 220px;
+    margin: 8px 0 0;
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg-soft);
+    color: var(--muted);
+    font-size: 0.7rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.admin-pagination {
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}

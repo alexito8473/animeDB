@@ -5,6 +5,10 @@ Variables de entorno y secretos
 .env.*
 !.env.example
 
+# Credenciales de recuperación del superadministrador (nunca en Git)
+.confg/
+**/.confg/
+
 Java / Maven
 
 target/

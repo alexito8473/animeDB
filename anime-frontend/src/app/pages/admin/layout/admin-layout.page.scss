@@ -42,6 +42,41 @@
   font-size: 1rem;
 }
 
+.admin-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border);
+
+  strong {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  small {
+    display: block;
+    color: var(--muted-2);
+    font-size: 0.7rem;
+    line-height: 1.35;
+  }
+}
+
+.admin-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
 .admin-nav {
   display: flex;
   flex-direction: column;
@@ -96,6 +131,23 @@
     &:hover {
       color: var(--accent);
     }
+  }
+}
+
+.admin-logout {
+  margin-top: 4px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  text-align: left;
+
+  &:hover {
+    border-color: var(--danger);
+    color: var(--danger);
   }
 }
 

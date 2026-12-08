@@ -143,7 +143,7 @@ class CatalogServiceTests {
         MediaDetailResponse detail = mediaService.getBySlug("titulo-de-prueba");
 
         assertThat(detail.title()).isEqualTo("Título de prueba");
-        assertThat(detail.posterUrl()).isEqualTo("/api/images/" + poster.getId());
+        assertThat(detail.posterUrl()).startsWith("/api/images/" + poster.getId());
         assertThat(detail.genres()).hasSize(1);
         assertThat(detail.seasons()).hasSize(1);
         assertThat(detail.seasons().getFirst().episodeCount()).isEqualTo(1);

@@ -20,7 +20,9 @@ import com.animeplatform.anime_platform.repositories.GenreRepository;
 import com.animeplatform.anime_platform.repositories.MediaRepository;
 import com.animeplatform.anime_platform.repositories.SeasonRepository;
 import com.animeplatform.anime_platform.repositories.specifications.MediaSpecifications;
+import com.animeplatform.anime_platform.services.admin.CatalogVersionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -49,6 +51,7 @@ public class MediaService {
     private final VideoService videoService;
     private final CatalogMapper mapper;
     private final SlugService slugService;
+    private final CatalogVersionService catalogVersionService;
 
     // ============================================================
     // CONSULTA PÚBLICA
@@ -78,6 +81,7 @@ public class MediaService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "catalog:featured", key = "@catalogVersionService.current() + ':' + #limit")
     public List<MediaSummaryResponse> featured(int limit) {
         int size = Math.min(Math.max(limit, 1), 50);
         Pageable pageable = PageRequest.of(
@@ -97,6 +101,7 @@ public class MediaService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "catalog:media", key = "@catalogVersionService.current() + ':' + #slug")
     public MediaDetailResponse getBySlug(String slug) {
         Media media = mediaRepository.findBySlug(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el título: " + slug));
@@ -139,6 +144,7 @@ public class MediaService {
         Media media = new Media();
         apply(media, request);
         Media saved = mediaRepository.save(media);
+        catalogVersionService.bump();
         return getBySlug(saved.getSlug());
     }
 
@@ -147,6 +153,7 @@ public class MediaService {
         Media media = findMedia(id);
         apply(media, request);
         Media saved = mediaRepository.save(media);
+        catalogVersionService.bump();
         return getBySlug(saved.getSlug());
     }
 
@@ -154,6 +161,7 @@ public class MediaService {
     public void delete(Long id) {
         Media media = findMedia(id);
         mediaRepository.delete(media);
+        catalogVersionService.bump();
     }
 
     // ============================================================

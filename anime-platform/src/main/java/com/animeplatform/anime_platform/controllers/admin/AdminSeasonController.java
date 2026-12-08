@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,11 +33,13 @@ public class AdminSeasonController {
     private final SeasonService seasonService;
 
     @GetMapping("/seasons/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_READ')")
     public SeasonResponse getSeason(@PathVariable Long id) {
         return seasonService.getSeasonById(id);
     }
 
     @GetMapping("/seasons/{id}/episodes")
+    @PreAuthorize("hasAuthority('CONTENT_READ')")
     public Page<EpisodeSummaryResponse> listEpisodes(
             @PathVariable Long id,
             @RequestParam(required = false) String q,
@@ -47,11 +50,13 @@ public class AdminSeasonController {
     }
 
     @GetMapping("/episodes/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_READ')")
     public EpisodeResponse getEpisode(@PathVariable Long id) {
         return seasonService.getEpisodeById(id);
     }
 
     @PutMapping("/seasons/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_UPDATE')")
     public SeasonResponse updateSeason(
             @PathVariable Long id,
             @Valid @RequestBody SeasonRequest request
@@ -61,12 +66,14 @@ public class AdminSeasonController {
 
     @DeleteMapping("/seasons/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CONTENT_DELETE')")
     public void deleteSeason(@PathVariable Long id) {
         seasonService.deleteSeason(id);
     }
 
     @PostMapping("/seasons/{seasonId}/episodes")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAuthority('CONTENT_CREATE')")
     public EpisodeResponse createEpisode(
             @PathVariable Long seasonId,
             @Valid @RequestBody EpisodeRequest request
@@ -75,6 +82,7 @@ public class AdminSeasonController {
     }
 
     @PutMapping("/episodes/{id}")
+    @PreAuthorize("hasAuthority('CONTENT_UPDATE')")
     public EpisodeResponse updateEpisode(
             @PathVariable Long id,
             @Valid @RequestBody EpisodeRequest request
@@ -84,6 +92,7 @@ public class AdminSeasonController {
 
     @DeleteMapping("/episodes/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasAuthority('CONTENT_DELETE')")
     public void deleteEpisode(@PathVariable Long id) {
         seasonService.deleteEpisode(id);
     }

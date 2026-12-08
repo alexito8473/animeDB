@@ -18,6 +18,7 @@ import com.animeplatform.anime_platform.repositories.EpisodeRepository;
 import com.animeplatform.anime_platform.repositories.MediaRepository;
 import com.animeplatform.anime_platform.repositories.SeasonRepository;
 import com.animeplatform.anime_platform.repositories.VideoSourceRepository;
+import com.animeplatform.anime_platform.services.admin.CatalogVersionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -39,6 +40,7 @@ public class SeasonService {
     private final ImageService imageService;
     private final VideoService videoService;
     private final CatalogMapper mapper;
+    private final CatalogVersionService catalogVersionService;
 
     // ============================================================
     // CONSULTA PÚBLICA
@@ -168,6 +170,7 @@ public class SeasonService {
         apply(season, request);
 
         Season saved = seasonRepository.save(season);
+        catalogVersionService.bump();
         return mapper.toSeason(saved, imageService.imagesForSeason(saved.getId()), 0, List.of());
     }
 
@@ -182,6 +185,7 @@ public class SeasonService {
 
         apply(season, request);
         Season saved = seasonRepository.save(season);
+        catalogVersionService.bump();
 
         long count = episodeRepository.countBySeasonId(saved.getId());
         return mapper.toSeason(saved, imageService.imagesForSeason(saved.getId()), count, List.of());
@@ -191,6 +195,7 @@ public class SeasonService {
     public void deleteSeason(Long seasonId) {
         Season season = findSeasonById(seasonId);
         seasonRepository.delete(season);
+        catalogVersionService.bump();
     }
 
     // ============================================================
@@ -210,6 +215,7 @@ public class SeasonService {
         apply(episode, request);
 
         Episode saved = episodeRepository.save(episode);
+        catalogVersionService.bump();
         return mapper.toEpisode(saved, imageService.imagesForEpisode(saved.getId()), List.of());
     }
 
@@ -224,6 +230,7 @@ public class SeasonService {
 
         apply(episode, request);
         Episode saved = episodeRepository.save(episode);
+        catalogVersionService.bump();
 
         return mapper.toEpisode(
                 saved,
@@ -236,6 +243,7 @@ public class SeasonService {
     public void deleteEpisode(Long episodeId) {
         Episode episode = findEpisodeById(episodeId);
         episodeRepository.delete(episode);
+        catalogVersionService.bump();
     }
 
     // ============================================================

@@ -8,35 +8,65 @@
       </div>
     </div>
 
+    @if (session(); as user) {
+      <div class="admin-user">
+        <span class="admin-avatar">{{ (user.displayName || user.username).slice(0, 1) }}</span>
+        <div>
+          <strong>{{ user.displayName || user.username }}</strong>
+          <small>{{ user.roleName }}</small>
+          <small>{{ user.email }}</small>
+        </div>
+      </div>
+    }
+
     <nav class="admin-nav" aria-label="Secciones de administración">
       <a routerLink="/admin" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">
         <span>▤</span>
         <span>Resumen</span>
       </a>
-      <a
-        routerLink="/admin/media"
-        [routerLinkActiveOptions]="{ exact: false }"
-        routerLinkActive="active"
-      >
-        <span>▦</span>
-        <span>Medios</span>
-      </a>
-      <a routerLink="/admin/genres" routerLinkActive="active">
-        <span>◈</span>
-        <span>Géneros</span>
-      </a>
-      <a routerLink="/admin/files" routerLinkActive="active">
-        <span>🗀</span>
-        <span>Archivos</span>
-      </a>
+      @if (canReadContent()) {
+        <a
+          routerLink="/admin/media"
+          [routerLinkActiveOptions]="{ exact: false }"
+          routerLinkActive="active"
+        >
+          <span>▦</span>
+          <span>Medios</span>
+        </a>
+        <a routerLink="/admin/genres" routerLinkActive="active">
+          <span>◈</span>
+          <span>Géneros</span>
+        </a>
+      }
+      @if (canReadStorage()) {
+        <a routerLink="/admin/files" routerLinkActive="active">
+          <span>🗀</span>
+          <span>Archivos</span>
+        </a>
+      }
+      @if (canManageAdmins()) {
+        <a routerLink="/admin/admins" routerLinkActive="active">
+          <span>♟</span>
+          <span>Administradores</span>
+        </a>
+      }
+      @if (canReadAudit()) {
+        <a routerLink="/admin/audit" routerLinkActive="active">
+          <span>◷</span>
+          <span>Auditoría</span>
+        </a>
+      }
     </nav>
 
     <div class="admin-sidebar-footer">
       <a routerLink="/" class="admin-web-link">← Volver a la web</a>
-      <a routerLink="/admin/files" class="admin-filebrowser-link">
-        Gestor de vídeos
-      </a>
-      <p class="admin-note">Sin autenticación. Solo para pruebas.</p>
+      @if (session()?.roleCode === 'SUPER_ADMIN' || session()?.roleCode === 'ADMIN_PRIMARY') {
+        <a routerLink="/admin/files" class="admin-filebrowser-link">Gestor de vídeos</a>
+      }
+      <a routerLink="/admin/change-password" class="admin-web-link">Cambiar contraseña</a>
+      <button class="admin-logout" type="button" (click)="logout()">
+        Cerrar sesión ({{ session()?.username }})
+      </button>
     </div>
   </aside>
 

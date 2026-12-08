@@ -6,7 +6,9 @@ import com.animeplatform.anime_platform.dtos.GenreRequest;
 import com.animeplatform.anime_platform.dtos.GenreResponse;
 import com.animeplatform.anime_platform.models.Genre;
 import com.animeplatform.anime_platform.repositories.GenreRepository;
+import com.animeplatform.anime_platform.services.admin.CatalogVersionService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +21,10 @@ public class GenreService {
     private final GenreRepository genreRepository;
     private final SlugService slugService;
     private final CatalogMapper mapper;
+    private final CatalogVersionService catalogVersionService;
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "catalog:genres", key = "@catalogVersionService.current()")
     public List<GenreResponse> list() {
         return genreRepository.findAllByOrderByNameAsc().stream()
                 .map(mapper::toGenre)
@@ -43,7 +47,9 @@ public class GenreService {
         Genre genre = new Genre();
         apply(genre, request, name);
 
-        return mapper.toGenre(genreRepository.save(genre));
+        GenreResponse response = mapper.toGenre(genreRepository.save(genre));
+        catalogVersionService.bump();
+        return response;
     }
 
     @Transactional
@@ -56,13 +62,16 @@ public class GenreService {
         }
 
         apply(genre, request, name);
-        return mapper.toGenre(genreRepository.save(genre));
+        GenreResponse response = mapper.toGenre(genreRepository.save(genre));
+        catalogVersionService.bump();
+        return response;
     }
 
     @Transactional
     public void delete(Long id) {
         Genre genre = findById(id);
         genreRepository.delete(genre);
+        catalogVersionService.bump();
     }
 
     private void apply(Genre genre, GenreRequest request, String name) {

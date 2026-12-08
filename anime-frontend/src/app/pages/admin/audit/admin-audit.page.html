@@ -1,0 +1,123 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN</p>
+    <h1>Auditoría</h1>
+    <p>
+      Registro de accesos, cambios de contraseña, gestión de administradores y límites
+      alcanzados. Nunca se guardan contraseñas ni tokens en claro.
+    </p>
+  </div>
+</header>
+
+@if (errorMessage()) {
+  <p class="admin-banner error" role="alert">{{ errorMessage() }}</p>
+}
+
+<section class="admin-card">
+  <div class="admin-filters">
+    <input
+      type="search"
+      placeholder="Buscar por actor, objetivo, IP o detalle…"
+      [(ngModel)]="search"
+      (keyup.enter)="applyFilters()"
+    />
+    <select [(ngModel)]="action" (change)="applyFilters()">
+      <option value="">Todas las acciones</option>
+      @for (item of actions; track item) {
+        <option [value]="item">{{ actionLabel(item) }}</option>
+      }
+    </select>
+    <label class="date-field">
+      <span>Desde</span>
+      <input type="date" [(ngModel)]="fromDate" (change)="applyFilters()" />
+    </label>
+    <label class="date-field">
+      <span>Hasta</span>
+      <input type="date" [(ngModel)]="toDate" (change)="applyFilters()" />
+    </label>
+    <button class="admin-button secondary small" type="button" (click)="applyFilters()">
+      Filtrar
+    </button>
+    <button class="admin-link muted" type="button" (click)="clearFilters()">Limpiar</button>
+  </div>
+
+  @if (loading()) {
+    <p class="admin-muted">Cargando auditoría…</p>
+  } @else if (logs().length === 0) {
+    <p class="admin-muted">No hay registros que coincidan con los filtros.</p>
+  } @else {
+    <div class="admin-table-wrap">
+      <table class="admin-table audit-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Actor</th>
+            <th>Acción</th>
+            <th>Objetivo</th>
+            <th>IP</th>
+            <th>Detalles</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (log of logs(); track log.id) {
+            <tr>
+              <td class="nowrap">{{ log.createdAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+              <td>
+                <strong>{{ log.actorUsername || 'sistema' }}</strong>
+              </td>
+              <td>
+                <span class="action-pill" [class.is-danger]="log.action.includes('FAILED') || log.action.includes('LOCKED') || log.action.includes('REJECTED')">
+                  {{ actionLabel(log.action) }}
+                </span>
+              </td>
+              <td>
+                @if (log.targetType) {
+                  <span>{{ log.targetType }}</span>
+                  @if (log.targetId) {
+                    <small>#{{ log.targetId }}</small>
+                  }
+                } @else {
+                  <span class="admin-muted">—</span>
+                }
+              </td>
+              <td class="nowrap">{{ log.ipAddress || '—' }}</td>
+              <td class="details-cell">
+                @if (log.details) {
+                  <details>
+                    <summary>Ver</summary>
+                    <pre>{{ log.details }}</pre>
+                  </details>
+                } @else {
+                  <span class="admin-muted">—</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="admin-pagination">
+      <span>{{ totalElements() }} registro(s)</span>
+      <div>
+        <button
+          class="admin-button secondary small"
+          type="button"
+          [disabled]="page() <= 0"
+          (click)="changePage(-1)"
+        >
+          ← Anterior
+        </button>
+        <span>Página {{ page() + 1 }} de {{ totalPages() || 1 }}</span>
+        <button
+          class="admin-button secondary small"
+          type="button"
+          [disabled]="page() + 1 >= totalPages()"
+          (click)="changePage(1)"
+        >
+          Siguiente →
+        </button>
+      </div>
+    </footer>
+  }
+</section>

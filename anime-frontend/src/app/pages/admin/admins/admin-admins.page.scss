@@ -1,0 +1,130 @@
+:host {
+  display: block;
+}
+
+.admin-banner {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+
+  &.success {
+    border: 1px solid rgba(62, 207, 142, 0.4);
+    background: rgba(62, 207, 142, 0.1);
+    color: #9bf0c7;
+  }
+
+  &.error {
+    border: 1px solid rgba(226, 99, 111, 0.4);
+    background: rgba(226, 99, 111, 0.1);
+    color: #ffb3ba;
+  }
+}
+
+.one-time-card {
+  border-color: rgba(33, 182, 215, 0.45);
+}
+
+.one-time-password {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 13px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 7px;
+  background: var(--bg-soft);
+
+  code {
+    flex: 1;
+    overflow-wrap: anywhere;
+    color: var(--accent);
+    font-size: 1rem;
+  }
+}
+
+.admin-table td small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted-2);
+  font-size: 0.72rem;
+}
+
+.role-pill,
+.status-pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.role-pill.is-super {
+  border-color: rgba(33, 182, 215, 0.5);
+  color: var(--accent);
+}
+
+.status-pill {
+  &.is-active {
+    border-color: rgba(62, 207, 142, 0.45);
+    color: var(--success);
+  }
+
+  &.is-locked {
+    border-color: rgba(240, 190, 90, 0.45);
+    color: #f2d391;
+  }
+}
+
+.tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--muted-2);
+  font-size: 0.66rem;
+  text-transform: uppercase;
+}
+
+.pending {
+  color: #f2d391 !important;
+}
+
+tr.is-inactive td {
+  opacity: 0.6;
+}
+
+.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.actions .admin-link {
+  margin-left: 8px;
+}
+
+.edit-row td {
+  background: var(--bg-soft);
+}
+
+.edit-form {
+  padding: 6px 0;
+}
+
+.edit-form .admin-button {
+  margin-top: 14px;
+}
+
+.admin-pagination {
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}

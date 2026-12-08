@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: anime_user
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - /srv/anime-platform/postgres:/var/lib/postgresql/data
     networks:
@@ -18,6 +18,58 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: anime-redis
+    restart: unless-stopped
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD:?Falta REDIS_PASSWORD en .env}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Falta REDIS_PASSWORD en .env}
+    volumes:
+      - /srv/anime-platform/redis:/data
+    networks:
+      - anime-network
+    healthcheck:
+      test: ["CMD-SHELL", 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: anime-mailpit
+    restart: unless-stopped
+    environment:
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    networks:
+      - anime-network
+
+  config-init:
+    image: alpine:3.20
+    container_name: anime-config-init
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        mkdir -p /confg &&
+        (chown 1000:1000 /confg || true) &&
+        (chmod 700 /confg || true)
+    volumes:
+      - /srv/anime-platform/.confg:/confg
+    networks:
+      - anime-network
 
   pgadmin:
     image: dpage/pgadmin4:latest
@@ -50,15 +102,52 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
       MEDIA_ROOT: /srv/anime-platform/media
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+
+      # Redis: sesiones de administrador, caché del catálogo y límites de acceso.
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Falta REDIS_PASSWORD en .env}
+      REDIS_ENABLED: "true"
+      CACHE_TYPE: redis
+
+      # URLs públicas. APP_PUBLIC_URL se usa en los enlaces de los correos.
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:4000}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4000}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+
+      # Bootstrap del superadministrador y token del ADMIN_PRIMARY.
+      ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-true}
+      ADMIN_BOOTSTRAP_USERNAME: ${ADMIN_BOOTSTRAP_USERNAME:-admin}
+      ADMIN_BOOTSTRAP_EMAIL: ${ADMIN_BOOTSTRAP_EMAIL:-admin@animedb.local}
+      ADMIN_CONFIG_DIR: /app/.confg
+
+      # Correo. En local apunta a Mailpit; en producción, a Gmail o al SMTP elegido.
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-false}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-false}
+      MAIL_ENABLED: ${MAIL_ENABLED:-true}
+      MAIL_FROM: ${MAIL_FROM:-no-reply@animedb.local}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-AnimeDB}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     volumes:
       - /srv/anime-platform/media:/srv/anime-platform/media
+      - /srv/anime-platform/.confg:/app/.confg
     networks:
       - anime-network
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+      config-init:
+        condition: service_completed_successfully
 
   filebrowser:
     image: filebrowser/filebrowser:latest
@@ -72,7 +161,7 @@ services:
       FB_ADDRESS: 0.0.0.0
       FB_LOG: stdout
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     volumes:
       - /srv/anime-platform/media:/srv
       - /srv/anime-platform/filebrowser:/database
@@ -86,15 +175,39 @@ services:
     container_name: anime-frontend
     restart: unless-stopped
     environment:
+      # Respaldo si se accede al contenedor sin pasar por el gateway.
       API_PROXY_TARGET: http://backend:8080
-      SSR_API_BASE_URL: http://127.0.0.1:4000/api
-    ports:
-      - "4000:4000"
+      API_PROXY_MAX_SOCKETS: "64"
+      # Las peticiones del SSR van directas al backend, sin dar la vuelta por Caddy.
+      SSR_API_BASE_URL: http://backend:8080/api
+      # Caddy es el único punto de entrada y reenvía X-Forwarded-For.
+      TRUST_PROXY: ${TRUST_PROXY:-true}
+    expose:
+      - "4000"
     networks:
       - anime-network
     depends_on:
       backend:
         condition: service_healthy
+
+  gateway:
+    image: caddy:2-alpine
+    container_name: anime-gateway
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-4000}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /srv/anime-platform/caddy/data:/data
+      - /srv/anime-platform/caddy/config:/config
+    networks:
+      - anime-network
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+
 networks:
   anime-network:
     name: anime-network

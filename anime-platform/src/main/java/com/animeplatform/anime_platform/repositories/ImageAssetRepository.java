@@ -16,7 +16,8 @@ public interface ImageAssetRepository extends JpaRepository<ImageAsset, Long> {
     @Query("""
             select i.id as id, i.media.id as ownerId, i.imageType as imageType,
                    i.sortOrder as sortOrder, i.mimeType as mimeType,
-                   i.width as width, i.height as height, i.altText as altText
+                   i.width as width, i.height as height, i.altText as altText,
+                   i.updatedAt as updatedAt
             from ImageAsset i
             where i.media.id in :ids
             order by i.sortOrder asc, i.id asc
@@ -26,7 +27,8 @@ public interface ImageAssetRepository extends JpaRepository<ImageAsset, Long> {
     @Query("""
             select i.id as id, i.season.id as ownerId, i.imageType as imageType,
                    i.sortOrder as sortOrder, i.mimeType as mimeType,
-                   i.width as width, i.height as height, i.altText as altText
+                   i.width as width, i.height as height, i.altText as altText,
+                   i.updatedAt as updatedAt
             from ImageAsset i
             where i.season.id in :ids
             order by i.sortOrder asc, i.id asc
@@ -36,7 +38,8 @@ public interface ImageAssetRepository extends JpaRepository<ImageAsset, Long> {
     @Query("""
             select i.id as id, i.episode.id as ownerId, i.imageType as imageType,
                    i.sortOrder as sortOrder, i.mimeType as mimeType,
-                   i.width as width, i.height as height, i.altText as altText
+                   i.width as width, i.height as height, i.altText as altText,
+                   i.updatedAt as updatedAt
             from ImageAsset i
             where i.episode.id in :ids
             order by i.sortOrder asc, i.id asc
@@ -46,7 +49,8 @@ public interface ImageAssetRepository extends JpaRepository<ImageAsset, Long> {
     @Query("""
             select i.id as id, i.profile.id as ownerId, i.imageType as imageType,
                    i.sortOrder as sortOrder, i.mimeType as mimeType,
-                   i.width as width, i.height as height, i.altText as altText
+                   i.width as width, i.height as height, i.altText as altText,
+                   i.updatedAt as updatedAt
             from ImageAsset i
             where i.profile.id in :ids
             order by i.sortOrder asc, i.id asc
@@ -69,5 +73,7 @@ public interface ImageAssetRepository extends JpaRepository<ImageAsset, Long> {
         Integer getHeight();
 
         String getAltText();
+
+        java.time.OffsetDateTime getUpdatedAt();
     }
 }

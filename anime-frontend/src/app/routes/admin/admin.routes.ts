@@ -1,8 +1,42 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, guestGuard, permissionGuard } from '../../core/auth.guards';
+
 export const ADMIN_ROUTES: Routes = [
   {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('../../pages/admin/auth/login/admin-login.page').then(
+        (m) => m.AdminLoginPage,
+      ),
+  },
+  {
+    path: 'register-primary',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('../../pages/admin/auth/register-primary/admin-register-primary.page').then(
+        (m) => m.AdminRegisterPrimaryPage,
+      ),
+  },
+  {
+    path: 'forgot-password',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('../../pages/admin/auth/forgot-password/admin-forgot-password.page').then(
+        (m) => m.AdminForgotPasswordPage,
+      ),
+  },
+  {
+    path: 'reset-password',
+    loadComponent: () =>
+      import('../../pages/admin/auth/reset-password/admin-reset-password.page').then(
+        (m) => m.AdminResetPasswordPage,
+      ),
+  },
+  {
     path: '',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('../../pages/admin/layout/admin-layout.page').then((m) => m.AdminLayoutPage),
     children: [
@@ -53,6 +87,31 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () =>
           import('../../pages/admin/files/admin-files.page').then(
             (m) => m.AdminFilesPage,
+          ),
+      },
+      {
+        path: 'admins',
+        canActivate: [permissionGuard],
+        data: { permission: 'ADMIN_MANAGE' },
+        loadComponent: () =>
+          import('../../pages/admin/admins/admin-admins.page').then(
+            (m) => m.AdminAdminsPage,
+          ),
+      },
+      {
+        path: 'audit',
+        canActivate: [permissionGuard],
+        data: { permission: 'AUDIT_READ' },
+        loadComponent: () =>
+          import('../../pages/admin/audit/admin-audit.page').then(
+            (m) => m.AdminAuditPage,
+          ),
+      },
+      {
+        path: 'change-password',
+        loadComponent: () =>
+          import('../../pages/admin/account/change-password/admin-change-password.page').then(
+            (m) => m.AdminChangePasswordPage,
           ),
       },
     ],

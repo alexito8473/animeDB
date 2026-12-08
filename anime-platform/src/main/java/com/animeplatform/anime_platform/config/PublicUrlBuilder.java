@@ -15,7 +15,18 @@ public class PublicUrlBuilder {
     }
 
     public String image(Long imageId) {
-        return imageId == null ? null : baseUrl + "/api/images/" + imageId;
+        return image(imageId, null);
+    }
+
+    public String image(Long imageId, java.time.OffsetDateTime updatedAt) {
+        if (imageId == null) {
+            return null;
+        }
+        String url = baseUrl + "/api/images/" + imageId;
+        if (updatedAt != null) {
+            url += "?v=" + updatedAt.toInstant().toEpochMilli();
+        }
+        return url;
     }
 
     public String stream(Long videoSourceId) {
