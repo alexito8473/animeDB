@@ -111,12 +111,12 @@ CREATE UNIQUE INDEX uq_admin_user_email_lower ON admin_user (LOWER(email));
 CREATE INDEX idx_admin_user_role ON admin_user (role_code);
 CREATE INDEX idx_admin_user_active ON admin_user (active);
 
--- Garantiza a nivel de base de datos que solo exista un superadministrador,
--- esté activo o no, y un único administrador principal activo, incluso con
--- peticiones simultáneas.
+-- Garantiza a nivel de base de datos que solo exista un superadministrador
+-- activo y un único administrador principal activo, incluso con peticiones
+-- simultáneas. La V3 endurece el índice del superadministrador.
 CREATE UNIQUE INDEX uq_admin_single_super_admin
   ON admin_user (role_code)
-  WHERE role_code = 'SUPER_ADMIN';
+  WHERE role_code = 'SUPER_ADMIN' AND active;
 
 CREATE UNIQUE INDEX uq_admin_single_primary
   ON admin_user (role_code)

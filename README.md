@@ -89,7 +89,7 @@ El archivo también contiene el token de un solo uso para autorregistrar al `ADM
 http://localhost:4000/admin/register-primary
 ```
 
-El primary elige su usuario y correo; el programa genera su contraseña y la muestra una sola vez. El token se elimina del archivo después de usarse. Solo puede existir un `ADMIN_PRIMARY` activo: si se desactiva o se elimina lógicamente, el superadministrador puede crear el reemplazo desde el panel y el autorregistro queda cerrado.
+El primary elige su usuario y correo; el programa genera su contraseña y la muestra una sola vez. El token se elimina del archivo después de usarse y el backend no vuelve a generarlo en los siguientes arranques. La página de autorregistro deja de estar disponible y el frontend oculta el enlace; si alguien escribe la URL a mano, se le redirige al login. Solo puede existir un `ADMIN_PRIMARY` activo: si se desactiva o se elimina lógicamente, el superadministrador puede crear el reemplazo desde el panel.
 
 ### Roles
 

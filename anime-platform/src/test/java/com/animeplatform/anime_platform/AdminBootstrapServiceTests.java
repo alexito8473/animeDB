@@ -1,5 +1,6 @@
 package com.animeplatform.anime_platform;
 
+import com.animeplatform.anime_platform.dtos.admin.RegisterPrimaryRequest;
 import com.animeplatform.anime_platform.models.AdminUser;
 import com.animeplatform.anime_platform.services.admin.AdminBootstrapService;
 import com.animeplatform.anime_platform.services.admin.AdminConfigFileService;
@@ -121,6 +122,31 @@ class AdminBootstrapServiceTests extends AdminTestSupport {
         AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
         assertThat(config.primaryRegistration().completed()).isTrue();
         assertThat(config.primaryRegistration().token()).isNull();
+        assertThat(authService.bootstrapStatus().primaryRegistrationOpen()).isFalse();
+    }
+
+    @Test
+    void bootstrapDoesNotCreateANewTokenAfterSelfRegistration() throws Exception {
+        deleteConfigFile();
+        String token = passwordService.randomToken();
+        settingsService.set(AdminSettingsService.PRIMARY_COMPLETED, "false");
+        settingsService.set(AdminSettingsService.PRIMARY_TOKEN_HASH, passwordService.sha256Hex(token));
+        configFileService.updatePrimaryRegistration(false, token);
+
+        authService.registerPrimary(
+                new RegisterPrimaryRequest(token, "primary1", "primary1@example.test", null),
+                request()
+        );
+
+        bootstrapService.bootstrap();
+
+        assertThat(settingsService.getBoolean(AdminSettingsService.PRIMARY_COMPLETED, false)).isTrue();
+        assertThat(settingsService.get(AdminSettingsService.PRIMARY_TOKEN_HASH)).isEmpty();
+
+        AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
+        assertThat(config.primaryRegistration().completed()).isTrue();
+        assertThat(config.primaryRegistration().token()).isNull();
+        assertThat(auditCount(AuditActions.PRIMARY_TOKEN_CREATED)).isZero();
         assertThat(authService.bootstrapStatus().primaryRegistrationOpen()).isFalse();
     }
 }

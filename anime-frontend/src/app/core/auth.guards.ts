@@ -1,7 +1,7 @@
 import { isPlatformBrowser } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 
 import { AuthService } from '../services/auth.service';
 
@@ -41,6 +41,30 @@ export const guestGuard: CanActivateFn = () => {
   return auth
     .ensureSession()
     .pipe(map((session) => (session ? router.createUrlTree(['/admin']) : true)));
+};
+
+/**
+ * El autorregistro del ADMIN_PRIMARY solo está disponible mientras el backend
+ * lo indique. Cuando ya existe un administrador principal (o fue creado desde
+ * el panel), la página desaparece de la navegación y esta guarda impide
+ * abrirla escribiendo la URL a mano.
+ */
+export const primaryRegistrationGuard: CanActivateFn = () => {
+  if (!isBrowser()) {
+    return true;
+  }
+
+  const auth = inject(AuthService);
+  const router = inject(Router);
+
+  return auth.loadBootstrapStatus().pipe(
+    map((status) =>
+      status.primaryRegistrationOpen
+        ? true
+        : router.createUrlTree(['/admin/login']),
+    ),
+    catchError(() => of(router.createUrlTree(['/admin/login']))),
+  );
 };
 
 export const permissionGuard: CanActivateFn = (route) => {

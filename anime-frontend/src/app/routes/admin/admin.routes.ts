@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { authGuard, guestGuard, permissionGuard } from '../../core/auth.guards';
+import { authGuard, guestGuard, permissionGuard, primaryRegistrationGuard } from '../../core/auth.guards';
 
 export const ADMIN_ROUTES: Routes = [
   {
@@ -13,7 +13,7 @@ export const ADMIN_ROUTES: Routes = [
   },
   {
     path: 'register-primary',
-    canActivate: [guestGuard],
+    canActivate: [guestGuard, primaryRegistrationGuard],
     loadComponent: () =>
       import('../../pages/admin/auth/register-primary/admin-register-primary.page').then(
         (m) => m.AdminRegisterPrimaryPage,
