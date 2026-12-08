@@ -248,4 +248,4 @@ En ambos casos, ajusta `APP_PUBLIC_URL`, `CORS_ALLOWED_ORIGINS`, `HTTP_PORT` y p
 
 ## Despliegue
 
-El workflow `.github/workflows/deploy.yml` compila frontend y backend en un runner self-hosted y despliega desde `/opt/anime-platform` al hacer push a `master`. Ajusta esa ruta y el runner si usas otro servidor.
+El workflow `.github/workflows/deploy.yml` compila frontend y backend en un runner self-hosted y despliega desde `/opt/anime-platform` al hacer push a `master`. El runner debe estar encendido y con Docker activo; si aparece en estado `queued`, GitHub está esperando al runner. El despliegue recrea `backend`, `frontend` y `gateway`, valida el compose y comprueba que Caddy sirve tanto `/api` como la web en el puerto 4000. Ajusta esa ruta y el runner si usas otro servidor.
