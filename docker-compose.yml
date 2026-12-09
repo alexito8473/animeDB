@@ -192,7 +192,7 @@ services:
       - "127.0.0.1:8081:80"
     volumes:
       - /srv/anime-platform/media:/srv
-      - /srv/anime-platform/filebrowser:/database
+      - /opt/anime-platform/filebrowser:/database
     networks:
       - anime-network
 
