@@ -7,7 +7,7 @@ import com.animeplatform.anime_platform.dtos.admin.PageResponse;
 import com.animeplatform.anime_platform.dtos.admin.ResetAdminPasswordRequest;
 import com.animeplatform.anime_platform.dtos.admin.RoleResponse;
 import com.animeplatform.anime_platform.dtos.admin.UpdateAdminRequest;
-import com.animeplatform.anime_platform.services.admin.AdminService;
+import com.animeplatform.anime_platform.services.admin.admin.AdminService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;

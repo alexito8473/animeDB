@@ -3,7 +3,7 @@ package com.animeplatform.anime_platform.security;
 import com.animeplatform.anime_platform.models.AdminPermission;
 import com.animeplatform.anime_platform.models.AdminUser;
 import com.animeplatform.anime_platform.repositories.AdminUserRepository;
-import com.animeplatform.anime_platform.services.admin.AuthService;
+import com.animeplatform.anime_platform.services.admin.auth.AuthService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;

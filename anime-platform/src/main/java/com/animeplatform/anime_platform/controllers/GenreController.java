@@ -2,8 +2,8 @@ package com.animeplatform.anime_platform.controllers;
 
 import com.animeplatform.anime_platform.dtos.GenreResponse;
 import com.animeplatform.anime_platform.dtos.MediaSummaryResponse;
-import com.animeplatform.anime_platform.services.GenreService;
-import com.animeplatform.anime_platform.services.MediaService;
+import com.animeplatform.anime_platform.services.genre.GenreService;
+import com.animeplatform.anime_platform.services.media.MediaService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

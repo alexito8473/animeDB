@@ -220,6 +220,93 @@
   gap: 9px;
 }
 
+.user-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tool-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid #ffffff26;
+  border-radius: 999px;
+  background: #0b111899;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  &.active {
+    border-color: var(--accent);
+    background: rgba(33, 182, 215, 0.16);
+    color: var(--accent);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.rating-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 10px;
+  border: 1px solid #ffffff26;
+  border-radius: 999px;
+  background: #0b111899;
+}
+
+.rating-label {
+  margin-right: 5px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.star-button {
+  padding: 0 1px;
+  border: 0;
+  background: transparent;
+  color: #3a4a5a;
+  font-size: 0.94rem;
+  line-height: 1.2;
+  cursor: pointer;
+
+  &.filled {
+    color: #f0be5a;
+  }
+
+  &:hover:not(:disabled) {
+    color: #f0be5a;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.login-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
 .button {
   display: inline-flex;
   align-items: center;
@@ -367,6 +454,41 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
   gap: 12px;
+}
+
+.season-card-wrap {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.season-watch {
+  align-self: flex-start;
+  padding: 6px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  &.active {
+    border-color: var(--accent);
+    background: rgba(33, 182, 215, 0.14);
+    color: var(--accent);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
 
 .season-card {

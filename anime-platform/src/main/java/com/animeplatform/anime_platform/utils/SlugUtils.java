@@ -1,12 +1,11 @@
 package com.animeplatform.anime_platform.utils;
 
+import lombok.NoArgsConstructor;
+
 import java.text.Normalizer;
 import java.util.Locale;
-
+@NoArgsConstructor
 public final class SlugUtils {
-
-    private SlugUtils() {
-    }
 
     public static String slugify(String value) {
         if (value == null) {

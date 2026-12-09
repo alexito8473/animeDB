@@ -9,14 +9,14 @@ import com.animeplatform.anime_platform.dtos.admin.ChangePasswordRequest;
 import com.animeplatform.anime_platform.dtos.admin.LoginRequest;
 import com.animeplatform.anime_platform.dtos.admin.OneTimePasswordResponse;
 import com.animeplatform.anime_platform.dtos.admin.RegisterPrimaryRequest;
+import com.animeplatform.anime_platform.dtos.admin.configFile.BootstrapConfig;
 import com.animeplatform.anime_platform.models.AdminPasswordResetToken;
 import com.animeplatform.anime_platform.models.AdminUser;
 import com.animeplatform.anime_platform.models.enums.EmailStatus;
 import com.animeplatform.anime_platform.security.AdminPrincipal;
-import com.animeplatform.anime_platform.services.admin.AdminConfigFileService;
-import com.animeplatform.anime_platform.services.admin.AdminSettingsService;
-import com.animeplatform.anime_platform.services.admin.AuditActions;
-import com.animeplatform.anime_platform.services.admin.AuthService;
+import com.animeplatform.anime_platform.services.admin.adminSetting.AdminSettingsService;
+import com.animeplatform.anime_platform.utils.constants.AuditActions;
+import com.animeplatform.anime_platform.services.admin.auth.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -217,7 +217,7 @@ class AdminAuthServiceTests extends AdminTestSupport {
         assertThat(settingsService.get(AdminSettingsService.PRIMARY_TOKEN_HASH)).isEmpty();
         assertThat(auditCount(AuditActions.PRIMARY_REGISTERED)).isEqualTo(1);
 
-        AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
+        BootstrapConfig config = configFileService.read().orElseThrow();
         assertThat(config.primaryRegistration().completed()).isTrue();
         assertThat(config.primaryRegistration().token()).isNull();
 

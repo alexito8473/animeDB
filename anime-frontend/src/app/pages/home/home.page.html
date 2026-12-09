@@ -1,75 +1,102 @@
 @if (hero(); as feature) {
-  <section class="hero">
+  <section class="hero" aria-label="Contenido destacado">
     @if (heroBackdropUrl(); as backdrop) {
       <img class="hero-backdrop" [src]="backdrop" [alt]="feature.title" />
     }
+
     <div class="hero-shade"></div>
+    <div class="hero-decoration"></div>
 
     <div class="hero-inner">
-      <p class="hero-kicker">Destacado en AnimeDB</p>
-      <h1>{{ feature.title }}</h1>
+      <div class="hero-content">
+        <p class="hero-kicker">
+          <span class="kicker-dot"></span>
+          Destacado en AnimeDB
+        </p>
 
-      <div class="hero-meta">
-        <span>{{ feature.releaseYear || 'Sin año' }}</span>
-        <span>{{ formatLabel(feature.format) }}</span>
-        <span>{{ categoryLabel(feature.category) }}</span>
-        <span>{{ statusLabel(feature.status) }}</span>
-        @if (feature.minAge !== null && feature.minAge !== undefined) {
-          <span class="age">+{{ feature.minAge }}</span>
-        }
-      </div>
+        <h1>{{ feature.title }}</h1>
 
-      <p class="hero-synopsis">
-        {{
-          feature.synopsis ||
-            'Explora la ficha completa para descubrir la sinopsis, las temporadas y todos los episodios disponibles.'
-        }}
-      </p>
+        <div class="hero-meta">
+          <span>{{ feature.releaseYear || 'Sin año' }}</span>
+          <span>{{ formatLabel(feature.format) }}</span>
+          <span>{{ categoryLabel(feature.category) }}</span>
+          <span>{{ statusLabel(feature.status) }}</span>
 
-      @if (feature.genres.length > 0) {
-        <div class="hero-genres">
-          @for (genre of feature.genres.slice(0, 4); track genre.id) {
-            <span>{{ genre.name }}</span>
+          @if (feature.minAge !== null && feature.minAge !== undefined) {
+            <span class="age">+{{ feature.minAge }}</span>
           }
         </div>
-      }
 
-      <div class="hero-actions">
-        <a [routerLink]="['/media', feature.slug]" class="button primary">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5.5v13l11-6.5z" />
-          </svg>
-          Ver ficha
-        </a>
-        <a routerLink="/media" class="button ghost">Explorar catálogo</a>
+        <p class="hero-synopsis">
+          {{
+            feature.synopsis ||
+              'Explora la ficha completa para descubrir la sinopsis, las temporadas y todos los episodios disponibles.'
+          }}
+        </p>
+
+        @if (feature.genres.length > 0) {
+          <div class="hero-genres" aria-label="Géneros">
+            @for (genre of feature.genres.slice(0, 4); track genre.id) {
+              <span>{{ genre.name }}</span>
+            }
+          </div>
+        }
+
+        <div class="hero-actions">
+          <a [routerLink]="['/media', feature.slug]" class="button primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5z" />
+            </svg>
+            Ver ficha
+          </a>
+
+          <a routerLink="/media" class="button ghost"> Explorar catálogo </a>
+        </div>
       </div>
     </div>
+
+    <div class="hero-bottom-fade"></div>
   </section>
 }
 
 <main class="home-container">
   @if (loading()) {
-    <div class="state-message">Cargando catálogo...</div>
+    <div class="state-message">
+      <span class="loading-indicator"></span>
+      <p>Cargando catálogo...</p>
+    </div>
   }
 
   @if (error() && !loading()) {
-    <div class="state-message">
-      <p>No se ha podido cargar el catálogo.</p>
+    <div class="state-message error-state">
+      <div class="state-icon">!</div>
+      <h2>No se ha podido cargar el catálogo</h2>
+      <p>Comprueba tu conexión e inténtalo de nuevo.</p>
       <button type="button" (click)="loadMedia()">Reintentar</button>
     </div>
   }
 
   @if (!loading() && !error()) {
     @if (media().length === 0) {
-      <div class="state-message">Todavía no hay medios disponibles.</div>
+      <div class="state-message empty-catalog">
+        <h2>Catálogo vacío</h2>
+        <p>Todavía no hay medios disponibles.</p>
+      </div>
     }
 
     @if (anime.length > 0) {
-      <section class="catalog-row">
+      <section class="catalog-row" aria-label="Anime">
         <div class="row-head">
-          <h2>Anime</h2>
-          <a routerLink="/media" [queryParams]="{ category: 'ANIME' }">Ver todo →</a>
+          <div class="row-title-group">
+            <span class="row-indicator"></span>
+            <h2>Anime</h2>
+          </div>
+
+          <a routerLink="/media" [queryParams]="{ category: 'ANIME' }">
+            Ver todo <span aria-hidden="true">→</span>
+          </a>
         </div>
+
         <div class="row-track">
           @for (item of anime; track item.id) {
             <div class="row-item">
@@ -81,11 +108,18 @@
     }
 
     @if (movies.length > 0) {
-      <section class="catalog-row">
+      <section class="catalog-row" aria-label="Películas">
         <div class="row-head">
-          <h2>Películas</h2>
-          <a routerLink="/media" [queryParams]="{ format: 'MOVIE' }">Ver todo →</a>
+          <div class="row-title-group">
+            <span class="row-indicator"></span>
+            <h2>Películas</h2>
+          </div>
+
+          <a routerLink="/media" [queryParams]="{ format: 'MOVIE' }">
+            Ver todo <span aria-hidden="true">→</span>
+          </a>
         </div>
+
         <div class="row-track">
           @for (item of movies; track item.id) {
             <div class="row-item">
@@ -97,11 +131,18 @@
     }
 
     @if (series.length > 0) {
-      <section class="catalog-row">
+      <section class="catalog-row" aria-label="Series">
         <div class="row-head">
-          <h2>Series</h2>
-          <a routerLink="/media" [queryParams]="{ format: 'SERIES' }">Ver todo →</a>
+          <div class="row-title-group">
+            <span class="row-indicator"></span>
+            <h2>Series</h2>
+          </div>
+
+          <a routerLink="/media" [queryParams]="{ format: 'SERIES' }">
+            Ver todo <span aria-hidden="true">→</span>
+          </a>
         </div>
+
         <div class="row-track">
           @for (item of series; track item.id) {
             <div class="row-item">
@@ -113,11 +154,16 @@
     }
 
     @if (otherMedia.length > 0) {
-      <section class="catalog-row">
+      <section class="catalog-row" aria-label="Otros contenidos">
         <div class="row-head">
-          <h2>OVAs, ONAs y especiales</h2>
-          <a routerLink="/media">Ver todo →</a>
+          <div class="row-title-group">
+            <span class="row-indicator"></span>
+            <h2>OVAs, ONAs y especiales</h2>
+          </div>
+
+          <a routerLink="/media"> Ver todo <span aria-hidden="true">→</span> </a>
         </div>
+
         <div class="row-track">
           @for (item of otherMedia; track item.id) {
             <div class="row-item">

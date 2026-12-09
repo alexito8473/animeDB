@@ -1,0 +1,215 @@
+<main class="account-page">
+  @if (session(); as user) {
+    <section class="account-hero">
+      <div class="account-identity">
+        <span class="account-avatar" aria-hidden="true">{{ initial() }}</span>
+        <div>
+          <p class="eyebrow">MI CUENTA</p>
+          <h1>{{ user.name }}</h1>
+          <p class="account-email">{{ user.email }}</p>
+        </div>
+      </div>
+
+      <div class="account-actions">
+        <a routerLink="/media" class="button ghost">Explorar catálogo</a>
+        <button type="button" class="button danger" (click)="logout()">Cerrar sesión</button>
+      </div>
+    </section>
+  }
+
+  @if (loading()) {
+    <p class="state-message">Cargando tu actividad…</p>
+  }
+
+  @if (error() && !loading()) {
+    <div class="state-message error">
+      <p>No se pudo cargar tu cuenta.</p>
+      <button type="button" class="button primary" (click)="load()">Reintentar</button>
+    </div>
+  }
+
+  @if (!loading() && !error()) {
+    @if (summary(); as data) {
+      <section class="stats-grid" aria-label="Resumen de actividad">
+        <article class="stat-card">
+          <span class="stat-value">{{ data.favorites }}</span>
+          <span class="stat-label">Favoritos</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">{{ data.mediaRatings }}</span>
+          <span class="stat-label">Valoraciones</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">{{ data.episodesCompleted }}</span>
+          <span class="stat-label">Episodios vistos</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">{{ data.inProgress }}</span>
+          <span class="stat-label">En curso</span>
+        </article>
+      </section>
+    }
+
+    <section class="account-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">DONDE LO DEJASTE</p>
+          <h2>Continuar viendo</h2>
+        </div>
+        <span class="section-count">{{ continueWatching().length }}</span>
+      </div>
+
+      @if (continueWatching().length === 0) {
+        <p class="empty-message">
+          Todavía no has empezado ningún episodio. Abre una temporada y pulsa play.
+        </p>
+      } @else {
+        <div class="continue-grid">
+          @for (item of continueWatching(); track item.mediaId + '-' + (item.episodeId ?? 'media')) {
+            <article class="continue-card">
+              <div class="continue-poster">
+                @if (posterUrl(item.posterUrl); as poster) {
+                  <img [src]="poster" [alt]="item.mediaTitle" loading="lazy" />
+                } @else {
+                  <span>{{ item.mediaTitle }}</span>
+                }
+                <span class="continue-badge">{{ item.percent }}%</span>
+              </div>
+
+              <div class="continue-body">
+                <strong>{{ item.mediaTitle }}</strong>
+                <span class="continue-episode">{{ progressLabel(item) }}</span>
+                <span class="progress-track" aria-hidden="true">
+                  <span class="progress-value" [style.width.%]="item.percent"></span>
+                </span>
+                <a
+                  class="button primary small"
+                  [routerLink]="resumeLink(item)"
+                  [queryParams]="resumeQuery(item)"
+                >
+                  Reanudar
+                </a>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="account-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">PARA TI</p>
+          <h2>Recomendaciones</h2>
+        </div>
+        <span class="section-count">{{ recommendations().length }}</span>
+      </div>
+
+      @if (recommendations().length === 0) {
+        <p class="empty-message">
+          Marca algún título como favorito o valóralo para recibir recomendaciones.
+        </p>
+      } @else {
+        <div class="media-grid">
+          @for (item of recommendations(); track item.media.id) {
+            <div class="recommendation">
+              <app-media-card [media]="item.media" />
+              <p class="recommendation-reason">{{ item.reason }}</p>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="account-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">TU LISTA</p>
+          <h2>Favoritos</h2>
+        </div>
+        <span class="section-count">{{ favorites().length }}</span>
+      </div>
+
+      @if (favorites().length === 0) {
+        <p class="empty-message">
+          Todavía no tienes favoritos. Entra en una ficha y pulsa el corazón.
+        </p>
+      } @else {
+        <div class="media-grid">
+          @for (media of favorites(); track media.id) {
+            <app-media-card [media]="media" />
+          }
+        </div>
+      }
+    </section>
+
+    <section class="account-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">LO QUE HAS PUNTUADO</p>
+          <h2>Tus valoraciones</h2>
+        </div>
+        <span class="section-count">{{ ratings().length }}</span>
+      </div>
+
+      @if (ratings().length === 0) {
+        <p class="empty-message">Aún no has valorado ningún título.</p>
+      } @else {
+        <div class="rating-grid">
+          @for (item of ratings(); track item.media.id) {
+            <a class="rating-card" [routerLink]="['/media', item.media.slug]">
+              <span class="rating-poster">
+                @if (posterUrl(item.media.posterUrl); as poster) {
+                  <img [src]="poster" [alt]="item.media.title" loading="lazy" />
+                } @else {
+                  <span>{{ item.media.title }}</span>
+                }
+              </span>
+              <span class="rating-body">
+                <strong>{{ item.media.title }}</strong>
+                <span class="stars" [attr.aria-label]="item.rating + ' de 5 estrellas'">
+                  @for (value of stars; track value) {
+                    <span class="star" [class.filled]="value <= item.rating">★</span>
+                  }
+                </span>
+                <small>{{ formatDate(item.ratedAt) }}</small>
+              </span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="account-section">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">ACTIVIDAD RECIENTE</p>
+          <h2>Historial</h2>
+        </div>
+        <span class="section-count">{{ history().length }}</span>
+      </div>
+
+      @if (history().length === 0) {
+        <p class="empty-message">Tu historial aparecerá aquí cuando empieces a ver algo.</p>
+      } @else {
+        <div class="history-list">
+          @for (item of history(); track item.mediaId + '-' + (item.episodeId ?? 'media')) {
+            <a class="history-row" [routerLink]="resumeLink(item)" [queryParams]="resumeQuery(item)">
+              <span class="history-title">
+                <strong>{{ item.mediaTitle }}</strong>
+                <small>{{ progressLabel(item) }}</small>
+              </span>
+              <span class="history-progress">
+                <span class="progress-track" aria-hidden="true">
+                  <span class="progress-value" [style.width.%]="item.percent"></span>
+                </span>
+                <small>{{ item.percent }}%</small>
+              </span>
+              <span class="history-date">{{ formatDate(item.updatedAt) }}</span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+  }
+</main>

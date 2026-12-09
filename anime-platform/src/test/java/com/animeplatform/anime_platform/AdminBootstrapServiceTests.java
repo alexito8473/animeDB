@@ -1,11 +1,11 @@
 package com.animeplatform.anime_platform;
 
 import com.animeplatform.anime_platform.dtos.admin.RegisterPrimaryRequest;
+import com.animeplatform.anime_platform.dtos.admin.configFile.BootstrapConfig;
 import com.animeplatform.anime_platform.models.AdminUser;
-import com.animeplatform.anime_platform.services.admin.AdminBootstrapService;
-import com.animeplatform.anime_platform.services.admin.AdminConfigFileService;
-import com.animeplatform.anime_platform.services.admin.AdminSettingsService;
-import com.animeplatform.anime_platform.services.admin.AuditActions;
+import com.animeplatform.anime_platform.services.admin.adminBootstrap.AdminBootstrapService;
+import com.animeplatform.anime_platform.services.admin.adminSetting.AdminSettingsService;
+import com.animeplatform.anime_platform.utils.constants.AuditActions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.TestPropertySource;
@@ -31,7 +31,7 @@ class AdminBootstrapServiceTests extends AdminTestSupport {
         assertThat(superAdmin.isActive()).isTrue();
         assertThat(superAdmin.isSuperAdmin()).isTrue();
 
-        AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
+        BootstrapConfig config = configFileService.read().orElseThrow();
         assertThat(config.superAdmin()).isNotNull();
         assertThat(config.superAdmin().username()).isEqualTo(superAdmin.getUsername());
         assertThat(config.superAdmin().email()).isEqualTo(superAdmin.getEmail());
@@ -59,14 +59,14 @@ class AdminBootstrapServiceTests extends AdminTestSupport {
                 .findAllByRole_CodeOrderByIdAsc("SUPER_ADMIN")
                 .getFirst();
         String passwordHash = superAdmin.getPasswordHash();
-        AdminConfigFileService.BootstrapConfig firstConfig = configFileService.read().orElseThrow();
+        BootstrapConfig firstConfig = configFileService.read().orElseThrow();
 
         bootstrapService.bootstrap();
 
         assertThat(adminUserRepository.findAllByRole_CodeOrderByIdAsc("SUPER_ADMIN")).hasSize(1);
         assertThat(reload(superAdmin).getPasswordHash()).isEqualTo(passwordHash);
 
-        AdminConfigFileService.BootstrapConfig secondConfig = configFileService.read().orElseThrow();
+        BootstrapConfig secondConfig = configFileService.read().orElseThrow();
         assertThat(secondConfig.superAdmin().password()).isEqualTo(firstConfig.superAdmin().password());
         assertThat(secondConfig.primaryRegistration().token())
                 .isEqualTo(firstConfig.primaryRegistration().token());
@@ -103,7 +103,7 @@ class AdminBootstrapServiceTests extends AdminTestSupport {
         assertThat(settingsService.getBoolean(AdminSettingsService.PRIMARY_COMPLETED, false)).isTrue();
         assertThat(settingsService.get(AdminSettingsService.PRIMARY_TOKEN_HASH)).isEmpty();
 
-        AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
+        BootstrapConfig config = configFileService.read().orElseThrow();
         assertThat(config.primaryRegistration().completed()).isTrue();
         assertThat(config.primaryRegistration().token()).isNull();
         assertThat(authService.bootstrapStatus().primaryRegistrationOpen()).isFalse();
@@ -119,7 +119,7 @@ class AdminBootstrapServiceTests extends AdminTestSupport {
         assertThat(settingsService.getBoolean(AdminSettingsService.PRIMARY_COMPLETED, false)).isTrue();
         assertThat(settingsService.get(AdminSettingsService.PRIMARY_TOKEN_HASH)).isEmpty();
 
-        AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
+        BootstrapConfig config = configFileService.read().orElseThrow();
         assertThat(config.primaryRegistration().completed()).isTrue();
         assertThat(config.primaryRegistration().token()).isNull();
         assertThat(authService.bootstrapStatus().primaryRegistrationOpen()).isFalse();
@@ -143,7 +143,7 @@ class AdminBootstrapServiceTests extends AdminTestSupport {
         assertThat(settingsService.getBoolean(AdminSettingsService.PRIMARY_COMPLETED, false)).isTrue();
         assertThat(settingsService.get(AdminSettingsService.PRIMARY_TOKEN_HASH)).isEmpty();
 
-        AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
+        BootstrapConfig config = configFileService.read().orElseThrow();
         assertThat(config.primaryRegistration().completed()).isTrue();
         assertThat(config.primaryRegistration().token()).isNull();
         assertThat(auditCount(AuditActions.PRIMARY_TOKEN_CREATED)).isZero();

@@ -1,8 +1,16 @@
+x-logging: &default-logging
+  driver: "json-file"
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: postgres:17
     container_name: anime-postgres
     restart: unless-stopped
+    logging: *default-logging
+    shm_size: 256mb
     environment:
       POSTGRES_DB: anime_db
       POSTGRES_USER: anime_user
@@ -23,6 +31,7 @@ services:
     image: redis:7-alpine
     container_name: anime-redis
     restart: unless-stopped
+    logging: *default-logging
     command:
       - redis-server
       - --appendonly
@@ -45,6 +54,7 @@ services:
     image: axllent/mailpit:latest
     container_name: anime-mailpit
     restart: unless-stopped
+    logging: *default-logging
     environment:
       MP_MAX_MESSAGES: "500"
       MP_SMTP_AUTH_ACCEPT_ANY: "1"
@@ -59,6 +69,7 @@ services:
     image: alpine:3.20
     container_name: anime-config-init
     restart: "no"
+    logging: *default-logging
     command:
       - sh
       - -c
@@ -75,6 +86,7 @@ services:
     image: dpage/pgadmin4:latest
     container_name: anime-pgadmin
     restart: unless-stopped
+    logging: *default-logging
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:?Falta PGADMIN_EMAIL en .env}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:?Falta PGADMIN_PASSWORD en .env}
@@ -96,19 +108,29 @@ services:
     pull_policy: build
     container_name: anime-backend
     restart: unless-stopped
+    logging: *default-logging
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/anime_db
       DB_USERNAME: anime_user
       DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD en .env}
+      # 30 conexiones bastan con Redis + Caffeine delante y evitan agotar
+      # max_connections cuando coinciden pgAdmin, Flyway y el backend.
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-30}
       MEDIA_ROOT: /srv/anime-platform/media
+      # Caddy sirve /media con sendfile; Spring solo devuelve el 302.
+      MEDIA_DIRECT_DELIVERY: ${MEDIA_DIRECT_DELIVERY:-true}
+      MEDIA_PUBLIC_PREFIX: /media
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
 
-      # Redis: sesiones de administrador, caché del catálogo y límites de acceso.
+      # Redis: sesiones, caché del catálogo (L2) y límites de acceso.
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Falta REDIS_PASSWORD en .env}
       REDIS_ENABLED: "true"
       CACHE_TYPE: redis
+      # Caché L1 en memoria delante de Redis.
+      LOCAL_CACHE_MAX_SIZE: ${LOCAL_CACHE_MAX_SIZE:-10000}
+      LOCAL_CACHE_TTL: ${LOCAL_CACHE_TTL:-2m}
 
       # URLs públicas. APP_PUBLIC_URL se usa en los enlaces de los correos.
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:4000}
@@ -116,6 +138,10 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4000}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
       REMEMBER_ME_TIMEOUT: ${REMEMBER_ME_TIMEOUT:-30d}
+
+      # Sesión de los usuarios públicos (independiente de los administradores).
+      ACCOUNT_SESSION_TIMEOUT: ${ACCOUNT_SESSION_TIMEOUT:-8h}
+      ACCOUNT_REMEMBER_ME_TIMEOUT: ${ACCOUNT_REMEMBER_ME_TIMEOUT:-30d}
 
       # Bootstrap del superadministrador y token del ADMIN_PRIMARY.
       ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-true}
@@ -154,6 +180,7 @@ services:
     image: filebrowser/filebrowser:latest
     container_name: anime-filebrowser
     restart: unless-stopped
+    logging: *default-logging
     user: "0:0"
     environment:
       FB_DATABASE: /database/filebrowser.db
@@ -175,6 +202,7 @@ services:
       dockerfile: Dockerfile
     container_name: anime-frontend
     restart: unless-stopped
+    logging: *default-logging
     environment:
       # Respaldo si se accede al contenedor sin pasar por el gateway.
       API_PROXY_TARGET: http://backend:8080
@@ -195,10 +223,13 @@ services:
     image: caddy:2-alpine
     container_name: anime-gateway
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "${HTTP_PORT:-4000}:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Vídeo local: Caddy lee los mismos archivos y los sirve sin pasar por Java.
+      - /srv/anime-platform/media:/srv/media:ro
       - /srv/anime-platform/caddy/data:/data
       - /srv/anime-platform/caddy/config:/config
     networks:

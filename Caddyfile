@@ -28,6 +28,19 @@
 		}
 	}
 
+	# Vídeo local servido directamente desde el volumen de medios.
+	# Spring solo devuelve un 302 a esta ruta; los bytes y los Range los
+	# gestiona Caddy con sendfile, ETag y 304.
+	@media path /media/*
+	header @media {
+		Cache-Control "public, max-age=3600"
+		X-Content-Type-Options "nosniff"
+	}
+	handle_path /media/* {
+		root * /srv/media
+		file_server
+	}
+
 	# Aplicación Angular (SSR y estáticos).
 	handle {
 		encode zstd gzip

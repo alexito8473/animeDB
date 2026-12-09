@@ -1,6 +1,6 @@
 package com.animeplatform.anime_platform.controllers;
 
-import com.animeplatform.anime_platform.services.ImageService;
+import com.animeplatform.anime_platform.services.image.ImageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;

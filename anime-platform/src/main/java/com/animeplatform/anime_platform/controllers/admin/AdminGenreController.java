@@ -2,7 +2,7 @@ package com.animeplatform.anime_platform.controllers.admin;
 
 import com.animeplatform.anime_platform.dtos.GenreRequest;
 import com.animeplatform.anime_platform.dtos.GenreResponse;
-import com.animeplatform.anime_platform.services.GenreService;
+import com.animeplatform.anime_platform.services.genre.GenreService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

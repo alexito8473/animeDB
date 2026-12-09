@@ -2,7 +2,7 @@
 
 Catálogo personal de anime, dibujos y acción real con panel de administración, reproductor de vídeo, subtítulos y gestión de imágenes.
 
-El catálogo público sigue abierto. La autenticación solo protege el panel `/admin` y la API de administración.
+El catálogo público sigue abierto. La autenticación solo protege el panel `/admin` y la API de administración. Cualquier visitante puede crear una cuenta independiente en `/cuenta/registro` para guardar favoritos, valoraciones, progreso de visionado, historial y recomendaciones.
 
 ## Stack
 
@@ -52,6 +52,7 @@ animeDB/
    | Servicio | URL |
    |---|---|
    | AnimeDB (gateway Caddy) | http://localhost:4000 |
+   | Cuenta de usuario | http://localhost:4000/cuenta |
    | Panel de administración | http://localhost:4000/admin |
    | API (solo localhost) | http://localhost:8080 |
    | Swagger UI | http://localhost:8080/swagger-ui.html |
@@ -65,7 +66,7 @@ Los datos persistentes se guardan en el host:
 
 - `/srv/anime-platform/postgres` — base de datos.
 - `/srv/anime-platform/redis` — sesiones, caché y límites.
-- `/srv/anime-platform/media` — vídeos e imágenes servidos por el backend.
+- `/srv/anime-platform/media` — vídeos e imágenes. Con `MEDIA_DIRECT_DELIVERY=true`, Caddy sirve los vídeos directamente y Spring solo redirige.
 - `/srv/anime-platform/.confg` — credenciales de recuperación del superadministrador y token temporal del administrador principal.
 - `/srv/anime-platform/caddy` — configuración y estado de Caddy.
 - `/srv/anime-platform/filebrowser` — configuración de FileBrowser.
@@ -126,6 +127,17 @@ Los correos se encolan en `email_outbox` y se envían con reintentos. En local p
 
 `SUPER_ADMIN` y `ADMIN_PRIMARY` pueden consultar en `/admin/audit` los inicios y cierres de sesión, intentos fallidos, bloqueos, cambios de contraseña, resets, altas y cambios de administradores y límites alcanzados. Nunca se guardan contraseñas ni tokens en claro.
 
+## Cuentas de usuario públicas
+
+Las cuentas de usuario son independientes de los administradores: otra tabla, otra cookie y otra sesión. Un usuario público nunca recibe permisos del panel ni comparte `SecurityContext` con un administrador.
+
+- Registro en `/cuenta/registro`, acceso en `/cuenta/entrar` y panel en `/cuenta`.
+- Puede marcar títulos como favoritos, puntuarlos de 1 a 5, puntuar episodios y marcar como vistos un anime, una temporada o un episodio.
+- El reproductor guarda cada pocos segundos el minuto en el que se quedó y ofrece reanudar desde el panel o desde `?episode=...&t=...`.
+- El panel muestra estadísticas, continuar viendo, historial, favoritos, valoraciones y recomendaciones basadas en los géneros de los títulos que le gustan.
+
+La sesión usa la cookie `ANIMEDB_ACCOUNT_SESSION`, `HttpOnly` y `SameSite=Lax`, con un token opaco guardado en Redis (`animedb:account:session:*`) y respaldo en memoria si Redis está desactivado. Con «Mantener sesión iniciada» dura 30 días (`ACCOUNT_REMEMBER_ME_TIMEOUT`); sin marcar, 8 horas (`ACCOUNT_SESSION_TIMEOUT`). El catálogo y la API `/api/account/**` son públicos para lectura; cada operación de biblioteca exige la cuenta en el propio servicio.
+
 ## Desarrollo local
 
 ### Backend
@@ -185,8 +197,15 @@ npm run build
 | `REMEMBER_ME_TIMEOUT` | Duración de la sesión con «Mantener sesión iniciada» | `30d` |
 | `SESSION_COOKIE_SECURE` | Cookie solo por HTTPS | `false` |
 | `MEDIA_ROOT` | Raíz de vídeos locales | `/srv/anime-platform/media` |
+| `MEDIA_DIRECT_DELIVERY` | Caddy sirve `/media` y Spring responde `302` | `false`; `true` en Docker |
+| `MEDIA_PUBLIC_PREFIX` | Prefijo público de los vídeos | `/media` |
 | `VIRTUAL_THREADS` | Hilos virtuales de Java 21 | `true` |
-| `DB_POOL_SIZE` | Tamaño máximo del pool Hikari | `100` |
+| `DB_POOL_SIZE` | Tamaño máximo del pool Hikari | `30` |
+| `LOCAL_CACHE_MAX_SIZE` | Entradas de la caché L1 Caffeine | `10000` |
+| `LOCAL_CACHE_TTL` | Vida de la caché L1 | `2m` |
+| `CACHE_TTL` | Vida de la caché L2 Redis | `5m` |
+| `ACCOUNT_SESSION_TIMEOUT` | Sesión pública sin recordar | `8h` |
+| `ACCOUNT_REMEMBER_ME_TIMEOUT` | Sesión pública con «Mantener sesión iniciada» | `30d` |
 | `HTTP_PORT` | Puerto público del gateway Caddy | `4000` |
 | `APP_PUBLIC_URL` | URL final usada en los enlaces de correo | `http://localhost:4000` |
 | `PUBLIC_BASE_URL` | URL pública para imágenes y streaming | vacío (relativo) |
@@ -220,6 +239,34 @@ Ahora:
 - Node solo renderiza HTML y sirve los archivos estáticos.
 - Caddy reutiliza conexiones y propaga la cancelación del navegador al backend.
 - El proxy de Node queda como respaldo para desarrollo y destruye el socket ascendente en cuanto se cancela la petición.
+
+### Entrega directa de vídeo
+
+Con `MEDIA_DIRECT_DELIVERY=true` (valor por defecto en Docker), Spring ya no mueve los bytes del vídeo:
+
+1. La petición de reproducción entra por `/api`.
+2. Spring valida el título y responde `302` hacia `/media/...`.
+3. Caddy sirve el archivo desde `/srv/anime-platform/media` con `file_server`, `sendfile`, soporte de `Range` (`206 Partial Content`) y caché de larga duración para los segmentos.
+
+El contenedor del gateway monta `/srv/anime-platform/media` en `/srv/media:ro`; el backend sigue montándolo para las subidas del panel. En desarrollo local sin Caddy, deja `MEDIA_DIRECT_DELIVERY=false` para que Spring entregue el vídeo con `Range`.
+
+`scripts/optimize-media.sh` reduce el bitrate de los archivos con `ffmpeg` sin tocar los originales. Por defecto solo muestra el plan; con `APPLY=1` escribe la versión optimizada.
+
+### Caché, PostgreSQL y logs
+
+- **Caché L1 Caffeine:** hasta 10.000 entradas durante 2 minutos delante de Redis, que sigue siendo la caché L2 compartida (5 minutos). La versión global del catálogo invalida ambas capas al cambiar contenido.
+- **PostgreSQL:** Hikari usa 30 conexiones por defecto, con timeouts de 5 segundos y `keepalive`; el pool anterior de 100 podía agotar `max_connections`.
+- **Logs Docker:** cada servicio rota `json-file` a 10 MB por archivo y conserva 3, para no llenar el disco.
+- **PostgreSQL en Docker:** `shm_size: 256mb` evita fallos por la memoria compartida por defecto.
+
+Comprobación rápida de la entrega directa, con un episodio real:
+
+```bash
+curl -I http://localhost:4000/api/media/stream/ID
+# 302 Location: /media/...
+curl -I -H "Range: bytes=0-1023" http://localhost:4000/media/RUTA
+# 206 Partial Content
+```
 
 ### ¿Cuántos usuarios aguanta?
 

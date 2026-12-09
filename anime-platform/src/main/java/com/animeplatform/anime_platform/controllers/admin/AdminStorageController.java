@@ -3,7 +3,7 @@ package com.animeplatform.anime_platform.controllers.admin;
 import com.animeplatform.anime_platform.dtos.StorageEntryResponse;
 import com.animeplatform.anime_platform.dtos.StorageFolderRequest;
 import com.animeplatform.anime_platform.dtos.StorageUploadResponse;
-import com.animeplatform.anime_platform.services.StorageService;
+import com.animeplatform.anime_platform.services.storage.StorageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

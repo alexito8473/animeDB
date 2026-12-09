@@ -5,7 +5,7 @@ import com.animeplatform.anime_platform.dtos.EpisodeResponse;
 import com.animeplatform.anime_platform.dtos.EpisodeSummaryResponse;
 import com.animeplatform.anime_platform.dtos.SeasonRequest;
 import com.animeplatform.anime_platform.dtos.SeasonResponse;
-import com.animeplatform.anime_platform.services.SeasonService;
+import com.animeplatform.anime_platform.services.season.SeasonService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;

@@ -7,11 +7,11 @@ import com.animeplatform.anime_platform.dtos.admin.CreateAdminRequest;
 import com.animeplatform.anime_platform.dtos.admin.OneTimePasswordResponse;
 import com.animeplatform.anime_platform.dtos.admin.RoleResponse;
 import com.animeplatform.anime_platform.dtos.admin.UpdateAdminRequest;
+import com.animeplatform.anime_platform.dtos.admin.configFile.BootstrapConfig;
 import com.animeplatform.anime_platform.models.AdminPasswordResetToken;
 import com.animeplatform.anime_platform.models.AdminUser;
-import com.animeplatform.anime_platform.services.admin.AdminConfigFileService;
-import com.animeplatform.anime_platform.services.admin.AdminSettingsService;
-import com.animeplatform.anime_platform.services.admin.AuditActions;
+import com.animeplatform.anime_platform.services.admin.adminSetting.AdminSettingsService;
+import com.animeplatform.anime_platform.utils.constants.AuditActions;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
@@ -46,7 +46,7 @@ class AdminServiceTests extends AdminTestSupport {
         assertThat(settingsService.getBoolean(AdminSettingsService.PRIMARY_COMPLETED, false)).isTrue();
         assertThat(settingsService.get(AdminSettingsService.PRIMARY_TOKEN_HASH)).isEmpty();
 
-        AdminConfigFileService.BootstrapConfig config = configFileService.read().orElseThrow();
+        BootstrapConfig config = configFileService.read().orElseThrow();
         assertThat(config.primaryRegistration().completed()).isTrue();
         assertThat(config.primaryRegistration().token()).isNull();
 

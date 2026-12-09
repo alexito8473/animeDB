@@ -1,5 +1,7 @@
 <main class="season-container">
-  <a class="back-link" [routerLink]="['/media', slug]">← Volver a {{ media()?.title || 'la ficha' }}</a>
+  <a class="back-link" [routerLink]="['/media', slug]"
+    >← Volver a {{ media()?.title || 'la ficha' }}</a
+  >
 
   @if (loadingMedia()) {
     <section class="message">Cargando temporada...</section>
@@ -45,6 +47,17 @@
               <span>{{ season()?.releaseYear }}</span>
             }
             <span>Hasta {{ PAGE_SIZE }} por página</span>
+            @if (session()) {
+              <button
+                type="button"
+                class="season-watch"
+                [class.active]="seasonWatched()"
+                [disabled]="stateBusy()"
+                (click)="toggleSeasonWatched()"
+              >
+                {{ seasonWatched() ? '✓ Temporada vista' : 'Marcar temporada vista' }}
+              </button>
+            }
           </div>
         </div>
       </div>
@@ -63,16 +76,49 @@
             <p class="eyebrow">REPRODUCIENDO</p>
             <h2>{{ videoTitle() }}</h2>
           </div>
-          <span class="count">{{ episodeStatusLabel(episode.status) }}</span>
+          <div class="player-heading-actions">
+            <span class="count">{{ episodeStatusLabel(episode.status) }}</span>
+            @if (session()) {
+              <button
+                type="button"
+                class="episode-watch"
+                [class.active]="episodeWatched(episode.id)"
+                [disabled]="stateBusy()"
+                (click)="toggleEpisodeWatched(episode.id)"
+              >
+                {{ episodeWatched(episode.id) ? '✓ Visto' : 'Marcar visto' }}
+              </button>
+              <div class="rating-control" aria-label="Tu valoración del episodio">
+                <span class="rating-label">Tu nota</span>
+                @for (value of stars; track value) {
+                  <button
+                    type="button"
+                    class="star-button"
+                    [class.filled]="value <= (episodeRating(episode.id) ?? 0)"
+                    [disabled]="stateBusy()"
+                    [attr.aria-label]="value + ' de 5 estrellas'"
+                    (click)="rateEpisode(value)"
+                  >
+                    ★
+                  </button>
+                }
+              </div>
+            }
+          </div>
         </div>
 
         @if (selectedVideo(); as video) {
           <div class="player-shell">
             <video
+              #player
               class="player-video"
               controls
               preload="metadata"
               [src]="mediaUrl(video.streamUrl)"
+              (loadedmetadata)="applyResume(player)"
+              (timeupdate)="onTimeUpdate(player)"
+              (pause)="onPause(player)"
+              (ended)="onEnded(player)"
             >
               @for (subtitle of video.subtitles; track subtitle.id) {
                 <track
@@ -233,47 +279,65 @@
         @if (currentPage.content.length > 0) {
           <div class="episode-grid" [class.list]="viewMode() === 'list'">
             @for (episode of currentPage.content; track episode.id) {
-              <button
-                type="button"
-                class="episode-card"
-                [class.active]="selectedNumber() === episode.episodeNumber"
-                (click)="selectEpisode(episode)"
-              >
-                <span class="episode-thumb">
-                  @if (thumbnailUrl(episode.thumbnailUrl); as thumbnail) {
-                    <img [src]="thumbnail" [alt]="episode.title" loading="lazy" />
-                  } @else {
-                    <span class="thumb-placeholder">E{{ episode.episodeNumber }}</span>
-                  }
-                  <span class="play-icon">▶</span>
-                </span>
-
-                <span class="episode-body">
-                  <span class="episode-top">
-                    <span class="episode-number">T{{ seasonNumber }}E{{ episode.episodeNumber }}</span>
-                    <span class="episode-status">{{ episodeStatusLabel(episode.status) }}</span>
+              <div class="episode-card-wrap">
+                <button
+                  type="button"
+                  class="episode-card"
+                  [class.active]="selectedNumber() === episode.episodeNumber"
+                  (click)="selectEpisode(episode)"
+                >
+                  <span class="episode-thumb">
+                    @if (thumbnailUrl(episode.thumbnailUrl); as thumbnail) {
+                      <img [src]="thumbnail" [alt]="episode.title" loading="lazy" />
+                    } @else {
+                      <span class="thumb-placeholder">E{{ episode.episodeNumber }}</span>
+                    }
+                    <span class="play-icon">▶</span>
                   </span>
 
-                  <strong class="episode-title">{{ episode.title }}</strong>
+                  <span class="episode-body">
+                    <span class="episode-top">
+                      <span class="episode-number"
+                        >T{{ seasonNumber }}E{{ episode.episodeNumber }}</span
+                      >
+                      <span class="episode-status">{{ episodeStatusLabel(episode.status) }}</span>
+                    </span>
 
-                  @if (episode.synopsis) {
-                    <span class="episode-summary">{{ episode.synopsis }}</span>
-                  }
+                    <strong class="episode-title">{{ episode.title }}</strong>
 
-                  <span class="episode-meta">
-                    @if (episodeDurationLabel(episode.durationSeconds); as duration) {
-                      <span>{{ duration }}</span>
+                    @if (episode.synopsis) {
+                      <span class="episode-summary">{{ episode.synopsis }}</span>
                     }
-                    @if (episode.airDate) {
-                      <span>{{ formatAirDate(episode.airDate) }}</span>
-                    }
-                    <span>
-                      {{ episode.videoCount }}
-                      {{ episode.videoCount === 1 ? 'fuente' : 'fuentes' }}
+
+                    <span class="episode-meta">
+                      @if (episodeDurationLabel(episode.durationSeconds); as duration) {
+                        <span>{{ duration }}</span>
+                      }
+                      @if (episode.airDate) {
+                        <span>{{ formatAirDate(episode.airDate) }}</span>
+                      }
+                      <span>
+                        {{ episode.videoCount }}
+                        {{ episode.videoCount === 1 ? 'fuente' : 'fuentes' }}
+                      </span>
+                      @if (session()) {
+                        <button
+                          type="button"
+                          class="episode-watch"
+                          [class.active]="episodeWatched(episode.id)"
+                          [disabled]="stateBusy()"
+                          (click)="toggleEpisodeWatched(episode.id)"
+                        >
+                          {{ episodeWatched(episode.id) ? '✓ Visto' : 'Marcar visto' }}
+                        </button>
+                      }
+                      @if (episodeWatched(episode.id)) {
+                        <span class="watched-tag">✓ Visto</span>
+                      }
                     </span>
                   </span>
-                </span>
-              </button>
+                </button>
+              </div>
             }
           </div>
 

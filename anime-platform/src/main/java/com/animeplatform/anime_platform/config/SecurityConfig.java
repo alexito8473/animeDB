@@ -97,6 +97,9 @@ public class SecurityConfig {
                                 "/api/auth/reset-password",
                                 "/api/auth/change-password"
                         ).permitAll()
+                        // La sesión pública se valida dentro de cada servicio con su
+                        // propia cookie; nunca comparte el SecurityContext del admin.
+                        .requestMatchers("/api/account/**").permitAll()
                         .requestMatchers("/api/admin/**").authenticated()
                         .anyRequest().permitAll()
                 )

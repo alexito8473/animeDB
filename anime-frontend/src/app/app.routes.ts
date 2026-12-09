@@ -14,6 +14,10 @@ export const routes: Routes = [
     loadChildren: () => import('./routes/search/search.routes').then((m) => m.SEARCH_ROUTES),
   },
   {
+    path: 'cuenta',
+    loadChildren: () => import('./routes/account/account.routes').then((m) => m.ACCOUNT_ROUTES),
+  },
+  {
     path: 'admin',
     loadChildren: () => import('./routes/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
   },

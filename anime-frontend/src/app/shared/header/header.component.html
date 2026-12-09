@@ -32,6 +32,15 @@
       <span>Buscar títulos, series...</span>
     </a>
 
+    @if (session(); as user) {
+      <a routerLink="/cuenta" class="account-entry" [attr.title]="user.email">
+        <span class="account-avatar" aria-hidden="true">{{ initial(user.name) }}</span>
+        <span class="account-name">{{ user.name }}</span>
+      </a>
+    } @else {
+      <a routerLink="/cuenta/entrar" class="account-entry">Mi cuenta</a>
+    }
+
     <a routerLink="/admin" class="admin-entry">Admin</a>
   </div>
 </header>

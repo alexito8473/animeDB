@@ -4,7 +4,7 @@ import com.animeplatform.anime_platform.dtos.SubtitleRequest;
 import com.animeplatform.anime_platform.dtos.SubtitleResponse;
 import com.animeplatform.anime_platform.dtos.VideoSourceRequest;
 import com.animeplatform.anime_platform.dtos.VideoSourceResponse;
-import com.animeplatform.anime_platform.services.VideoService;
+import com.animeplatform.anime_platform.services.video.VideoService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

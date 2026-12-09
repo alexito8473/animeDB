@@ -2,7 +2,7 @@ package com.animeplatform.anime_platform.controllers.admin;
 
 import com.animeplatform.anime_platform.dtos.admin.AuditLogResponse;
 import com.animeplatform.anime_platform.dtos.admin.PageResponse;
-import com.animeplatform.anime_platform.services.admin.AuditService;
+import com.animeplatform.anime_platform.services.admin.audit.AuditService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

@@ -4,7 +4,7 @@ import com.animeplatform.anime_platform.dtos.ImageBase64Request;
 import com.animeplatform.anime_platform.dtos.ImageResponse;
 import com.animeplatform.anime_platform.models.enums.ImageOwnerType;
 import com.animeplatform.anime_platform.models.enums.ImageType;
-import com.animeplatform.anime_platform.services.ImageService;
+import com.animeplatform.anime_platform.services.image.ImageService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

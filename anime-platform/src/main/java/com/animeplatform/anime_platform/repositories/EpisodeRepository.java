@@ -17,6 +17,13 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     List<Episode> findBySeasonIdOrderByEpisodeNumberAsc(Long seasonId);
 
+    @Query("""
+            select episode from Episode episode
+            where episode.season.media.id = :mediaId
+            order by episode.season.seasonNumber asc, episode.episodeNumber asc
+            """)
+    List<Episode> findByMediaIdOrderBySeasonAndEpisode(@Param("mediaId") Long mediaId);
+
 
 
     // se ha borrado             and (

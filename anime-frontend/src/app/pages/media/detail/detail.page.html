@@ -105,6 +105,56 @@
                   </button>
                 }
               </div>
+
+              <div class="user-tools">
+                @if (session()) {
+                  <button
+                    type="button"
+                    class="tool-button"
+                    [class.active]="userState()?.favorite"
+                    [disabled]="stateBusy()"
+                    (click)="toggleFavorite()"
+                  >
+                    <span aria-hidden="true">♥</span>
+                    {{ userState()?.favorite ? 'En favoritos' : 'Favorito' }}
+                  </button>
+
+                  <button
+                    type="button"
+                    class="tool-button"
+                    [class.active]="userState()?.watched"
+                    [disabled]="stateBusy()"
+                    (click)="toggleWatched()"
+                  >
+                    <span aria-hidden="true">✓</span>
+                    {{ userState()?.watched ? 'Visto' : 'Marcar visto' }}
+                  </button>
+
+                  <div class="rating-control" aria-label="Tu valoración">
+                    <span class="rating-label">Tu nota</span>
+                    @for (value of stars; track value) {
+                      <button
+                        type="button"
+                        class="star-button"
+                        [class.filled]="value <= (userState()?.rating ?? 0)"
+                        [disabled]="stateBusy()"
+                        [attr.aria-label]="value + ' de 5 estrellas'"
+                        (click)="rate(value)"
+                      >
+                        ★
+                      </button>
+                    }
+                  </div>
+                } @else {
+                  <a
+                    class="login-hint"
+                    routerLink="/cuenta/entrar"
+                    [queryParams]="{ redirect: redirectToLogin() }"
+                  >
+                    Entra en tu cuenta para guardar favoritos, notas y progreso.
+                  </a>
+                }
+              </div>
             </div>
           </div>
         </div>
@@ -175,39 +225,53 @@
 
             <div class="season-grid">
               @for (season of data.seasons; track season.id) {
-                <a
-                  class="season-card"
-                  [routerLink]="['/media', data.slug, 'seasons', season.seasonNumber]"
-                >
-                  <span class="season-art">
-                    @if (mediaUrl(season.posterUrl); as poster) {
-                      <img
-                        [src]="poster"
-                        [alt]="season.title || 'Temporada ' + season.seasonNumber"
-                        loading="lazy"
-                      />
-                    } @else {
-                      <span class="season-number-big">{{ season.seasonNumber }}</span>
-                    }
-                  </span>
-
-                  <span class="season-info">
-                    <span class="season-label">Temporada {{ season.seasonNumber }}</span>
-                    <strong>{{ season.title || 'Temporada ' + season.seasonNumber }}</strong>
-                    <span class="season-synopsis">
-                      {{ season.synopsis || 'Abre la temporada para ver todos los episodios.' }}
-                    </span>
-                    <span class="season-meta">
-                      {{ season.episodeCount }}
-                      {{ season.episodeCount === 1 ? 'episodio' : 'episodios' }}
-                      @if (season.releaseYear) {
-                        · {{ season.releaseYear }}
+                <div class="season-card-wrap">
+                  <a
+                    class="season-card"
+                    [routerLink]="['/media', data.slug, 'seasons', season.seasonNumber]"
+                  >
+                    <span class="season-art">
+                      @if (mediaUrl(season.posterUrl); as poster) {
+                        <img
+                          [src]="poster"
+                          [alt]="season.title || 'Temporada ' + season.seasonNumber"
+                          loading="lazy"
+                        />
+                      } @else {
+                        <span class="season-number-big">{{ season.seasonNumber }}</span>
                       }
                     </span>
-                  </span>
 
-                  <span class="season-arrow" aria-hidden="true">→</span>
-                </a>
+                    <span class="season-info">
+                      <span class="season-label">Temporada {{ season.seasonNumber }}</span>
+                      <strong>{{ season.title || 'Temporada ' + season.seasonNumber }}</strong>
+                      <span class="season-synopsis">
+                        {{ season.synopsis || 'Abre la temporada para ver todos los episodios.' }}
+                      </span>
+                      <span class="season-meta">
+                        {{ season.episodeCount }}
+                        {{ season.episodeCount === 1 ? 'episodio' : 'episodios' }}
+                        @if (season.releaseYear) {
+                          · {{ season.releaseYear }}
+                        }
+                      </span>
+                    </span>
+
+                    <span class="season-arrow" aria-hidden="true">→</span>
+                  </a>
+
+                  @if (session()) {
+                    <button
+                      type="button"
+                      class="season-watch"
+                      [class.active]="seasonWatched(season.seasonNumber)"
+                      [disabled]="stateBusy()"
+                      (click)="toggleSeasonWatched(season.seasonNumber)"
+                    >
+                      {{ seasonWatched(season.seasonNumber) ? '✓ Temporada vista' : 'Marcar vista' }}
+                    </button>
+                  }
+                </div>
               }
             </div>
           </section>
