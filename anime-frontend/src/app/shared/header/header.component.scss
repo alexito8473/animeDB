@@ -6,14 +6,19 @@
 }
 
 .navbar {
-  display: flex;
-  align-items: center;
-  gap: 30px;
-  min-height: 64px;
-  padding: 0 clamp(16px, 4vw, 48px);
   border-bottom: 1px solid #ffffff0d;
   background: #0b1017f2;
   backdrop-filter: blur(14px);
+}
+
+.navbar-inner {
+  display: flex;
+  width: min(var(--max-width), 100%);
+  min-height: 64px;
+  align-items: center;
+  gap: 30px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 48px);
 }
 
 .brand {
@@ -178,7 +183,7 @@
 }
 
 @media (max-width: 680px) {
-  .navbar {
+  .navbar-inner {
     flex-wrap: wrap;
     gap: 0;
     padding: 10px 16px;

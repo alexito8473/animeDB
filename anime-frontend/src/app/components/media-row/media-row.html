@@ -1,0 +1,62 @@
+<section class="media-row" [attr.aria-label]="ariaLabel() || title()">
+  <header class="row-head">
+    <div class="row-title-group">
+      <span class="row-indicator" aria-hidden="true"></span>
+
+      <div class="row-titles">
+        <h2>{{ title() }}</h2>
+        @if (subtitle()) {
+          <p>{{ subtitle() }}</p>
+        }
+      </div>
+    </div>
+
+    <a class="row-link" [routerLink]="link()" [queryParams]="queryParams()">
+      Ver todo
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </a>
+  </header>
+
+  <div
+    class="row-shell"
+    [class.can-scroll-prev]="canScrollPrev()"
+    [class.can-scroll-next]="canScrollNext()"
+  >
+    <div class="row-fade prev" aria-hidden="true"></div>
+    <div class="row-fade next" aria-hidden="true"></div>
+
+    <button
+      type="button"
+      class="row-arrow prev"
+      [disabled]="!canScrollPrev()"
+      (click)="scroll(-1)"
+      aria-label="Ver títulos anteriores"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7" />
+      </svg>
+    </button>
+
+    <div #track class="row-track" (scroll)="updateScrollState()">
+      @for (item of items(); track item.id) {
+        <div class="row-item">
+          <app-media-card [media]="item" />
+        </div>
+      }
+    </div>
+
+    <button
+      type="button"
+      class="row-arrow next"
+      [disabled]="!canScrollNext()"
+      (click)="scroll(1)"
+      aria-label="Ver más títulos"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 5l7 7-7 7" />
+      </svg>
+    </button>
+  </div>
+</section>

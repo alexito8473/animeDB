@@ -60,3 +60,10 @@ export function episodeDurationLabel(seconds?: number | null): string | null {
   const minutes = Math.round(seconds / 60);
   return `${minutes} min`;
 }
+
+export function ageLabel(minAge?: number | null): string | null {
+  if (minAge === null || minAge === undefined) {
+    return null;
+  }
+  return minAge <= 0 ? 'TP' : `+${minAge}`;
+}

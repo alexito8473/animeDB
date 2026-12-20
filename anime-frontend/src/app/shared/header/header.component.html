@@ -1,46 +1,48 @@
 <header class="navbar">
-  <a class="brand" routerLink="/" aria-label="AnimeDB, inicio">
-    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="7" fill="currentColor" />
-      <path d="M13 10.2v11.6L23 16z" fill="#061017" />
-    </svg>
-    <span class="brand-name">ANIMEDB</span>
-  </a>
-
-  <nav class="nav-links" aria-label="Navegación principal">
-    <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">
-      Inicio
-    </a>
-    <a
-      routerLink="/media"
-      [routerLinkActiveOptions]="{ exact: true }"
-      routerLinkActive="active"
-    >
-      Catálogo
-    </a>
-    <a routerLink="/media" [queryParams]="{ format: 'SERIES' }">Series</a>
-    <a routerLink="/media" [queryParams]="{ format: 'MOVIE' }">Películas</a>
-    <a routerLink="/search" routerLinkActive="active">Buscar</a>
-  </nav>
-
-  <div class="nav-actions">
-    <a routerLink="/search" class="search-box" aria-label="Buscar títulos">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="11" cy="11" r="6.5" />
-        <path d="m16 16 4.2 4.2" />
+  <div class="navbar-inner">
+    <a class="brand" routerLink="/" aria-label="AnimeDB, inicio">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="currentColor" />
+        <path d="M13 10.2v11.6L23 16z" fill="#061017" />
       </svg>
-      <span>Buscar títulos, series...</span>
+      <span class="brand-name">ANIMEDB</span>
     </a>
 
-    @if (session(); as user) {
-      <a routerLink="/cuenta" class="account-entry" [attr.title]="user.email">
-        <span class="account-avatar" aria-hidden="true">{{ initial(user.name) }}</span>
-        <span class="account-name">{{ user.name }}</span>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">
+        Inicio
       </a>
-    } @else {
-      <a routerLink="/cuenta/entrar" class="account-entry">Mi cuenta</a>
-    }
+      <a
+        routerLink="/media"
+        [routerLinkActiveOptions]="{ exact: true }"
+        routerLinkActive="active"
+      >
+        Catálogo
+      </a>
+      <a routerLink="/media" [queryParams]="{ format: 'SERIES' }">Series</a>
+      <a routerLink="/media" [queryParams]="{ format: 'MOVIE' }">Películas</a>
+      <a routerLink="/search" routerLinkActive="active">Buscar</a>
+    </nav>
 
-    <a routerLink="/admin" class="admin-entry">Admin</a>
+    <div class="nav-actions">
+      <a routerLink="/search" class="search-box" aria-label="Buscar títulos">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" />
+          <path d="m16 16 4.2 4.2" />
+        </svg>
+        <span>Buscar títulos, series...</span>
+      </a>
+
+      @if (session(); as user) {
+        <a routerLink="/cuenta" class="account-entry" [attr.title]="user.email">
+          <span class="account-avatar" aria-hidden="true">{{ initial(user.name) }}</span>
+          <span class="account-name">{{ user.name }}</span>
+        </a>
+      } @else {
+        <a routerLink="/cuenta/entrar" class="account-entry">Mi cuenta</a>
+      }
+
+      <a routerLink="/admin" class="admin-entry">Admin</a>
+    </div>
   </div>
 </header>

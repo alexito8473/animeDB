@@ -1,0 +1,64 @@
+<section class="shortcuts" aria-label="Explorar el catálogo">
+  <div class="shortcuts-copy">
+    <p class="shortcuts-kicker">Catálogo AnimeDB</p>
+    <h2>Explora por categoría</h2>
+  </div>
+
+  <nav class="shortcuts-links" aria-label="Accesos rápidos al catálogo">
+    <a routerLink="/media" [queryParams]="{ category: 'ANIME' }" class="shortcut">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 3.5 14 9l5.5 2-5.5 2-2 5.5-2-5.5L4.5 11 10 9z" />
+      </svg>
+      Anime
+      @if (anime() > 0) {
+        <span class="count">{{ anime() }}</span>
+      }
+    </a>
+
+    <a routerLink="/media" [queryParams]="{ format: 'SERIES' }" class="shortcut">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.5" y="5.5" width="17" height="12" rx="2.2" />
+        <path d="M9 20.5h6M12 17.5v3" />
+      </svg>
+      Series
+      @if (series() > 0) {
+        <span class="count">{{ series() }}</span>
+      }
+    </a>
+
+    <a routerLink="/media" [queryParams]="{ format: 'MOVIE' }" class="shortcut">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.2" />
+        <path d="M8 4.5v15M16 4.5v15M3.5 9.5h4.5M16 9.5h4.5M3.5 14.5h4.5M16 14.5h4.5" />
+      </svg>
+      Películas
+      @if (movies() > 0) {
+        <span class="count">{{ movies() }}</span>
+      }
+    </a>
+
+    <a routerLink="/media" [queryParams]="{ format: 'OVA' }" class="shortcut">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.2" />
+        <path d="M10 9.5v5l4.5-2.5z" />
+      </svg>
+      OVAs y especiales
+      @if (others() > 0) {
+        <span class="count">{{ others() }}</span>
+      }
+    </a>
+
+    <a routerLink="/media" class="shortcut all">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.4" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.4" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.4" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.4" />
+      </svg>
+      Todo
+      @if (total() > 0) {
+        <span class="count">{{ total() }}</span>
+      }
+    </a>
+  </nav>
+</section>

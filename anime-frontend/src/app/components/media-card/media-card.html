@@ -1,7 +1,7 @@
 <a class="media-card" [routerLink]="['/media', media().slug]" [attr.aria-label]="media().title">
   <div class="poster">
     @if (posterUrl(); as poster) {
-      <img [src]="poster" [alt]="media().title" loading="lazy" />
+      <img [src]="poster" [alt]="media().title" loading="lazy" decoding="async" />
     } @else {
       <div class="poster-fallback">
         <span>{{ media().title }}</span>
@@ -9,18 +9,35 @@
     }
 
     <span class="format-badge">{{ formatLabel(media().format) }}</span>
+
+    <span
+      class="status-badge"
+      [attr.data-status]="media().status"
+      [attr.aria-label]="statusLabel(media().status)"
+      [attr.title]="statusLabel(media().status)"
+    >
+      <span class="status-dot" aria-hidden="true"></span>
+      <span class="status-text">{{ statusLabel(media().status) }}</span>
+    </span>
+
     <span class="play-badge" aria-hidden="true">
       <svg viewBox="0 0 24 24">
         <path d="M8 5.5v13l11-6.5z" />
       </svg>
     </span>
+  </div>
 
-    <div class="card-body">
-      <strong>{{ media().title }}</strong>
-      <span>
-        {{ media().releaseYear || 'Sin año' }} · {{ categoryLabel(media().category) }}
-      </span>
-      <small>{{ statusLabel(media().status) }}</small>
-    </div>
+  <div class="card-body">
+    <strong>{{ media().title }}</strong>
+
+    <span class="card-meta">
+      <span>{{ media().releaseYear || 'Sin año' }}</span>
+      <span class="meta-sep" aria-hidden="true"></span>
+      <span>{{ categoryLabel(media().category) }}</span>
+      @if (ageLabel(media().minAge); as age) {
+        <span class="meta-sep" aria-hidden="true"></span>
+        <span>{{ age }}</span>
+      }
+    </span>
   </div>
 </a>

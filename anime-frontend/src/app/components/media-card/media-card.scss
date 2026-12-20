@@ -4,46 +4,76 @@
 }
 
 .media-card {
-  display: block;
-  overflow: hidden;
-  border-radius: 6px;
-  background: var(--surface);
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 9px;
+  container-type: inline-size;
   color: inherit;
   text-decoration: none;
-  transition: transform 0.18s ease;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 12px;
+  }
 
   &:hover {
-    transform: translateY(-3px);
-
-    .play-badge {
-      opacity: 1;
-      transform: translateY(0) scale(1);
+    .poster {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      box-shadow:
+        0 18px 38px #00000073,
+        0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
+      transform: translateY(-4px);
     }
 
     img {
-      transform: scale(1.03);
+      transform: scale(1.055);
+    }
+
+    .play-badge {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    .card-body strong {
+      color: var(--accent);
     }
   }
 }
 
+/* =========================================
+   PÓSTER
+========================================= */
+
 .poster {
   position: relative;
-  aspect-ratio: 2 / 3;
+  isolation: isolate;
   overflow: hidden;
+  aspect-ratio: 2 / 3;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
   background: var(--surface-2);
+  box-shadow: 0 9px 22px #0000003d;
+  transition:
+    border-color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.22s ease;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.35s ease;
+    transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
   }
 
   &::after {
     position: absolute;
-    inset: 35% 0 0;
-    background: linear-gradient(180deg, transparent, #060a0fdd 82%);
+    z-index: 1;
+    inset: 55% 0 0;
+    background: linear-gradient(180deg, transparent, #060a0f70);
     content: '';
+    pointer-events: none;
   }
 }
 
@@ -54,101 +84,197 @@
   place-items: center;
   padding: 18px;
   background:
-    linear-gradient(150deg, #1c2b38, #0d141b 70%);
+    radial-gradient(circle at 25% 15%, #21b6d733, transparent 55%),
+    linear-gradient(155deg, #1b2936, #0d141b 72%);
   color: #c8d4df;
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 600;
+  line-height: 1.4;
   text-align: center;
+  overflow-wrap: anywhere;
 }
+
+/* =========================================
+   INSIGNIAS SOBRE EL PÓSTER
+========================================= */
 
 .format-badge {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   top: 9px;
   left: 9px;
   padding: 3px 7px;
   border: 1px solid #ffffff1f;
-  border-radius: 4px;
-  background: #060a0fc4;
-  color: #e8eef4;
-  font-size: 0.64rem;
-  font-weight: 600;
-  letter-spacing: 0.05em;
+  border-radius: 5px;
+  background: #060a0fc9;
+  color: #eef3f8;
+  font-size: 0.61rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  line-height: 1.4;
   text-transform: uppercase;
+  backdrop-filter: blur(6px);
+}
+
+.status-badge {
+  position: absolute;
+  z-index: 3;
+  top: 9px;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px 3px 6px;
+  border: 1px solid #ffffff1c;
+  border-radius: 999px;
+  background: #060a0fc9;
+  color: #dfe7ee;
+  font-size: 0.61rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    flex: 0 0 6px;
+    border-radius: 50%;
+    background: #93a3b4;
+  }
+
+  &[data-status='ONGOING'] .status-dot {
+    background: var(--success);
+    box-shadow: 0 0 7px color-mix(in srgb, var(--success) 70%, transparent);
+  }
+
+  &[data-status='FINISHED'] .status-dot {
+    background: #7f93a8;
+  }
+
+  &[data-status='UPCOMING'] .status-dot {
+    background: #f0b64a;
+    box-shadow: 0 0 7px #f0b64a80;
+  }
+
+  &[data-status='CANCELLED'] .status-dot {
+    background: var(--danger);
+  }
 }
 
 .play-badge {
   position: absolute;
-  z-index: 2;
-  top: 8px;
-  right: 8px;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 46px;
+  height: 46px;
   place-items: center;
+  border: 1px solid #ffffff3d;
   border-radius: 50%;
   background: var(--accent);
+  box-shadow: 0 10px 26px #000000a6;
   opacity: 0;
-  transform: translateY(-4px) scale(0.9);
+  transform: translate(-50%, -50%) scale(0.82);
   transition:
-    opacity 0.18s ease,
-    transform 0.18s ease;
+    opacity 0.2s ease,
+    transform 0.2s ease;
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
+    margin-left: 2px;
     fill: var(--accent-ink);
   }
 }
 
+/* =========================================
+   INFORMACIÓN BAJO EL PÓSTER
+========================================= */
+
 .card-body {
-  position: absolute;
-  z-index: 2;
-  right: 0;
-  bottom: 0;
-  left: 0;
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 3px;
-  padding: 12px;
+  gap: 5px;
+  padding: 0 2px;
 
   strong {
     display: -webkit-box;
     overflow: hidden;
-    color: #f5f8fb;
-    font-size: 0.9rem;
+    min-height: 2.7em;
+    color: #eef3f8;
+    font-size: 0.87rem;
     font-weight: 600;
-    line-height: 1.28;
-    text-shadow: 0 1px 8px #000000cc;
+    letter-spacing: -0.01em;
+    line-height: 1.35;
+    transition: color 0.18s ease;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
   }
+}
 
-  span {
-    color: #b7c3ce;
-    font-size: 0.68rem;
-  }
+.card-meta {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
 
-  small {
-    color: #8e9cab;
-    font-size: 0.64rem;
+  .meta-sep {
+    width: 3px;
+    height: 3px;
+    flex: 0 0 3px;
+    border-radius: 50%;
+    background: var(--muted-2);
   }
 }
 
 @media (max-width: 600px) {
-  .card-body {
-    padding: 9px;
+  .media-card {
+    gap: 7px;
 
-    strong {
-      font-size: 0.8rem;
-    }
-
-    small {
-      display: none;
+    &:hover .poster {
+      transform: none;
     }
   }
 
+  .poster {
+    border-radius: 8px;
+  }
+
+  .status-badge {
+    padding: 5px;
+  }
+
   .play-badge {
+    display: none;
+  }
+
+  .card-body {
+    strong {
+      min-height: 2.7em;
+      font-size: 0.79rem;
+    }
+  }
+
+  .card-meta {
+    gap: 4px;
+    font-size: 0.66rem;
+  }
+}
+
+/* En tarjetas estrechas la insignia de estado se reduce a un punto. */
+@container (max-width: 156px) {
+  .status-badge {
+    padding: 5px;
+  }
+
+  .status-text {
     display: none;
   }
 }

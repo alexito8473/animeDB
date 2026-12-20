@@ -1,0 +1,42 @@
+<div class="skeleton" role="status" aria-live="polite">
+  <span class="visually-hidden">Cargando catálogo...</span>
+
+  <div class="hero-skeleton" aria-hidden="true">
+    <div class="hero-lines">
+      <span class="shimmer pill"></span>
+      <span class="shimmer title"></span>
+      <span class="shimmer title short"></span>
+      <span class="shimmer meta"></span>
+      <span class="shimmer text"></span>
+      <span class="shimmer text short"></span>
+
+      <div class="hero-buttons">
+        <span class="shimmer button"></span>
+        <span class="shimmer button ghost"></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="skeleton-body" aria-hidden="true">
+    <div class="shimmer toolbar"></div>
+
+    @for (row of rows; track $index) {
+      <div class="row-skeleton">
+        <div class="row-head">
+          <span class="shimmer heading"></span>
+          <span class="shimmer link"></span>
+        </div>
+
+        <div class="cards">
+          @for (card of cards; track $index) {
+            <div class="card">
+              <span class="shimmer poster"></span>
+              <span class="shimmer line"></span>
+              <span class="shimmer line short"></span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

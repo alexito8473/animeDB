@@ -1,31 +1,59 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { catchError, forkJoin, of } from 'rxjs';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { Params } from '@angular/router';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
-import { MediaCard } from '../../components/media-card/media-card';
+import { CatalogShortcuts } from '../../components/catalog-shortcuts/catalog-shortcuts';
+import { FeaturedHero } from '../../components/featured-hero/featured-hero';
+import { HomeSkeleton } from '../../components/home-skeleton/home-skeleton';
+import { MediaRow } from '../../components/media-row/media-row';
 import { MediaDetail, MediaSummary } from '../../models/media.model';
-import { ApiService } from '../../services/api.service';
 import { MediaService } from '../../services/media.service';
-import { categoryLabel, formatLabel, statusLabel } from '../../utils/media-labels';
 
 @Component({
-  imports: [MediaCard, RouterLink],
+  imports: [CatalogShortcuts, FeaturedHero, HomeSkeleton, MediaRow],
   selector: 'app-home',
   styleUrl: './home.page.scss',
   templateUrl: './home.page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage implements OnInit {
   private readonly mediaService = inject(MediaService);
-  private readonly api = inject(ApiService);
 
-  media = signal<MediaSummary[]>([]);
-  hero = signal<MediaDetail | null>(null);
-  loading = signal(true);
-  error = signal(false);
+  readonly media = signal<MediaSummary[]>([]);
+  readonly hero = signal<MediaDetail | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal(false);
 
-  readonly categoryLabel = categoryLabel;
-  readonly formatLabel = formatLabel;
-  readonly statusLabel = statusLabel;
+  readonly animeQueryParams: Params = { category: 'ANIME' };
+  readonly movieQueryParams: Params = { format: 'MOVIE' };
+  readonly seriesQueryParams: Params = { format: 'SERIES' };
+
+  readonly anime = computed(() =>
+    this.media().filter((item) => item.category === 'ANIME'),
+  );
+
+  readonly movies = computed(() =>
+    this.media().filter((item) => item.format === 'MOVIE'),
+  );
+
+  readonly series = computed(() =>
+    this.media().filter(
+      (item) => item.format === 'SERIES' && item.category !== 'ANIME',
+    ),
+  );
+
+  readonly otherMedia = computed(() =>
+    this.media().filter((item) =>
+      ['OVA', 'ONA', 'SPECIAL', 'SHORT'].includes(item.format),
+    ),
+  );
 
   ngOnInit(): void {
     this.loadMedia();
@@ -42,56 +70,31 @@ export class HomePage implements OnInit {
         sort: ['featured,desc', 'releaseYear,desc', 'title,asc'],
       }),
       featured: this.mediaService.getFeatured(6).pipe(catchError(() => of([]))),
-    }).subscribe({
-      next: ({ media, featured }) => {
-        const items = media.content ?? [];
-        this.media.set(items);
+    })
+      .pipe(
+        switchMap(({ media, featured }) => {
+          const items = media.content ?? [];
+          const heroSummary = featured[0] ?? items[0] ?? null;
+          const hero$ = heroSummary
+            ? this.mediaService
+                .getBySlug(heroSummary.slug)
+                .pipe(catchError(() => of(null)))
+            : of(null);
 
-        const heroSummary = featured[0] ?? items[0] ?? null;
-        if (heroSummary) {
-          this.mediaService.getBySlug(heroSummary.slug).subscribe({
-            next: (detail) => this.hero.set(detail),
-            error: () => this.hero.set(null),
-          });
-        }
-
-        this.loading.set(false);
-      },
-      error: (err) => {
-        console.error('Error al cargar el catálogo:', err);
-        this.error.set(true);
-        this.loading.set(false);
-      },
-    });
-  }
-
-  heroBackdropUrl(): string | undefined {
-    return this.api.resolve(this.hero()?.backdropUrl ?? this.hero()?.posterUrl);
-  }
-
-  heroPosterUrl(): string | undefined {
-    return this.api.resolve(this.hero()?.posterUrl);
-  }
-
-  get anime(): MediaSummary[] {
-    return this.media().filter((item) => item.category === 'ANIME');
-  }
-
-  get movies(): MediaSummary[] {
-    return this.media().filter(
-      (item) => item.format === 'MOVIE' && item.category !== 'ANIME',
-    );
-  }
-
-  get series(): MediaSummary[] {
-    return this.media().filter(
-      (item) => item.format === 'SERIES' && item.category !== 'ANIME',
-    );
-  }
-
-  get otherMedia(): MediaSummary[] {
-    return this.media().filter((item) =>
-      ['OVA', 'ONA', 'SPECIAL', 'SHORT'].includes(item.format),
-    );
+          return hero$.pipe(map((hero) => ({ items, hero })));
+        }),
+      )
+      .subscribe({
+        next: ({ items, hero }) => {
+          this.media.set(items);
+          this.hero.set(hero);
+          this.loading.set(false);
+        },
+        error: (err) => {
+          console.error('Error al cargar el catálogo:', err);
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
   }
 }
