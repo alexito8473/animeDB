@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:anime_multi_platform/app/theme/app_theme.dart';
+import 'package:anime_multi_platform/shared/widgets/app_checkbox_tile.dart';
+import 'package:anime_multi_platform/shared/widgets/app_focus_ring.dart';
 import 'package:anime_multi_platform/shared/widgets/poster_image.dart';
 import 'package:anime_multi_platform/shared/widgets/remote_aware_text_field.dart';
 import 'package:file_selector/file_selector.dart';
@@ -89,33 +91,10 @@ class AdminCheckbox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => onChanged(!value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 24,
-              height: 24,
-              child: Checkbox(
-                value: value,
-                onChanged: (next) => onChanged(next ?? false),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Flexible(
-              child: Text(
-                label,
-                style: TextStyle(color: palette.textPrimary, fontSize: 13),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return AppCheckboxTile(
+      value: value,
+      onChanged: onChanged,
+      label: label,
     );
   }
 }
@@ -187,6 +166,13 @@ String adminAuditActionLabel(String action) {
     'PRIMARY_TOKEN_CREATED' => 'Token del principal creado',
     'PRIMARY_REGISTERED' => 'Administrador principal registrado',
     'PRIMARY_REGISTRATION_REJECTED' => 'Autorregistro rechazado',
+    'ACCOUNT_UPDATED' => 'Cuenta actualizada',
+    'ACCOUNT_SUSPENDED' => 'Cuenta suspendida',
+    'ACCOUNT_REACTIVATED' => 'Cuenta reactivada',
+    'ACCOUNT_DELETED' => 'Cuenta eliminada',
+    'ACCOUNT_PASSWORD_RESET' => 'Contraseña de cuenta restablecida',
+    'ACCOUNT_FORCE_PASSWORD_CHANGE' => 'Cambio obligatorio de contraseña',
+    'ACCOUNT_SESSIONS_REVOKED' => 'Sesiones de cuenta revocadas',
     _ => action,
   };
 }
@@ -212,6 +198,13 @@ const adminAuditActions = <String>[
   'PRIMARY_TOKEN_CREATED',
   'PRIMARY_REGISTERED',
   'PRIMARY_REGISTRATION_REJECTED',
+  'ACCOUNT_UPDATED',
+  'ACCOUNT_SUSPENDED',
+  'ACCOUNT_REACTIVATED',
+  'ACCOUNT_DELETED',
+  'ACCOUNT_PASSWORD_RESET',
+  'ACCOUNT_FORCE_PASSWORD_CHANGE',
+  'ACCOUNT_SESSIONS_REVOKED',
 ];
 
 String _two(int value) => value.toString().padLeft(2, '0');
@@ -679,17 +672,20 @@ class AdminLinkButton extends StatelessWidget {
         : muted
         ? palette.textSecondary
         : palette.accent;
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: color,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        minimumSize: const Size(0, 34),
-        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+    return AppFocusRing(
+      borderRadius: BorderRadius.circular(8),
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: color,
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          minimumSize: const Size(0, 34),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }

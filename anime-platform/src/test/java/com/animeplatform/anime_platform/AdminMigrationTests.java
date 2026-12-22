@@ -42,13 +42,32 @@ class AdminMigrationTests {
                 POSTGRES.getPassword()
         )) {
             assertThat(count(connection, "select count(*) from admin_role")).isEqualTo(7);
-            assertThat(count(connection, "select count(*) from admin_permission")).isEqualTo(9);
+            assertThat(count(connection, "select count(*) from admin_permission")).isEqualTo(10);
+            assertThat(count(connection,
+                    "select count(*) from admin_role_permission where role_code = 'SUPER_ADMIN'"))
+                    .isEqualTo(10);
+            assertThat(count(connection,
+                    "select count(*) from admin_role_permission where role_code = 'ADMIN_PRIMARY'"))
+                    .isEqualTo(10);
             assertThat(count(connection,
                     "select count(*) from admin_role_permission where role_code = 'ADMIN'"))
                     .isEqualTo(7);
             assertThat(count(connection,
                     "select count(*) from admin_role_permission where role_code = 'READER'"))
                     .isEqualTo(2);
+            assertThat(count(connection,
+                    "select count(*) from admin_role_permission where permission_code = 'ACCOUNT_MANAGE'"))
+                    .isEqualTo(2);
+            assertThat(count(connection,
+                    "select count(*) from admin_role_permission "
+                            + "where permission_code = 'ACCOUNT_MANAGE' "
+                            + "and role_code in ('SUPER_ADMIN', 'ADMIN_PRIMARY')"))
+                    .isEqualTo(2);
+            assertThat(count(connection,
+                    "select count(*) from information_schema.columns "
+                            + "where table_name = 'account' and column_name in ("
+                            + "'must_change_password', 'password_changed_at', 'session_version')"))
+                    .isEqualTo(3);
             assertThat(count(connection,
                     "select count(*) from pg_extension where extname = 'pg_trgm'"))
                     .isEqualTo(1);

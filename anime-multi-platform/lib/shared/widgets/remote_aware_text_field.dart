@@ -169,7 +169,7 @@ class _RemoteFieldButton extends StatelessWidget {
               return palette.surfaceElevated;
             }
             if (states.contains(WidgetState.focused)) {
-              return palette.accentSoft;
+              return palette.focusSoft;
             }
             return fill;
           }),
@@ -177,7 +177,7 @@ class _RemoteFieldButton extends StatelessWidget {
           overlayColor: const WidgetStatePropertyAll(Color(0x11FFFFFF)),
           side: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.focused)) {
-              return BorderSide(color: palette.accent, width: 2);
+              return BorderSide(color: palette.focusBorder, width: 3);
             }
             return BorderSide(color: palette.border);
           }),

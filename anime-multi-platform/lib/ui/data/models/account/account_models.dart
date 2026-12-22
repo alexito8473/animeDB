@@ -6,6 +6,7 @@ class AccountSession {
     required this.id,
     required this.email,
     this.name,
+    this.mustChangePassword = false,
     this.createdAt,
     this.lastLoginAt,
   });
@@ -13,6 +14,7 @@ class AccountSession {
   final int id;
   final String email;
   final String? name;
+  final bool mustChangePassword;
   final DateTime? createdAt;
   final DateTime? lastLoginAt;
 
@@ -26,6 +28,7 @@ class AccountSession {
       id: asIntOrZero(json['id']),
       email: asNonEmptyString(json['email']),
       name: asString(json['name']),
+      mustChangePassword: asBool(json['mustChangePassword']),
       createdAt: DateTime.tryParse(asString(json['createdAt']) ?? ''),
       lastLoginAt: DateTime.tryParse(asString(json['lastLoginAt']) ?? ''),
     );

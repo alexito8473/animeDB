@@ -1,5 +1,6 @@
 import 'package:anime_multi_platform/app/account/account_controller.dart';
 import 'package:anime_multi_platform/app/theme/app_theme.dart';
+import 'package:anime_multi_platform/shared/widgets/app_checkbox_tile.dart';
 import 'package:anime_multi_platform/shared/widgets/remote_aware_text_field.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -75,7 +76,7 @@ class _AccountRegisterScreenState extends State<AccountRegisterScreen> {
       _submitting = false;
     });
     if (ok) {
-      context.go('/');
+      context.go('/account');
     }
   }
 
@@ -155,35 +156,11 @@ class _AccountRegisterScreenState extends State<AccountRegisterScreen> {
           ),
         ),
         const SizedBox(height: 10),
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => setState(() => _rememberMe = !_rememberMe),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: Checkbox(
-                    value: _rememberMe,
-                    onChanged: (next) =>
-                        setState(() => _rememberMe = next ?? false),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Mantener la sesión iniciada',
-                    style: TextStyle(
-                      color: context.palette.textPrimary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        AppCheckboxTile(
+          value: _rememberMe,
+          onChanged: (value) => setState(() => _rememberMe = value),
+          label: 'Mantener la sesión iniciada',
+          expand: true,
         ),
         const SizedBox(height: 12),
         SizedBox(

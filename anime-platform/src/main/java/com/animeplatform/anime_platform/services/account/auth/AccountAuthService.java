@@ -1,5 +1,6 @@
 package com.animeplatform.anime_platform.services.account.auth;
 
+import com.animeplatform.anime_platform.dtos.account.AccountChangePasswordRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountLoginRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountRegisterRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountSessionResponse;
@@ -21,6 +22,12 @@ public interface AccountAuthService {
     );
 
     AccountSessionResponse me(HttpServletRequest request);
+
+    AccountSessionResponse changePassword(
+            AccountChangePasswordRequest requestBody,
+            HttpServletRequest request,
+            HttpServletResponse response
+    );
 
     void logout(HttpServletRequest request, HttpServletResponse response);
 }

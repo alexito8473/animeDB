@@ -633,3 +633,150 @@ class AdminOneTimePassword {
     );
   }
 }
+
+const adminAccountStatusValues = ['ACTIVE', 'SUSPENDED', 'DELETED'];
+
+class AdminAccountSummary {
+  const AdminAccountSummary({
+    required this.id,
+    required this.email,
+    required this.status,
+    required this.emailVerified,
+    required this.mustChangePassword,
+    this.accountName,
+    this.lastLoginAt,
+    this.createdAt,
+  });
+
+  final int id;
+  final String email;
+  final String? accountName;
+  final String status;
+  final bool emailVerified;
+  final bool mustChangePassword;
+  final DateTime? lastLoginAt;
+  final DateTime? createdAt;
+
+  String get displayName {
+    final trimmed = accountName?.trim();
+    return trimmed == null || trimmed.isEmpty ? email : trimmed;
+  }
+
+  factory AdminAccountSummary.fromJson(Map<String, dynamic> json) {
+    return AdminAccountSummary(
+      id: asIntOrZero(json['id']),
+      email: asNonEmptyString(json['email']),
+      accountName: asString(json['accountName']),
+      status: asNonEmptyString(json['status'], fallback: 'ACTIVE'),
+      emailVerified: asBool(json['emailVerified']),
+      mustChangePassword: asBool(json['mustChangePassword']),
+      lastLoginAt: DateTime.tryParse(asString(json['lastLoginAt']) ?? ''),
+      createdAt: DateTime.tryParse(asString(json['createdAt']) ?? ''),
+    );
+  }
+}
+
+class AdminProfile {
+  const AdminProfile({
+    required this.id,
+    required this.name,
+    required this.kids,
+    required this.language,
+    this.maxAge,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final int id;
+  final String name;
+  final bool kids;
+  final int? maxAge;
+  final String language;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  factory AdminProfile.fromJson(Map<String, dynamic> json) {
+    return AdminProfile(
+      id: asIntOrZero(json['id']),
+      name: asNonEmptyString(json['name']),
+      kids: asBool(json['kids']),
+      maxAge: asInt(json['maxAge']),
+      language: asNonEmptyString(json['language'], fallback: 'es'),
+      createdAt: DateTime.tryParse(asString(json['createdAt']) ?? ''),
+      updatedAt: DateTime.tryParse(asString(json['updatedAt']) ?? ''),
+    );
+  }
+}
+
+class AdminAccountDetail {
+  const AdminAccountDetail({
+    required this.id,
+    required this.email,
+    required this.status,
+    required this.emailVerified,
+    required this.mustChangePassword,
+    required this.profiles,
+    this.accountName,
+    this.emailVerifiedAt,
+    this.passwordChangedAt,
+    this.lastLoginAt,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  final int id;
+  final String email;
+  final String? accountName;
+  final String status;
+  final bool emailVerified;
+  final DateTime? emailVerifiedAt;
+  final bool mustChangePassword;
+  final DateTime? passwordChangedAt;
+  final DateTime? lastLoginAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  final List<AdminProfile> profiles;
+
+  factory AdminAccountDetail.fromJson(Map<String, dynamic> json) {
+    return AdminAccountDetail(
+      id: asIntOrZero(json['id']),
+      email: asNonEmptyString(json['email']),
+      accountName: asString(json['accountName']),
+      status: asNonEmptyString(json['status'], fallback: 'ACTIVE'),
+      emailVerified: asBool(json['emailVerified']),
+      emailVerifiedAt: DateTime.tryParse(
+        asString(json['emailVerifiedAt']) ?? '',
+      ),
+      mustChangePassword: asBool(json['mustChangePassword']),
+      passwordChangedAt: DateTime.tryParse(
+        asString(json['passwordChangedAt']) ?? '',
+      ),
+      lastLoginAt: DateTime.tryParse(asString(json['lastLoginAt']) ?? ''),
+      createdAt: DateTime.tryParse(asString(json['createdAt']) ?? ''),
+      updatedAt: DateTime.tryParse(asString(json['updatedAt']) ?? ''),
+      profiles: asList(json['profiles'])
+          .map((item) => AdminProfile.fromJson(asMap(item)))
+          .toList(growable: false),
+    );
+  }
+}
+
+class AdminAccountPasswordReset {
+  const AdminAccountPasswordReset({
+    required this.account,
+    required this.mode,
+    this.password,
+  });
+
+  final AdminAccountDetail account;
+  final String? password;
+  final String mode;
+
+  factory AdminAccountPasswordReset.fromJson(Map<String, dynamic> json) {
+    return AdminAccountPasswordReset(
+      account: AdminAccountDetail.fromJson(asMap(json['account'])),
+      password: asString(json['password']),
+      mode: asNonEmptyString(json['mode'], fallback: 'GENERATED'),
+    );
+  }
+}

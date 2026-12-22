@@ -59,7 +59,8 @@ public abstract class AdminTestSupport {
             "STORAGE_WRITE",
             "STORAGE_DELETE",
             "ADMIN_MANAGE",
-            "AUDIT_READ"
+            "AUDIT_READ",
+            "ACCOUNT_MANAGE"
     );
 
     static {
@@ -119,6 +120,14 @@ public abstract class AdminTestSupport {
     void resetAdminData() throws IOException {
         SecurityContextHolder.clearContext();
         clearConfigDirectory();
+
+        jdbcTemplate.update("delete from profile_episode_rating");
+        jdbcTemplate.update("delete from profile_media_rating");
+        jdbcTemplate.update("delete from profile_season_watch");
+        jdbcTemplate.update("delete from profile_watch_progress");
+        jdbcTemplate.update("delete from profile_list");
+        jdbcTemplate.update("delete from profile");
+        jdbcTemplate.update("delete from account");
 
         jdbcTemplate.update("delete from admin_audit_log");
         jdbcTemplate.update("delete from admin_password_reset_token");

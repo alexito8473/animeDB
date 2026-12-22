@@ -1,10 +1,9 @@
 import 'package:anime_multi_platform/app/account/account_controller.dart';
-import 'package:anime_multi_platform/app/admin/admin_controller.dart';
 import 'package:anime_multi_platform/app/theme/app_theme.dart';
 import 'package:anime_multi_platform/core/config/app_config.dart';
+import 'package:anime_multi_platform/shared/widgets/app_focus_ring.dart';
 import 'package:anime_multi_platform/shared/widgets/app_state_views.dart';
 import 'package:anime_multi_platform/shared/widgets/poster_image.dart';
-import 'package:anime_multi_platform/ui/data/models/admin/admin_models.dart';
 import 'package:anime_multi_platform/ui/data/models/account/account_models.dart';
 import 'package:anime_multi_platform/ui/data/models/catalog/catalog_models.dart';
 import 'package:anime_multi_platform/ui/data/repositories/account/account_repository.dart';
@@ -100,17 +99,24 @@ class _AccountDashboardScreenState extends State<AccountDashboardScreen> {
     }
   }
 
+  void _back() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
+    }
+  }
+
   Future<void> _logout() async {
     await context.read<AccountController>().logout();
     if (mounted) {
-      context.go('/');
+      _back();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final account = context.watch<AccountController>();
-    final admin = context.watch<AdminController>();
     final session = account.session;
     final palette = context.palette;
     final width = MediaQuery.sizeOf(context).width;
@@ -130,11 +136,10 @@ class _AccountDashboardScreenState extends State<AccountDashboardScreen> {
                   padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 8),
                   child: _Header(
                     session: session,
-                    adminSession: admin.session,
+                    onBack: _back,
+                    onChangePassword: () =>
+                        context.push('/account/change-password'),
                     onLogout: account.busy ? null : _logout,
-                    onOpenAdmin: () => context.push(
-                      admin.isAuthenticated ? '/admin' : '/admin/login',
-                    ),
                   ),
                 ),
               ),
@@ -257,15 +262,15 @@ class _AccountDashboardScreenState extends State<AccountDashboardScreen> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.session,
-    required this.adminSession,
+    required this.onBack,
+    required this.onChangePassword,
     required this.onLogout,
-    required this.onOpenAdmin,
   });
 
   final AccountSession? session;
-  final AdminSession? adminSession;
+  final VoidCallback onBack;
+  final VoidCallback onChangePassword;
   final VoidCallback? onLogout;
-  final VoidCallback onOpenAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -319,10 +324,27 @@ class _Header extends StatelessWidget {
             ),
           ],
         ),
-        OutlinedButton.icon(
-          onPressed: onLogout,
-          icon: const Icon(Icons.logout, size: 18),
-          label: const Text('Cerrar sesión'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton.icon(
+              onPressed: onBack,
+              icon: const Icon(Icons.arrow_back, size: 18),
+              label: const Text('Volver'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onChangePassword,
+              icon: const Icon(Icons.password_outlined, size: 18),
+              label: const Text('Cambiar contraseña'),
+            ),
+            OutlinedButton.icon(
+              onPressed: onLogout,
+              icon: const Icon(Icons.logout, size: 18),
+              label: const Text('Cerrar sesión'),
+            ),
+          ],
         ),
       ],
     );
@@ -461,14 +483,16 @@ class _ProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final fraction = (item.percent / 100).clamp(0.0, 1.0);
-    return Material(
-      color: palette.surface,
+    return AppFocusRing(
       borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        focusColor: palette.accentSoft,
-        child: Column(
+      child: Material(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(12),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          focusColor: palette.focusSoft,
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
@@ -532,6 +556,7 @@ class _ProgressCard extends StatelessWidget {
               ),
             ),
           ],
+          ),
         ),
       ),
     );
@@ -563,7 +588,9 @@ class _RatingsSection extends StatelessWidget {
           runSpacing: 12,
           children: [
             for (final rated in ratings)
-              Material(
+              AppFocusRing(
+                borderRadius: BorderRadius.circular(12),
+                child: Material(
                 color: palette.surface,
                 borderRadius: BorderRadius.circular(12),
                 clipBehavior: Clip.antiAlias,
@@ -571,7 +598,7 @@ class _RatingsSection extends StatelessWidget {
                   onTap: () => context.push(
                     '/media/${Uri.encodeComponent(rated.media.slug)}',
                   ),
-                  focusColor: palette.accentSoft,
+                  focusColor: palette.focusSoft,
                   child: SizedBox(
                     width: 250,
                     child: Padding(
@@ -629,6 +656,7 @@ class _RatingsSection extends StatelessWidget {
                   ),
                 ),
               ),
+              ),
           ],
         ),
       ],
@@ -668,13 +696,15 @@ class _HistorySection extends StatelessWidget {
               for (final item in items)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Material(
+                  child: AppFocusRing(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Material(
                     color: palette.surface,
                     borderRadius: BorderRadius.circular(12),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
                       onTap: () => onOpen(item),
-                      focusColor: palette.accentSoft,
+                      focusColor: palette.focusSoft,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
@@ -743,6 +773,7 @@ class _HistorySection extends StatelessWidget {
                       ),
                     ),
                   ),
+                ),
                 ),
             ],
           ),

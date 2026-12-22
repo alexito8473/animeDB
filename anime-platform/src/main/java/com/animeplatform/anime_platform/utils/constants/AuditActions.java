@@ -25,5 +25,12 @@ public final class AuditActions {
     public static final String PRIMARY_TOKEN_CREATED = "PRIMARY_TOKEN_CREATED";
     public static final String PRIMARY_REGISTERED = "PRIMARY_REGISTERED";
     public static final String PRIMARY_REGISTRATION_REJECTED = "PRIMARY_REGISTRATION_REJECTED";
+    public static final String ACCOUNT_UPDATED = "ACCOUNT_UPDATED";
+    public static final String ACCOUNT_SUSPENDED = "ACCOUNT_SUSPENDED";
+    public static final String ACCOUNT_REACTIVATED = "ACCOUNT_REACTIVATED";
+    public static final String ACCOUNT_DELETED = "ACCOUNT_DELETED";
+    public static final String ACCOUNT_PASSWORD_RESET = "ACCOUNT_PASSWORD_RESET";
+    public static final String ACCOUNT_FORCE_PASSWORD_CHANGE = "ACCOUNT_FORCE_PASSWORD_CHANGE";
+    public static final String ACCOUNT_SESSIONS_REVOKED = "ACCOUNT_SESSIONS_REVOKED";
 
 }

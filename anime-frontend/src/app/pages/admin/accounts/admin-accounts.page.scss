@@ -1,0 +1,261 @@
+:host {
+  display: block;
+}
+
+.admin-banner {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+
+  &.success {
+    border: 1px solid rgba(62, 207, 142, 0.4);
+    background: rgba(62, 207, 142, 0.1);
+    color: #9bf0c7;
+  }
+
+  &.error {
+    border: 1px solid rgba(226, 99, 111, 0.4);
+    background: rgba(226, 99, 111, 0.1);
+    color: #ffb3ba;
+  }
+}
+
+.one-time-card {
+  border-color: rgba(33, 182, 215, 0.45);
+}
+
+.one-time-password {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 13px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 7px;
+  background: var(--bg-soft);
+
+  code {
+    flex: 1;
+    overflow-wrap: anywhere;
+    color: var(--accent);
+    font-size: 1rem;
+  }
+}
+
+.profiles-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 10px;
+
+  h3 {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+}
+
+.profile-card {
+  margin-bottom: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+}
+
+.profile-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--muted-2);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.profile-grid {
+  align-items: end;
+}
+
+.profile-kids {
+  min-height: 42px;
+}
+
+.deleted-note {
+  margin: 4px 0 12px;
+}
+
+.accounts-table td small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted-2);
+  font-size: 0.72rem;
+}
+
+.status-pill,
+.verify-pill {
+  display: inline-block;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.status-pill {
+  &.is-active {
+    border-color: rgba(62, 207, 142, 0.45);
+    color: var(--success);
+  }
+
+  &.is-suspended {
+    border-color: rgba(240, 190, 90, 0.45);
+    color: #f2d391;
+  }
+
+  &.is-deleted-pill {
+    color: var(--muted-2);
+  }
+}
+
+.verify-pill.is-verified {
+  border-color: rgba(62, 207, 142, 0.45);
+  color: var(--success);
+}
+
+.pending {
+  color: #f2d391 !important;
+}
+
+tr.is-deleted td {
+  opacity: 0.7;
+}
+
+.actions {
+  min-width: 250px;
+  text-align: right;
+  white-space: normal;
+
+  .admin-link {
+    margin: 2px 0 2px 8px;
+    padding: 0;
+  }
+}
+
+.admin-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.admin-pagination {
+  justify-content: space-between;
+  flex-wrap: wrap;
+
+  div {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+}
+
+.activity-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.activity-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+
+  strong {
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+
+  span {
+    color: var(--muted);
+    font-size: 0.76rem;
+  }
+}
+
+.activity-list {
+  margin-bottom: 12px;
+
+  h3 {
+    margin: 0 0 6px;
+    font-size: 0.85rem;
+  }
+
+  .admin-muted {
+    margin: 0;
+    font-size: 0.8rem;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-soft);
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgba(4, 8, 12, 0.72);
+}
+
+.modal-card {
+  width: min(500px, 100%);
+  padding: 22px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+}
+
+.reset-help {
+  margin: 12px 0 0;
+  font-size: 0.8rem;
+}
+
+.reset-password-field,
+.reset-must-change {
+  margin-top: 12px;
+}
+
+.reset-must-change {
+  display: flex;
+  margin-top: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}

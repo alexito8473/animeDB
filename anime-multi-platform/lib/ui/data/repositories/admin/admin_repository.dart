@@ -4,7 +4,9 @@ import 'package:dio/dio.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/json_utils.dart';
+import '../../models/account/account_models.dart';
 import '../../models/admin/admin_models.dart';
+import '../../models/catalog/catalog_models.dart';
 
 /// Acceso al panel de administración.
 ///
@@ -196,6 +198,168 @@ class AdminRepository {
       data: {'mustChangePassword': mustChangePassword},
     );
     return AdminOneTimePassword.fromJson(_map(response.data));
+  }
+
+  // ---------------------------------------------------------------
+  // Cuentas de usuario
+  // ---------------------------------------------------------------
+
+  Future<AdminPage<AdminAccountSummary>> accounts({
+    String? search,
+    String? status,
+    int page = 0,
+    int size = 20,
+  }) async {
+    final response = await _client.get<dynamic>(
+      'api/admin/accounts',
+      queryParameters: {
+        if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
+        if (status != null && status.isNotEmpty) 'status': status,
+        'page': page,
+        'size': size,
+      },
+    );
+    return AdminPage.fromJson(response.data, AdminAccountSummary.fromJson);
+  }
+
+  Future<AdminAccountDetail> account(int id) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      'api/admin/accounts/$id',
+    );
+    return AdminAccountDetail.fromJson(_map(response.data));
+  }
+
+  Future<AdminAccountDetail> updateAccount(
+    int id, {
+    String? email,
+    String? accountName,
+    bool? emailVerified,
+    List<Map<String, dynamic>>? profiles,
+  }) async {
+    final response = await _client.put<Map<String, dynamic>>(
+      'api/admin/accounts/$id',
+      data: {
+        if (email != null) 'email': email.trim(),
+        if (accountName != null) 'accountName': accountName.trim(),
+        'emailVerified': ?emailVerified,
+        'profiles': ?profiles,
+      },
+    );
+    return AdminAccountDetail.fromJson(_map(response.data));
+  }
+
+  Future<AdminAccountDetail> suspendAccount(int id) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/admin/accounts/$id/suspend',
+    );
+    return AdminAccountDetail.fromJson(_map(response.data));
+  }
+
+  Future<AdminAccountDetail> reactivateAccount(int id) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/admin/accounts/$id/reactivate',
+    );
+    return AdminAccountDetail.fromJson(_map(response.data));
+  }
+
+  Future<AdminAccountDetail> deleteAccount(int id) async {
+    final response = await _client.delete<Map<String, dynamic>>(
+      'api/admin/accounts/$id',
+    );
+    return AdminAccountDetail.fromJson(_map(response.data));
+  }
+
+  Future<AdminAccountPasswordReset> resetAccountPassword(
+    int id, {
+    required String mode,
+    String? password,
+    required bool mustChangePassword,
+  }) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/admin/accounts/$id/reset-password',
+      data: {
+        'mode': mode,
+        'password': ?password,
+        'mustChangePassword': mustChangePassword,
+      },
+    );
+    return AdminAccountPasswordReset.fromJson(_map(response.data));
+  }
+
+  Future<AdminAccountDetail> forceAccountPasswordChange(
+    int id, {
+    required bool mustChangePassword,
+  }) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/admin/accounts/$id/force-password-change',
+      data: {'mustChangePassword': mustChangePassword},
+    );
+    return AdminAccountDetail.fromJson(_map(response.data));
+  }
+
+  Future<AdminAccountDetail> revokeAccountSessions(int id) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/admin/accounts/$id/revoke-sessions',
+    );
+    return AdminAccountDetail.fromJson(_map(response.data));
+  }
+
+  Future<AccountSummary> accountSummary(int id) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      'api/admin/accounts/$id/summary',
+    );
+    return AccountSummary.fromJson(_map(response.data));
+  }
+
+  Future<List<MediaSummaryModel>> accountFavorites(int id) async {
+    final response = await _client.get<List<dynamic>>(
+      'api/admin/accounts/$id/favorites',
+    );
+    return asList(response.data)
+        .map((item) => MediaSummaryModel.fromJson(asMap(item)))
+        .toList(growable: false);
+  }
+
+  Future<List<RatedMedia>> accountRatings(int id) async {
+    final response = await _client.get<List<dynamic>>(
+      'api/admin/accounts/$id/ratings',
+    );
+    return asList(response.data)
+        .map((item) => RatedMedia.fromJson(asMap(item)))
+        .toList(growable: false);
+  }
+
+  Future<List<WatchProgress>> accountHistory(
+    int id, {
+    int limit = 50,
+  }) async {
+    final response = await _client.get<List<dynamic>>(
+      'api/admin/accounts/$id/history',
+      queryParameters: {'limit': limit},
+    );
+    return _accountProgressList(response.data);
+  }
+
+  Future<List<WatchProgress>> accountContinueWatching(
+    int id, {
+    int limit = 12,
+  }) async {
+    final response = await _client.get<List<dynamic>>(
+      'api/admin/accounts/$id/continue-watching',
+      queryParameters: {'limit': limit},
+    );
+    return _accountProgressList(response.data);
+  }
+
+  List<WatchProgress> _accountProgressList(Object? data) {
+    return asList(data)
+        .map(
+          (item) => WatchProgress.fromJson(
+            asMap(item),
+            (value) => value == null ? null : Uri.tryParse(value),
+          ),
+        )
+        .toList(growable: false);
   }
 
   // ---------------------------------------------------------------

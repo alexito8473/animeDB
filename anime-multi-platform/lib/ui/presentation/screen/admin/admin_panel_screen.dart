@@ -1,10 +1,12 @@
 import 'package:anime_multi_platform/app/admin/admin_controller.dart';
 import 'package:anime_multi_platform/app/theme/app_theme.dart';
+import 'package:anime_multi_platform/shared/widgets/app_focus_ring.dart';
 import 'package:anime_multi_platform/ui/data/models/admin/admin_models.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'sections/admin_accounts_section.dart';
 import 'sections/admin_admins_section.dart';
 import 'sections/admin_audit_section.dart';
 import 'sections/admin_genres_section.dart';
@@ -43,13 +45,20 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       return;
     }
     setState(() => _loggingOut = false);
-    if (!controller.isAuthenticated) {
-    } else {
+    if (controller.isAuthenticated) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(
           content: Text(controller.error ?? 'No se pudo cerrar la sesión.'),
         ),
       );
+    }
+  }
+
+  void _goBack() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/');
     }
   }
 
@@ -67,12 +76,14 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
     final canReadContent = session.can('CONTENT_READ');
     final canReadStorage = session.can('STORAGE_READ');
+    final canManageAccounts = session.can('ACCOUNT_MANAGE');
     final canManageAdmins = session.can('ADMIN_MANAGE');
     final canReadAudit = session.can('AUDIT_READ');
 
     final allowed = switch (_section) {
       'media' || 'genres' => canReadContent,
       'storage' => canReadStorage,
+      'accounts' => canManageAccounts,
       'admins' => canManageAdmins,
       'audit' => canReadAudit,
       _ => true,
@@ -87,6 +98,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       ],
       if (canReadStorage)
         const _NavEntry('storage', 'Archivos', Icons.folder_outlined),
+      if (canManageAccounts)
+        const _NavEntry('accounts', 'Usuarios', Icons.people_outline),
       if (canManageAdmins)
         const _NavEntry(
           'admins',
@@ -109,7 +122,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         onSelect: (section) => _selectSection(section),
         onOpenStorage: () => _selectSection('storage'),
         onChangePassword: () => context.push('/admin/change-password'),
-        onGoHome: () => context.go('/'),
+        onGoHome: _goBack,
         onLogout: _loggingOut ? null : _logout,
       );
     }
@@ -119,6 +132,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
       palette,
       canReadContent: canReadContent,
       canReadStorage: canReadStorage,
+      canManageAccounts: canManageAccounts,
       canManageAdmins: canManageAdmins,
       canReadAudit: canReadAudit,
     );
@@ -181,7 +195,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
               _selectSection('storage');
             },
             onChangePassword: () => context.push('/admin/change-password'),
-            onGoHome: () => context.go('/'),
+            onGoHome: _goBack,
             onLogout: _loggingOut ? null : _logout,
           ),
         ),
@@ -195,6 +209,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     AppPalette palette, {
     required bool canReadContent,
     required bool canReadStorage,
+    required bool canManageAccounts,
     required bool canManageAdmins,
     required bool canReadAudit,
   }) {
@@ -206,6 +221,8 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
         child = const AdminGenresSection();
       case 'storage':
         child = const AdminStorageSection();
+      case 'accounts':
+        child = const AdminAccountsSection();
       case 'admins':
         child = const AdminAdminsSection();
       case 'audit':
@@ -216,6 +233,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           onNewMedia: () => _selectSection('media', newMedia: true),
           canReadContent: canReadContent,
           canReadStorage: canReadStorage,
+          canManageAccounts: canManageAccounts,
           canManageAdmins: canManageAdmins,
           canReadAudit: canReadAudit,
         );
@@ -412,6 +430,11 @@ class _Sidebar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
+                _FooterLink(
+                  icon: Icons.arrow_back_outlined,
+                  label: 'Volver a la app',
+                  onTap: onGoHome,
+                ),
                 if (canOpenStorage)
                   _FooterLink(
                     icon: Icons.folder_shared_outlined,
@@ -478,13 +501,15 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final palette = context.palette;
     final color = selected ? palette.accent : palette.textSecondary;
-    return Material(
+    return AppFocusRing(
+      borderRadius: BorderRadius.circular(10),
+      child: Material(
       color: selected ? palette.accentSoft : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        focusColor: palette.accentSoft,
+        focusColor: palette.focusSoft,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
           child: Row(
@@ -507,6 +532,7 @@ class _NavItem extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -525,27 +551,30 @@ class _FooterLink extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return InkWell(
-      onTap: onTap,
+    return AppFocusRing(
       borderRadius: BorderRadius.circular(8),
-      focusColor: palette.accentSoft,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
-        child: Row(
-          children: [
-            Icon(icon, size: 16, color: palette.textSecondary),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  color: palette.textSecondary,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        focusColor: palette.focusSoft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: palette.textSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: palette.textSecondary,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

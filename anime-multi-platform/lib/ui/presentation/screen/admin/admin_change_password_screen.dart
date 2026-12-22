@@ -117,7 +117,7 @@ class _AdminChangePasswordScreenState extends State<AdminChangePasswordScreen> {
         children: [
           if (!admin.mustChangePassword)
             TextButton.icon(
-              onPressed: () => context.go('/'),
+              onPressed: () => context.go('/admin'),
               icon: const Icon(Icons.arrow_back, size: 18),
               label: const Text('Volver al panel'),
             ),

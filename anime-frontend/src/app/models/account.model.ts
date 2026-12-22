@@ -5,8 +5,14 @@ export interface AccountSession {
   id: number;
   email: string;
   name: string;
+  mustChangePassword: boolean;
   createdAt: string;
   lastLoginAt?: string | null;
+}
+
+export interface AccountChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
 }
 
 export interface AccountRegisterRequest {

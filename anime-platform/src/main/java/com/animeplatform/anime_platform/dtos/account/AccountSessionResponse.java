@@ -6,6 +6,7 @@ public record AccountSessionResponse(
         Long id,
         String email,
         String name,
+        boolean mustChangePassword,
         OffsetDateTime createdAt,
         OffsetDateTime lastLoginAt
 ) {

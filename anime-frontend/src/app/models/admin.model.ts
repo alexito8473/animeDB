@@ -122,3 +122,85 @@ export interface AuditQueryOptions {
   page?: number;
   size?: number;
 }
+
+export type AccountStatus = 'ACTIVE' | 'SUSPENDED' | 'DELETED';
+
+export interface AdminProfile {
+  id: number;
+  name: string;
+  kids: boolean;
+  maxAge: number | null;
+  language: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminAccountSummary {
+  id: number;
+  email: string;
+  accountName: string | null;
+  status: AccountStatus;
+  emailVerified: boolean;
+  mustChangePassword: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminAccountPage {
+  content: AdminAccountSummary[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface AdminAccountDetail {
+  id: number;
+  email: string;
+  accountName: string | null;
+  status: AccountStatus;
+  emailVerified: boolean;
+  emailVerifiedAt: string | null;
+  mustChangePassword: boolean;
+  passwordChangedAt: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  profiles: AdminProfile[];
+}
+
+export interface AdminProfileUpdateRequest {
+  id?: number | null;
+  name: string;
+  kids: boolean;
+  maxAge: number | null;
+  language: string;
+}
+
+export interface AdminAccountUpdateRequest {
+  email?: string;
+  accountName?: string;
+  emailVerified?: boolean;
+  profiles?: AdminProfileUpdateRequest[];
+}
+
+export interface AdminAccountPasswordResetRequest {
+  mode: 'GENERATED' | 'MANUAL';
+  password?: string;
+  mustChangePassword: boolean;
+}
+
+export interface AdminAccountPasswordResetResponse {
+  account: AdminAccountDetail;
+  password: string | null;
+  mode: string;
+}
+
+export interface AdminAccountQueryOptions {
+  search?: string;
+  status?: AccountStatus | '';
+  page?: number;
+  size?: number;
+}

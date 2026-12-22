@@ -1,0 +1,541 @@
+<header class="admin-page-head">
+  <div>
+    <p class="admin-eyebrow">ANIMEDB / ADMIN</p>
+    <h1>Usuarios</h1>
+    <p>
+      Gestiona las cuentas públicas, sus perfiles, contraseñas y sesiones. Las cuentas
+      eliminadas conservan su historial y pueden reactivarse.
+    </p>
+  </div>
+</header>
+
+@if (passwordReset(); as reset) {
+  @if (reset.password) {
+    <section class="admin-card one-time-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Contraseña de un solo uso</h2>
+          <p>
+            Esta contraseña no volverá a mostrarse y no se incluye en el correo. Entrégasela a
+            <strong>{{ reset.account.email }}</strong> por un canal seguro.
+          </p>
+        </div>
+        <button class="admin-link muted" type="button" (click)="dismissPasswordReset()">
+          Cerrar
+        </button>
+      </div>
+      <div class="one-time-password">
+        <code>{{ reset.password }}</code>
+        <button class="admin-button secondary small" type="button" (click)="copyPassword()">
+          {{ copied() ? 'Copiada' : 'Copiar' }}
+        </button>
+      </div>
+      <p class="admin-muted">
+        @if (reset.account.mustChangePassword) {
+          El usuario deberá cambiarla en su próximo acceso.
+        } @else {
+          La contraseña es permanente; el usuario puede cambiarla voluntariamente.
+        }
+      </p>
+    </section>
+  }
+}
+
+@if (notice()) {
+  <p class="admin-banner success">{{ notice() }}</p>
+}
+@if (errorMessage()) {
+  <p class="admin-banner error" role="alert">{{ errorMessage() }}</p>
+}
+
+@if (editingId() !== null) {
+  <section class="admin-card">
+    <div class="admin-section-head">
+      <div>
+        <h2>{{ editing() ? 'Editar cuenta: ' + editing()!.email : 'Editar cuenta' }}</h2>
+        <p>
+          Actualiza el correo, el nombre, la verificación y los perfiles de la cuenta. Los
+          perfiles omitidos no se eliminan.
+        </p>
+      </div>
+      <button class="admin-link muted" type="button" (click)="cancelEdit()">
+        Cancelar edición
+      </button>
+    </div>
+
+    @if (loadingDetail()) {
+      <p class="admin-muted">Cargando cuenta…</p>
+    } @else if (editing(); as account) {
+      <form class="admin-form" (ngSubmit)="saveEdit()">
+        <div class="admin-form-grid">
+          <label class="admin-field">
+            <span>Correo electrónico</span>
+            <input
+              name="editEmail"
+              type="email"
+              autocomplete="off"
+              [(ngModel)]="editForm.email"
+              placeholder="usuario@ejemplo.com"
+              [disabled]="saving()"
+              required
+            />
+          </label>
+          <label class="admin-field">
+            <span>Nombre de la cuenta</span>
+            <input
+              name="editAccountName"
+              autocomplete="off"
+              [(ngModel)]="editForm.accountName"
+              placeholder="Nombre visible (opcional)"
+              [disabled]="saving()"
+            />
+          </label>
+          <label class="admin-checkbox admin-field-full">
+            <input
+              type="checkbox"
+              name="editEmailVerified"
+              [(ngModel)]="editForm.emailVerified"
+              [disabled]="saving()"
+            />
+            Correo verificado
+          </label>
+        </div>
+
+        <div class="profiles-head">
+          <h3>Perfiles</h3>
+          <button
+            class="admin-button secondary small"
+            type="button"
+            [disabled]="saving()"
+            (click)="addProfile()"
+          >
+            + Añadir perfil
+          </button>
+        </div>
+
+        @for (profile of editForm.profiles; track profile; let i = $index) {
+          <div class="profile-card">
+            <div class="profile-card-head">
+              <span>
+                {{ profile.id != null ? 'Perfil #' + profile.id : 'Perfil nuevo ' + (i + 1) }}
+              </span>
+              @if (profile.id == null) {
+                <button
+                  class="admin-link danger"
+                  type="button"
+                  [disabled]="saving()"
+                  (click)="removeNewProfile(profile)"
+                >
+                  Quitar
+                </button>
+              }
+            </div>
+            <div class="admin-form-grid profile-grid">
+              <label class="admin-field">
+                <span>Nombre del perfil</span>
+                <input
+                  [name]="'profileName' + i"
+                  autocomplete="off"
+                  [(ngModel)]="profile.name"
+                  placeholder="Nombre del perfil"
+                  [disabled]="saving()"
+                  required
+                />
+              </label>
+              <label class="admin-field">
+                <span>Idioma</span>
+                <input
+                  [name]="'profileLanguage' + i"
+                  autocomplete="off"
+                  maxlength="10"
+                  [(ngModel)]="profile.language"
+                  placeholder="es"
+                  [disabled]="saving()"
+                />
+              </label>
+              <label class="admin-field">
+                <span>Edad máxima</span>
+                <select
+                  [name]="'profileMaxAge' + i"
+                  [(ngModel)]="profile.maxAge"
+                  [disabled]="saving()"
+                >
+                  @for (option of maxAges; track option.label) {
+                    <option [ngValue]="option.value">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="admin-checkbox profile-kids">
+                <input
+                  type="checkbox"
+                  [name]="'profileKids' + i"
+                  [(ngModel)]="profile.kids"
+                  [disabled]="saving()"
+                />
+                Solo para niños
+              </label>
+            </div>
+          </div>
+        }
+
+        @if (account.status === 'DELETED') {
+          <p class="admin-muted deleted-note">
+            La cuenta está eliminada. Reactívala para poder restablecer su contraseña o
+            suspenderla.
+          </p>
+        }
+
+        <button class="admin-button" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+        </button>
+      </form>
+    }
+  </section>
+}
+
+@if (editing(); as account) {
+  @if (!loadingDetail()) {
+    <section class="admin-card">
+      <div class="admin-section-head">
+        <div>
+          <h2>Actividad de {{ account.email }}</h2>
+          <p>Resumen de favoritos, valoraciones e historial de visionado.</p>
+        </div>
+      </div>
+
+      @if (activityLoading()) {
+        <p class="admin-muted">Cargando actividad…</p>
+      } @else if (activityError()) {
+        <p class="admin-banner error">{{ activityError() }}</p>
+      } @else {
+        @if (activitySummary(); as summary) {
+          <div class="activity-stats">
+            <article class="activity-stat">
+              <strong>{{ summary.favorites }}</strong>
+              <span>Favoritos</span>
+            </article>
+            <article class="activity-stat">
+              <strong>{{ summary.mediaRatings }}</strong>
+              <span>Valoraciones</span>
+            </article>
+            <article class="activity-stat">
+              <strong>{{ summary.episodesCompleted }}</strong>
+              <span>Episodios vistos</span>
+            </article>
+            <article class="activity-stat">
+              <strong>{{ summary.inProgress }}</strong>
+              <span>En curso</span>
+            </article>
+          </div>
+        }
+
+        <div class="activity-list">
+          <h3>Favoritos ({{ activityFavorites().length }})</h3>
+          @if (activityFavorites().length === 0) {
+            <p class="admin-muted">Sin registros.</p>
+          } @else {
+            <div class="chips">
+              @for (media of activityFavorites(); track media.id) {
+                <span class="chip">{{ media.title }}</span>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="activity-list">
+          <h3>Valoraciones ({{ activityRatings().length }})</h3>
+          @if (activityRatings().length === 0) {
+            <p class="admin-muted">Sin registros.</p>
+          } @else {
+            <div class="chips">
+              @for (rated of activityRatings(); track rated.media.id) {
+                <span class="chip">{{ rated.media.title }} · {{ rated.rating }}/5</span>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="activity-list">
+          <h3>Continuar viendo ({{ activityContinueWatching().length }})</h3>
+          @if (activityContinueWatching().length === 0) {
+            <p class="admin-muted">Sin registros.</p>
+          } @else {
+            <div class="chips">
+              @for (item of activityContinueWatching(); track item.mediaId + '-' + (item.episodeId ?? 'media')) {
+                <span class="chip">{{ progressText(item) }}</span>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="activity-list">
+          <h3>Historial ({{ activityHistory().length }})</h3>
+          @if (activityHistory().length === 0) {
+            <p class="admin-muted">Sin registros.</p>
+          } @else {
+            <div class="chips">
+              @for (item of activityHistory(); track item.mediaId + '-' + (item.episodeId ?? 'media')) {
+                <span class="chip">{{ progressText(item) }}</span>
+              }
+            </div>
+          }
+        </div>
+      }
+    </section>
+  }
+}
+
+<section class="admin-card">
+  <div class="admin-filters">
+    <input
+      type="search"
+      placeholder="Buscar por correo o nombre de cuenta…"
+      [(ngModel)]="search"
+      (keyup.enter)="applyFilters()"
+    />
+    <select [(ngModel)]="statusFilter" (change)="applyFilters()">
+      <option value="">Todos los estados</option>
+      <option value="ACTIVE">Activas</option>
+      <option value="SUSPENDED">Suspendidas</option>
+      <option value="DELETED">Eliminadas</option>
+    </select>
+    <button class="admin-button secondary small" type="button" (click)="applyFilters()">
+      Filtrar
+    </button>
+    <button class="admin-link muted" type="button" (click)="clearFilters()">Limpiar</button>
+    <button
+      class="admin-button secondary small"
+      type="button"
+      [disabled]="loading()"
+      (click)="load()"
+    >
+      Actualizar
+    </button>
+  </div>
+
+  @if (loading()) {
+    <p class="admin-muted">Cargando usuarios…</p>
+  } @else if (accounts().length === 0) {
+    <p class="admin-muted">No hay cuentas de usuario que coincidan con los filtros.</p>
+  } @else {
+    <div class="admin-table-wrap">
+      <table class="admin-table accounts-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Estado</th>
+            <th>Verificación</th>
+            <th>Último acceso</th>
+            <th>Alta</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (account of accounts(); track account.id) {
+            <tr [class.is-deleted]="account.status === 'DELETED'">
+              <td>
+                <strong>{{ account.accountName?.trim() || 'Sin nombre' }}</strong>
+                <small>{{ account.email }} · ID {{ account.id }}</small>
+              </td>
+              <td>
+                <span
+                  class="status-pill"
+                  [class.is-active]="account.status === 'ACTIVE'"
+                  [class.is-suspended]="account.status === 'SUSPENDED'"
+                  [class.is-deleted-pill]="account.status === 'DELETED'"
+                >
+                  {{ statusLabel(account.status) }}
+                </span>
+                @if (account.mustChangePassword) {
+                  <small class="pending">Debe cambiar contraseña</small>
+                }
+              </td>
+              <td>
+                <span class="verify-pill" [class.is-verified]="account.emailVerified">
+                  {{ account.emailVerified ? 'Verificado' : 'Pendiente' }}
+                </span>
+              </td>
+              <td>
+                <span class="admin-muted">
+                  {{ account.lastLoginAt ? (account.lastLoginAt | date: 'dd/MM/yyyy HH:mm') : 'Nunca' }}
+                </span>
+              </td>
+              <td>
+                <span class="admin-muted">
+                  {{ account.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                </span>
+              </td>
+              <td class="actions">
+                <button
+                  class="admin-link"
+                  type="button"
+                  (click)="editingId() === account.id ? cancelEdit() : openEdit(account)"
+                >
+                  {{ editingId() === account.id ? 'Editando' : 'Editar' }}
+                </button>
+                @if (account.status === 'ACTIVE') {
+                  <button
+                    class="admin-link danger"
+                    type="button"
+                    [disabled]="isBusy(account)"
+                    (click)="suspend(account)"
+                  >
+                    Suspender
+                  </button>
+                }
+                @if (account.status === 'SUSPENDED' || account.status === 'DELETED') {
+                  <button
+                    class="admin-link"
+                    type="button"
+                    [disabled]="isBusy(account)"
+                    (click)="reactivate(account)"
+                  >
+                    Reactivar
+                  </button>
+                }
+                @if (account.status !== 'DELETED') {
+                  <button
+                    class="admin-link"
+                    type="button"
+                    [disabled]="isBusy(account)"
+                    (click)="openResetDialog(account)"
+                  >
+                    Contraseña
+                  </button>
+                }
+                @if (account.status !== 'DELETED' || account.mustChangePassword) {
+                  <button
+                    class="admin-link"
+                    type="button"
+                    [disabled]="isBusy(account)"
+                    (click)="togglePasswordChange(account)"
+                  >
+                    {{
+                      account.mustChangePassword
+                        ? 'Quitar cambio obligatorio'
+                        : 'Exigir cambio de contraseña'
+                    }}
+                  </button>
+                }
+                <button
+                  class="admin-link"
+                  type="button"
+                  [disabled]="isBusy(account)"
+                  (click)="revokeSessions(account)"
+                >
+                  Revocar sesiones
+                </button>
+                @if (account.status !== 'DELETED') {
+                  <button
+                    class="admin-link danger"
+                    type="button"
+                    [disabled]="isBusy(account)"
+                    (click)="deleteAccount(account)"
+                  >
+                    Eliminar
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="admin-pagination">
+      <span>{{ totalElements() }} usuario(s)</span>
+      <div>
+        <button
+          class="admin-button secondary small"
+          type="button"
+          [disabled]="page() <= 0"
+          (click)="changePage(-1)"
+        >
+          ← Anterior
+        </button>
+        <span>Página {{ page() + 1 }} de {{ totalPages() || 1 }}</span>
+        <button
+          class="admin-button secondary small"
+          type="button"
+          [disabled]="page() + 1 >= totalPages()"
+          (click)="changePage(1)"
+        >
+          Siguiente →
+        </button>
+      </div>
+    </footer>
+  }
+</section>
+
+@if (resetDialogAccount(); as account) {
+  <div class="modal-backdrop" role="presentation" (click)="cancelResetDialog()">
+    <section
+      class="modal-card"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reset-password-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="admin-section-head">
+        <div>
+          <h2 id="reset-password-title">Restablecer contraseña</h2>
+          <p>{{ account.accountName?.trim() || account.email }} · {{ account.email }}</p>
+        </div>
+        <button class="admin-link muted" type="button" (click)="cancelResetDialog()">
+          Cerrar
+        </button>
+      </div>
+
+      <form class="admin-form" (ngSubmit)="submitReset()">
+        <label class="admin-field">
+          <span>Modo</span>
+          <select name="resetMode" [(ngModel)]="resetForm.mode">
+            <option value="GENERATED">Generar contraseña de un solo uso</option>
+            <option value="MANUAL">Escribir contraseña manual</option>
+          </select>
+        </label>
+
+        @if (resetForm.mode === 'GENERATED') {
+          <p class="admin-muted reset-help">
+            Se generará una contraseña aleatoria de 20 caracteres y se mostrará una sola vez. No
+            se guarda en claro ni se envía por correo.
+          </p>
+        } @else {
+          <label class="admin-field reset-password-field">
+            <span>Contraseña nueva</span>
+            <input
+              name="resetPassword"
+              type="password"
+              autocomplete="new-password"
+              minlength="12"
+              [(ngModel)]="resetForm.password"
+              placeholder="Mínimo 12 caracteres"
+            />
+          </label>
+        }
+
+        <label class="admin-checkbox reset-must-change">
+          <input
+            type="checkbox"
+            name="resetMustChange"
+            [(ngModel)]="resetForm.mustChangePassword"
+          />
+          Debe cambiar la contraseña en el próximo inicio de sesión
+        </label>
+
+        @if (resetError()) {
+          <p class="admin-banner error" role="alert">{{ resetError() }}</p>
+        }
+
+        <div class="modal-actions">
+          <button class="admin-button secondary" type="button" (click)="cancelResetDialog()">
+            Cancelar
+          </button>
+          <button class="admin-button" type="submit" [disabled]="isBusy(account)">
+            Restablecer
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

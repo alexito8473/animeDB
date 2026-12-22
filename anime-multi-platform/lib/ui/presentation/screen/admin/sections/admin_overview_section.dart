@@ -15,6 +15,7 @@ class AdminOverviewSection extends StatefulWidget {
     required this.onNewMedia,
     required this.canReadContent,
     required this.canReadStorage,
+    this.canManageAccounts = false,
     required this.canManageAdmins,
     required this.canReadAudit,
   });
@@ -23,6 +24,7 @@ class AdminOverviewSection extends StatefulWidget {
   final VoidCallback onNewMedia;
   final bool canReadContent;
   final bool canReadStorage;
+  final bool canManageAccounts;
   final bool canManageAdmins;
   final bool canReadAudit;
 
@@ -164,6 +166,13 @@ class _AdminOverviewSectionState extends State<AdminOverviewSection> {
                   title: 'Géneros',
                   description: 'Administra las categorías del catálogo.',
                   onTap: () => widget.onOpenSection('genres'),
+                ),
+              if (widget.canManageAccounts)
+                _QuickCard(
+                  icon: Icons.people_outline,
+                  title: 'Usuarios',
+                  description: 'Gestiona cuentas, perfiles y contraseñas.',
+                  onTap: () => widget.onOpenSection('accounts'),
                 ),
               if (widget.canManageAdmins)
                 _QuickCard(

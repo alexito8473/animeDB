@@ -1,5 +1,5 @@
 import 'package:anime_multi_platform/app/admin/admin_controller.dart';
-import 'package:anime_multi_platform/app/theme/app_theme.dart';
+import 'package:anime_multi_platform/shared/widgets/app_checkbox_tile.dart';
 import 'package:anime_multi_platform/shared/widgets/remote_aware_text_field.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,7 +57,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       _submitting = true;
     });
     final controller = context.read<AdminController>();
-    final ok = await controller.login(
+    await controller.login(
       username: username,
       password: password,
       rememberMe: _rememberMe,
@@ -104,12 +104,6 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
               label: const Text('Crear administrador principal'),
             ),
           ],
-          const Divider(height: 24),
-          TextButton.icon(
-            onPressed: () => context.go('/account/login'),
-            icon: const Icon(Icons.person_outline, size: 18),
-            label: const Text('Soy usuario: ir al acceso de cuenta'),
-          ),
         ],
       ),
       children: [
@@ -139,35 +133,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 10),
-        InkWell(
-          borderRadius: BorderRadius.circular(10),
-          onTap: () => setState(() => _rememberMe = !_rememberMe),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: Checkbox(
-                    value: _rememberMe,
-                    onChanged: (next) =>
-                        setState(() => _rememberMe = next ?? false),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Mantener la sesión iniciada',
-                    style: TextStyle(
-                      color: context.palette.textPrimary,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
+        AppCheckboxTile(
+          value: _rememberMe,
+          onChanged: (value) => setState(() => _rememberMe = value),
+          label: 'Mantener la sesión iniciada',
+          expand: true,
         ),
         const SizedBox(height: 12),
         SizedBox(

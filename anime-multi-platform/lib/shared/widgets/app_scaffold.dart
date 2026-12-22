@@ -22,7 +22,11 @@ class AppScaffold extends StatelessWidget {
       label: 'Catálogo',
     ),
     (icon: Icons.person_outline, selectedIcon: Icons.person, label: 'Cuenta'),
-    (icon: Icons.admin_panel_settings_outlined, selectedIcon: Icons.admin_panel_settings, label: 'Admin'),
+    (
+      icon: Icons.admin_panel_settings_outlined,
+      selectedIcon: Icons.admin_panel_settings,
+      label: 'Administración',
+    ),
     (
       icon: Icons.settings_outlined,
       selectedIcon: Icons.settings,

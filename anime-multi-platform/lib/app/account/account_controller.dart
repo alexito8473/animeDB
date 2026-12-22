@@ -25,6 +25,7 @@ class AccountController extends ChangeNotifier {
   bool get restoring => _restoring;
   bool get busy => _busy;
   String? get error => _error;
+  bool get mustChangePassword => _session?.mustChangePassword ?? false;
   int get libraryRevision => _libraryRevision;
 
   /// Notifica que favoritos, valoraciones o progreso han cambiado.
@@ -72,6 +73,18 @@ class AccountController extends ChangeNotifier {
         password: password,
         name: name,
         rememberMe: rememberMe,
+      ),
+    );
+  }
+
+  Future<bool> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    return _run(
+      () => _repository.changePassword(
+        currentPassword: currentPassword,
+        newPassword: newPassword,
       ),
     );
   }

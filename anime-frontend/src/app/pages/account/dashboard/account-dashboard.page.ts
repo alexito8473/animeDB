@@ -48,6 +48,10 @@ export class AccountDashboardPage {
         this.router.navigate(['/cuenta/entrar'], { queryParams: { redirect: '/cuenta' } });
         return;
       }
+      if (session.mustChangePassword) {
+        this.router.navigate(['/cuenta/cambiar-password']);
+        return;
+      }
 
       let pending = 6;
       const done = () => {

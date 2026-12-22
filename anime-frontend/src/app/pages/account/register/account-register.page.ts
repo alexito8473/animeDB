@@ -63,8 +63,12 @@ export class AccountRegisterPage implements OnInit {
         rememberMe: this.form.rememberMe,
       })
       .subscribe({
-        next: () => {
+        next: (session) => {
           this.submitting.set(false);
+          if (session.mustChangePassword) {
+            this.router.navigate(['/cuenta/cambiar-password']);
+            return;
+          }
           this.router.navigateByUrl(this.redirectTarget());
         },
         error: (error: HttpErrorResponse) => {
@@ -76,7 +80,13 @@ export class AccountRegisterPage implements OnInit {
 
   private redirectTarget(): string {
     const redirect = this.route.snapshot.queryParamMap.get('redirect');
-    if (redirect && redirect.startsWith('/') && !redirect.startsWith('//')) {
+    if (
+      redirect &&
+      redirect.startsWith('/') &&
+      !redirect.startsWith('//') &&
+      redirect !== '/cuenta/entrar' &&
+      redirect !== '/cuenta/registro'
+    ) {
       return redirect;
     }
     return '/cuenta';

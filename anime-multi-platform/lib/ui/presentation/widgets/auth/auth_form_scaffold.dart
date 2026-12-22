@@ -205,7 +205,7 @@ InputDecoration authInputDecoration(
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: palette.accent, width: 2),
+      borderSide: BorderSide(color: palette.focusBorder, width: 3),
     ),
   );
 }

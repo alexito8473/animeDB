@@ -50,6 +50,12 @@
           <span>Administradores</span>
         </a>
       }
+      @if (canManageAccounts()) {
+        <a routerLink="/admin/accounts" routerLinkActive="active">
+          <span>☺</span>
+          <span>Usuarios</span>
+        </a>
+      }
       @if (canReadAudit()) {
         <a routerLink="/admin/audit" routerLinkActive="active">
           <span>◷</span>

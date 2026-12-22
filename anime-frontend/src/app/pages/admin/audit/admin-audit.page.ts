@@ -50,6 +50,13 @@ export class AdminAuditPage implements OnInit {
     'PRIMARY_TOKEN_CREATED',
     'PRIMARY_REGISTERED',
     'PRIMARY_REGISTRATION_REJECTED',
+    'ACCOUNT_UPDATED',
+    'ACCOUNT_SUSPENDED',
+    'ACCOUNT_REACTIVATED',
+    'ACCOUNT_DELETED',
+    'ACCOUNT_PASSWORD_RESET',
+    'ACCOUNT_FORCE_PASSWORD_CHANGE',
+    'ACCOUNT_SESSIONS_REVOKED',
   ];
 
   ngOnInit(): void {
@@ -130,6 +137,13 @@ export class AdminAuditPage implements OnInit {
       PRIMARY_TOKEN_CREATED: 'Token del principal creado',
       PRIMARY_REGISTERED: 'Administrador principal registrado',
       PRIMARY_REGISTRATION_REJECTED: 'Autorregistro rechazado',
+      ACCOUNT_UPDATED: 'Cuenta de usuario editada',
+      ACCOUNT_SUSPENDED: 'Cuenta de usuario suspendida',
+      ACCOUNT_REACTIVATED: 'Cuenta de usuario reactivada',
+      ACCOUNT_DELETED: 'Cuenta de usuario eliminada',
+      ACCOUNT_PASSWORD_RESET: 'Contraseña de usuario restablecida',
+      ACCOUNT_FORCE_PASSWORD_CHANGE: 'Cambio obligatorio de contraseña',
+      ACCOUNT_SESSIONS_REVOKED: 'Sesiones de usuario revocadas',
     };
     return labels[action] ?? action;
   }

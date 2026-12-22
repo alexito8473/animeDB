@@ -6,19 +6,19 @@ import 'package:anime_multi_platform/ui/presentation/bloc/catalog/catalog_bloc.d
 import 'package:anime_multi_platform/ui/presentation/bloc/catalog/catalog_event.dart';
 import 'package:anime_multi_platform/ui/presentation/bloc/home/home_bloc.dart';
 import 'package:anime_multi_platform/ui/presentation/bloc/home/home_event.dart';
-import 'package:anime_multi_platform/ui/presentation/screen/account/account_tab_screen.dart';
-import 'package:anime_multi_platform/ui/presentation/screen/admin/admin_panel_screen.dart';
-import 'package:anime_multi_platform/ui/presentation/screen/admin/admin_tab_screen.dart';
 import 'package:anime_multi_platform/ui/presentation/screen/catalog/catalog_screen.dart';
 import 'package:anime_multi_platform/ui/presentation/screen/home/home_screen.dart';
 import 'package:anime_multi_platform/ui/presentation/screen/setting/settings_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Única page de la navegación principal.
 ///
 /// Mantiene vivos los BLoCs y los screens de Inicio, Catálogo y Ajustes para
 /// que cambiar de pestaña no recree estado ni vuelva a pedir datos al servidor.
+/// «Cuenta» y «Administración» son entradas independientes que abren sus
+/// propias rutas sin alterar la pestaña activa de la aplicación.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -52,6 +52,14 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _selectTab(int index) {
+    if (index == 2) {
+      context.push('/account');
+      return;
+    }
+    if (index == 3) {
+      context.push('/admin');
+      return;
+    }
     if (index == _selectedIndex) {
       return;
     }
@@ -112,14 +120,8 @@ class _HomePageState extends State<HomePage> {
                 const CatalogScreen()
               else
                 const SizedBox.shrink(),
-              if (_visitedTabs.contains(2))
-                const AccountTabScreen()
-              else
-                const SizedBox.shrink(),
-              if (_visitedTabs.contains(3))
-                const AdminTabScreen()
-              else
-                const SizedBox.shrink(),
+              const SizedBox.shrink(),
+              const SizedBox.shrink(),
               if (_visitedTabs.contains(4))
                 const SettingsScreen()
               else

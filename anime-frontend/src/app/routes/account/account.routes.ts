@@ -12,6 +12,14 @@ export const ACCOUNT_ROUTES: Routes = [
       ),
   },
   {
+    path: 'cambiar-password',
+    canActivate: [accountGuard],
+    loadComponent: () =>
+      import('../../pages/account/change-password/account-change-password.page').then(
+        (m) => m.AccountChangePasswordPage,
+      ),
+  },
+  {
     path: 'entrar',
     loadComponent: () =>
       import('../../pages/account/login/account-login.page').then((m) => m.AccountLoginPage),

@@ -1,5 +1,6 @@
 package com.animeplatform.anime_platform.controllers.account;
 
+import com.animeplatform.anime_platform.dtos.account.AccountChangePasswordRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountLoginRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountMessageResponse;
 import com.animeplatform.anime_platform.dtos.account.AccountRegisterRequest;
@@ -43,6 +44,15 @@ public class AccountAuthController {
     @GetMapping("/me")
     public AccountSessionResponse me(HttpServletRequest request) {
         return authService.me(request);
+    }
+
+    @PostMapping("/change-password")
+    public AccountSessionResponse changePassword(
+            @Valid @RequestBody AccountChangePasswordRequest requestBody,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
+        return authService.changePassword(requestBody, request, response);
     }
 
     @PostMapping("/logout")

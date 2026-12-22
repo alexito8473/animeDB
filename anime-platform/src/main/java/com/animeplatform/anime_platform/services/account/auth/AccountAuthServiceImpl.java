@@ -1,8 +1,10 @@
 package com.animeplatform.anime_platform.services.account.auth;
 
+import com.animeplatform.anime_platform.config.exceptions.BadRequestException;
 import com.animeplatform.anime_platform.config.exceptions.ConflictException;
 import com.animeplatform.anime_platform.config.exceptions.TooManyRequestsException;
 import com.animeplatform.anime_platform.config.exceptions.UnauthorizedException;
+import com.animeplatform.anime_platform.dtos.account.AccountChangePasswordRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountLoginRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountRegisterRequest;
 import com.animeplatform.anime_platform.dtos.account.AccountSessionResponse;
@@ -137,7 +139,37 @@ public class AccountAuthServiceImpl implements AccountAuthService {
 
     @Override
     public AccountSessionResponse me(HttpServletRequest request) {
-        return toResponse(sessionService.requireAccount(request));
+        return toResponse(sessionService.requireAccountAllowingPasswordChange(request));
+    }
+
+    @Override
+    @Transactional
+    public AccountSessionResponse changePassword(
+            AccountChangePasswordRequest requestBody,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
+        Account account = sessionService.requireAccountAllowingPasswordChange(request);
+
+        if (!passwordService.matches(requestBody.currentPassword(), account.getPasswordHash())) {
+            throw new BadRequestException("La contraseña actual no es correcta");
+        }
+        if (passwordService.matches(requestBody.newPassword(), account.getPasswordHash())) {
+            throw new BadRequestException("La nueva contraseña debe ser distinta de la actual");
+        }
+        passwordService.validate(
+                requestBody.newPassword(),
+                account.getAccountName(),
+                account.getEmail()
+        );
+
+        account.setPasswordHash(passwordService.hash(requestBody.newPassword()));
+        account.setPasswordChangedAt(OffsetDateTime.now());
+        account.setMustChangePassword(false);
+        sessionService.invalidateAll(account);
+        sessionService.refreshSession(account, request, response);
+
+        return toResponse(account);
     }
 
     @Override
@@ -162,6 +194,7 @@ public class AccountAuthServiceImpl implements AccountAuthService {
                 account.getId(),
                 account.getEmail(),
                 account.getAccountName(),
+                account.isMustChangePassword(),
                 account.getCreatedAt(),
                 account.getLastLoginAt()
         );

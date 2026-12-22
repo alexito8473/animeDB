@@ -50,6 +50,12 @@
       <strong>Géneros</strong>
       <span>Administra las categorías del catálogo.</span>
     </a>
+    @if (canManageAccounts()) {
+      <a routerLink="/admin/accounts" class="admin-quick-card">
+        <strong>Usuarios</strong>
+        <span>Gestiona cuentas públicas, perfiles, contraseñas y sesiones.</span>
+      </a>
+    }
   </div>
 </section>
 

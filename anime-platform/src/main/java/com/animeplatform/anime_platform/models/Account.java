@@ -44,6 +44,15 @@ public class Account {
     @Column(name = "email_verified_at")
     private OffsetDateTime emailVerifiedAt;
 
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
+
+    @Column(name = "password_changed_at")
+    private OffsetDateTime passwordChangedAt;
+
+    @Column(name = "session_version", nullable = false)
+    private int sessionVersion = 0;
+
     @Column(name = "last_login_at")
     private OffsetDateTime lastLoginAt;
 

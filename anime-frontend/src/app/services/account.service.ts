@@ -3,6 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { catchError, Observable, of, shareReplay, tap } from 'rxjs';
 
 import {
+  AccountChangePasswordRequest,
   AccountLoginRequest,
   AccountRegisterRequest,
   AccountSession,
@@ -36,6 +37,9 @@ export class AccountService {
   readonly session = this.sessionState.asReadonly();
   readonly loaded = this.loadedState.asReadonly();
   readonly authenticated = computed(() => this.sessionState() !== null);
+  readonly mustChangePassword = computed(
+    () => this.sessionState()?.mustChangePassword === true,
+  );
 
   private get accountEndpoint(): string {
     return `${this.api.getBaseUrl()}/account`;
@@ -93,6 +97,16 @@ export class AccountService {
     return this.http.post<AccountSession>(`${this.authEndpoint}/register`, payload).pipe(
       tap((session) => this.storeSession(session)),
     );
+  }
+
+  changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Observable<AccountSession> {
+    const payload: AccountChangePasswordRequest = { currentPassword, newPassword };
+    return this.http
+      .post<AccountSession>(`${this.authEndpoint}/change-password`, payload)
+      .pipe(tap((session) => this.storeSession(session)));
   }
 
   logout(): Observable<unknown> {

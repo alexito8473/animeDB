@@ -99,6 +99,15 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'accounts',
+        canActivate: [permissionGuard],
+        data: { permission: 'ACCOUNT_MANAGE' },
+        loadComponent: () =>
+          import('../../pages/admin/accounts/admin-accounts.page').then(
+            (m) => m.AdminAccountsPage,
+          ),
+      },
+      {
         path: 'audit',
         canActivate: [permissionGuard],
         data: { permission: 'AUDIT_READ' },

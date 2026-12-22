@@ -4,6 +4,17 @@ import { Router } from '@angular/router';
 import { catchError, Observable, of, shareReplay, tap } from 'rxjs';
 
 import {
+  AccountSummary,
+  RatedMedia,
+  WatchProgress,
+} from '../models/account.model';
+import {
+  AdminAccountDetail,
+  AdminAccountPage,
+  AdminAccountPasswordResetRequest,
+  AdminAccountPasswordResetResponse,
+  AdminAccountQueryOptions,
+  AdminAccountUpdateRequest,
   AdminPage,
   AdminQueryOptions,
   AdminRole,
@@ -18,6 +29,7 @@ import {
   RegisterPrimaryRequest,
   UpdateAdminRequest,
 } from '../models/admin.model';
+import { MediaSummary } from '../models/media.model';
 import { ApiService } from './api.service';
 
 @Injectable({
@@ -49,6 +61,10 @@ export class AuthService {
 
   private get adminEndpoint(): string {
     return `${this.api.getBaseUrl()}/admin`;
+  }
+
+  private get accountsEndpoint(): string {
+    return `${this.api.getBaseUrl()}/admin/accounts`;
   }
 
   /**
@@ -226,6 +242,99 @@ export class AuthService {
       `${this.adminEndpoint}/admins/${id}/reset-password`,
       { mustChangePassword },
     );
+  }
+
+  // ============================================================
+  // Cuentas de usuario
+  // ============================================================
+
+  listAccounts(options?: AdminAccountQueryOptions): Observable<AdminAccountPage> {
+    let params = new HttpParams()
+      .set('page', options?.page ?? 0)
+      .set('size', options?.size ?? 20);
+
+    if (options?.search?.trim()) {
+      params = params.set('search', options.search.trim());
+    }
+    if (options?.status) {
+      params = params.set('status', options.status);
+    }
+
+    return this.http.get<AdminAccountPage>(this.accountsEndpoint, { params });
+  }
+
+  getAccount(id: number): Observable<AdminAccountDetail> {
+    return this.http.get<AdminAccountDetail>(`${this.accountsEndpoint}/${id}`);
+  }
+
+  updateAccount(
+    id: number,
+    payload: AdminAccountUpdateRequest,
+  ): Observable<AdminAccountDetail> {
+    return this.http.put<AdminAccountDetail>(`${this.accountsEndpoint}/${id}`, payload);
+  }
+
+  suspendAccount(id: number): Observable<AdminAccountDetail> {
+    return this.http.post<AdminAccountDetail>(`${this.accountsEndpoint}/${id}/suspend`, {});
+  }
+
+  reactivateAccount(id: number): Observable<AdminAccountDetail> {
+    return this.http.post<AdminAccountDetail>(`${this.accountsEndpoint}/${id}/reactivate`, {});
+  }
+
+  deleteAccount(id: number): Observable<AdminAccountDetail> {
+    return this.http.delete<AdminAccountDetail>(`${this.accountsEndpoint}/${id}`);
+  }
+
+  resetAccountPassword(
+    id: number,
+    payload: AdminAccountPasswordResetRequest,
+  ): Observable<AdminAccountPasswordResetResponse> {
+    return this.http.post<AdminAccountPasswordResetResponse>(
+      `${this.accountsEndpoint}/${id}/reset-password`,
+      payload,
+    );
+  }
+
+  forceAccountPasswordChange(
+    id: number,
+    mustChangePassword: boolean,
+  ): Observable<AdminAccountDetail> {
+    return this.http.post<AdminAccountDetail>(
+      `${this.accountsEndpoint}/${id}/force-password-change`,
+      { mustChangePassword },
+    );
+  }
+
+  revokeAccountSessions(id: number): Observable<AdminAccountDetail> {
+    return this.http.post<AdminAccountDetail>(
+      `${this.accountsEndpoint}/${id}/revoke-sessions`,
+      {},
+    );
+  }
+
+  accountSummary(id: number): Observable<AccountSummary> {
+    return this.http.get<AccountSummary>(`${this.accountsEndpoint}/${id}/summary`);
+  }
+
+  accountFavorites(id: number): Observable<MediaSummary[]> {
+    return this.http.get<MediaSummary[]>(`${this.accountsEndpoint}/${id}/favorites`);
+  }
+
+  accountRatings(id: number): Observable<RatedMedia[]> {
+    return this.http.get<RatedMedia[]>(`${this.accountsEndpoint}/${id}/ratings`);
+  }
+
+  accountHistory(id: number, limit = 50): Observable<WatchProgress[]> {
+    return this.http.get<WatchProgress[]>(`${this.accountsEndpoint}/${id}/history`, {
+      params: new HttpParams().set('limit', limit),
+    });
+  }
+
+  accountContinueWatching(id: number, limit = 12): Observable<WatchProgress[]> {
+    return this.http.get<WatchProgress[]>(`${this.accountsEndpoint}/${id}/continue-watching`, {
+      params: new HttpParams().set('limit', limit),
+    });
   }
 
   // ============================================================

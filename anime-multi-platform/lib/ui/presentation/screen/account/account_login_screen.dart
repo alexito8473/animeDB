@@ -1,5 +1,6 @@
 import 'package:anime_multi_platform/app/account/account_controller.dart';
 import 'package:anime_multi_platform/app/theme/app_theme.dart';
+import 'package:anime_multi_platform/shared/widgets/app_checkbox_tile.dart';
 import 'package:anime_multi_platform/shared/widgets/remote_aware_text_field.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -60,9 +61,15 @@ class _AccountLoginScreenState extends State<AccountLoginScreen> {
     });
     if (ok) {
       final target = widget.redirectTo;
-      context.go(
-          "/"
-      );
+      final safeTarget =
+          target != null &&
+              target.startsWith('/') &&
+              !target.startsWith('//') &&
+              target != '/account/login' &&
+              target != '/account/register'
+          ? target
+          : '/account';
+      context.go(safeTarget);
     }
   }
 
@@ -126,9 +133,13 @@ class _AccountLoginScreenState extends State<AccountLoginScreen> {
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 10),
-        _RememberMeTile(
-          value: _rememberMe,
-          onChanged: (value) => setState(() => _rememberMe = value),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: AppCheckboxTile(
+            value: _rememberMe,
+            onChanged: (value) => setState(() => _rememberMe = value),
+            label: 'Mantener la sesión iniciada',
+          ),
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -150,44 +161,3 @@ class _AccountLoginScreenState extends State<AccountLoginScreen> {
   }
 }
 
-class _RememberMeTile extends StatelessWidget {
-  const _RememberMeTile({required this.value, required this.onChanged});
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(10),
-        onTap: () => onChanged(!value),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 24,
-                height: 24,
-                child: Checkbox(
-                  value: value,
-                  onChanged: (next) => onChanged(next ?? false),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Mantener la sesión iniciada',
-                style: TextStyle(
-                  color: context.palette.textPrimary,
-                  fontSize: 13,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

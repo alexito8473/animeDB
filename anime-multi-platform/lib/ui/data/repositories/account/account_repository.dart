@@ -63,6 +63,20 @@ class AccountRepository {
     }
   }
 
+  Future<AccountSession> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/account/auth/change-password',
+      data: {
+        'currentPassword': currentPassword,
+        'newPassword': newPassword,
+      },
+    );
+    return AccountSession.fromJson(_requiredData(response.data));
+  }
+
   Future<void> logout() async {
     try {
       await _client.post<dynamic>('api/account/auth/logout');

@@ -4,6 +4,7 @@ import 'package:anime_multi_platform/ui/presentation/page/player/player_page.dar
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../ui/presentation/screen/account/account_change_password_screen.dart';
 import '../../ui/presentation/screen/account/account_dashboard_screen.dart';
 import '../../ui/presentation/screen/account/account_login_screen.dart';
 import '../../ui/presentation/screen/account/account_register_screen.dart';
@@ -28,6 +29,18 @@ GoRouter createRouter({
       final location = state.matchedLocation;
       final accountSignedIn = accountController.isAuthenticated;
       final adminSignedIn = adminController.isAuthenticated;
+      final isAdminRoute =
+          location == '/admin' || location.startsWith('/admin/');
+
+      // Si la cuenta tiene un cambio de contraseña obligatorio, ninguna otra
+      // ruta de usuario es accesible salvo la pantalla de cambio. La zona de
+      // administración mantiene su propia sesión independiente.
+      if (accountSignedIn &&
+          accountController.mustChangePassword &&
+          location != '/account/change-password' &&
+          !isAdminRoute) {
+        return '/account/change-password';
+      }
 
       // ---------------- Cuenta pública ----------------
       final accountPublic =
@@ -35,6 +48,13 @@ GoRouter createRouter({
       if (location == '/account' || location.startsWith('/account/')) {
         if (accountPublic) {
           if (accountSignedIn) {
+            if (accountController.mustChangePassword) {
+              return '/account/change-password';
+            }
+            final from = state.uri.queryParameters['from'];
+            if (_isSafeAccountTarget(from)) {
+              return from;
+            }
             return '/account';
           }
           return null;
@@ -42,6 +62,11 @@ GoRouter createRouter({
         if (!accountSignedIn && !accountController.restoring) {
           final from = Uri.encodeComponent(state.uri.toString());
           return '/account/login?from=$from';
+        }
+        if (accountSignedIn &&
+            accountController.mustChangePassword &&
+            location != '/account/change-password') {
+          return '/account/change-password';
         }
         return null;
       }
@@ -107,6 +132,10 @@ GoRouter createRouter({
         builder: (context, state) => const AccountDashboardScreen(),
       ),
       GoRoute(
+        path: '/account/change-password',
+        builder: (context, state) => const AccountChangePasswordScreen(),
+      ),
+      GoRoute(
         path: '/account/login',
         builder: (context, state) =>
             AccountLoginScreen(redirectTo: state.uri.queryParameters['from']),
@@ -144,6 +173,19 @@ GoRouter createRouter({
     ],
     errorBuilder: (context, state) => const _NotFoundPage(),
   );
+}
+
+bool _isSafeAccountTarget(String? target) {
+  if (target == null || target.isEmpty) {
+    return false;
+  }
+  if (!target.startsWith('/') || target.startsWith('//')) {
+    return false;
+  }
+  if (target == '/account/login' || target == '/account/register') {
+    return false;
+  }
+  return true;
 }
 
 class _NotFoundPage extends StatelessWidget {

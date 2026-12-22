@@ -456,7 +456,7 @@ ButtonStyle _keyStyle(BuildContext context, {bool filled = false}) {
       }
 
       if (states.contains(WidgetState.focused)) {
-        return palette.accentSoft;
+        return palette.focusSoft;
       }
 
       return palette.background;
@@ -470,7 +470,7 @@ ButtonStyle _keyStyle(BuildContext context, {bool filled = false}) {
         return palette.textSecondary.withValues(alpha: 0.5);
       }
 
-      return states.contains(WidgetState.focused) ? palette.accent : palette.textPrimary;
+      return states.contains(WidgetState.focused) ? palette.focus : palette.textPrimary;
     }),
     overlayColor: const WidgetStatePropertyAll(Color(0x22FFFFFF)),
     side: WidgetStateProperty.resolveWith((states) {
@@ -479,8 +479,8 @@ ButtonStyle _keyStyle(BuildContext context, {bool filled = false}) {
       }
 
       return BorderSide(
-        color: states.contains(WidgetState.focused) ? palette.accent : palette.border,
-        width: states.contains(WidgetState.focused) ? 2 : 1,
+        color: states.contains(WidgetState.focused) ? palette.focusBorder : palette.border,
+        width: states.contains(WidgetState.focused) ? 3 : 1,
       );
     }),
     shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),

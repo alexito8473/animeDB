@@ -17,6 +17,7 @@ export class AdminLayoutPage {
   readonly canReadContent = computed(() => this.auth.hasPermission('CONTENT_READ'));
   readonly canReadStorage = computed(() => this.auth.hasPermission('STORAGE_READ'));
   readonly canManageAdmins = computed(() => this.auth.hasPermission('ADMIN_MANAGE'));
+  readonly canManageAccounts = computed(() => this.auth.hasPermission('ACCOUNT_MANAGE'));
   readonly canReadAudit = computed(() => this.auth.hasPermission('AUDIT_READ'));
 
   logout(): void {
