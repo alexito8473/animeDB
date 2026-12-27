@@ -70,13 +70,18 @@ class PlaybackSessionController extends ChangeNotifier {
   /// desmontarse; así nunca hay dos superficies de vídeo a la vez.
   void handOff(PlaybackSession session) {
     if (_disposed) {
-      unawaited(session.engine.dispose());
+      unawaited(_shutdown(session));
       return;
     }
     final previous = _session;
     _detach();
     if (previous != null) {
-      unawaited(_persist(previous).whenComplete(previous.engine.dispose));
+      final position = previous.engine.position.value;
+      final duration = previous.engine.duration.value;
+      // Cortar la conexión del reproductor anterior antes de persistir:
+      // nunca debe quedar un vídeo abierto mientras se guarda el progreso.
+      unawaited(_shutdown(previous));
+      unawaited(_persistValues(previous, position, duration));
     }
 
     _session = session;
@@ -134,16 +139,34 @@ class PlaybackSessionController extends ChangeNotifier {
   }
 
   /// Guarda la posición y libera el motor.
-  Future<void> close() async {
+  ///
+  /// La conexión de vídeo se cierra de inmediato; el guardado de progreso se
+  /// hace después con la última posición capturada.
+  Future<void> close({bool completed = false}) async {
     final session = _session;
     if (session == null) {
       return;
     }
-    await _persist(session);
+    final position = session.engine.position.value;
+    final duration = session.engine.duration.value;
     _detach();
     notifyListeners();
-    await session.engine.pause();
-    await session.engine.dispose();
+    await _shutdown(session);
+    await _persistValues(session, position, duration, completed: completed);
+  }
+
+  Future<void> _persist(PlaybackSession session) async {
+    final position = session.engine.position.value;
+    final duration = session.engine.duration.value;
+    await _persistValues(session, position, duration);
+  }
+
+  Future<void> _shutdown(PlaybackSession session) async {
+    try {
+      await session.engine.dispose();
+    } catch (_) {
+      // El motor puede haberse cerrado ya; la conexión queda liberada.
+    }
   }
 
   void _detach() {
@@ -155,16 +178,21 @@ class PlaybackSessionController extends ChangeNotifier {
     _visible = false;
   }
 
-  Future<void> _persist(PlaybackSession session) async {
-    final position = session.engine.position.value;
-    final duration = session.engine.duration.value;
-    if (position <= Duration.zero) {
+  Future<void> _persistValues(
+    PlaybackSession session,
+    Duration position,
+    Duration duration, {
+    bool completed = false,
+  }) async {
+    if (!completed && position <= Duration.zero) {
       return;
     }
-    if (duration > Duration.zero &&
-        position > duration - const Duration(seconds: 15)) {
+    if (completed ||
+        (duration > Duration.zero &&
+            position > duration - const Duration(seconds: 15))) {
+      final resolvedPosition = position > Duration.zero ? position : duration;
       await _progressStore.clear(session.request.resumeKey);
-      await session.onProgress?.call(position, duration, true);
+      await session.onProgress?.call(resolvedPosition, duration, true);
       return;
     }
     await _progressStore.save(session.request.resumeKey, position);
@@ -176,16 +204,7 @@ class PlaybackSessionController extends ChangeNotifier {
     if (session == null || !session.engine.completed.value) {
       return;
     }
-    final position = session.engine.position.value;
-    final duration = session.engine.duration.value;
-    unawaited(
-      session.onProgress?.call(
-        position > Duration.zero ? position : duration,
-        duration,
-        true,
-      ),
-    );
-    unawaited(close());
+    unawaited(close(completed: true));
   }
 
   @override
@@ -195,7 +214,7 @@ class PlaybackSessionController extends ChangeNotifier {
     final session = _session;
     _detach();
     if (session != null) {
-      unawaited(session.engine.dispose());
+      unawaited(_shutdown(session));
     }
     super.dispose();
   }

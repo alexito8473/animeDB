@@ -8,8 +8,8 @@
   place-items: center;
   padding: 32px 16px;
   background:
-    radial-gradient(circle at 18% 12%, rgba(33, 182, 215, 0.12), transparent 34%),
-    radial-gradient(circle at 82% 82%, rgba(94, 234, 212, 0.08), transparent 38%),
+    radial-gradient(circle at 18% 12%, rgba(229, 9, 20, 0.14), transparent 36%),
+    radial-gradient(circle at 82% 82%, rgba(229, 9, 20, 0.06), transparent 40%),
     var(--bg);
 }
 
@@ -45,7 +45,7 @@
   height: 38px;
   place-items: center;
   border-radius: 8px;
-  background: #12222b;
+  background: var(--accent-soft);
   color: var(--accent);
   font-size: 1.1rem;
   font-weight: 800;
@@ -89,7 +89,7 @@
 
     &:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(33, 182, 215, 0.14);
+      box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.22);
     }
 
     &:disabled {
@@ -161,15 +161,15 @@
 }
 
 .auth-error {
-  border: 1px solid rgba(226, 99, 111, 0.4);
-  background: rgba(226, 99, 111, 0.1);
-  color: #ffb3ba;
+  border: 1px solid rgba(255, 107, 107, 0.4);
+  background: rgba(255, 107, 107, 0.1);
+  color: #ffb4b4;
 }
 
 .auth-success {
-  border: 1px solid rgba(62, 207, 142, 0.4);
-  background: rgba(62, 207, 142, 0.1);
-  color: #9bf0c7;
+  border: 1px solid rgba(70, 211, 105, 0.4);
+  background: rgba(70, 211, 105, 0.1);
+  color: #a8f0bd;
 }
 
 .auth-links {

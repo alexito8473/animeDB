@@ -55,6 +55,17 @@ Future<void> main() async {
   final accountController = AccountController(accountRepository);
   final adminController = AdminController(adminRepository);
 
+  apiClient.onUnauthorized = (uri) {
+    final path = uri.path;
+    if (path.startsWith('/api/account/')) {
+      accountController.expireSession();
+    } else if (path.startsWith('/api/admin/') ||
+        path == '/api/auth/me' ||
+        path.startsWith('/api/auth/me/')) {
+      adminController.expireSession();
+    }
+  };
+
   runApp(
     AnimeDbApp(
       router: createRouter(

@@ -42,7 +42,7 @@
     font-size: 0.66rem;
 
     &.primary {
-      border-color: #1e5565;
+      border-color: rgba(229, 9, 20, 0.55);
       color: var(--accent);
     }
   }
@@ -189,6 +189,6 @@
   }
 
   &.error {
-    color: #f0b6bc;
+    color: #ffb4b4;
   }
 }

@@ -1,12 +1,7 @@
-
 :host {
   display: block;
   color: var(--text);
 }
-
-/* =========================================
-   CONTENEDOR GENERAL
-========================================= */
 
 .season-container {
   width: min(var(--max-width), 100%);
@@ -22,25 +17,19 @@
   color: var(--muted);
   font-size: 0.82rem;
   text-decoration: none;
-  transition: color 0.2s ease;
 
   &:hover {
-    color: var(--accent);
+    color: #fff;
   }
 }
-
-/* =========================================
-   HERO CINEMATOGRÁFICO
-========================================= */
 
 .season-hero {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 8px;
   background: var(--surface);
-  box-shadow: 0 16px 45px #00000024;
 }
 
 .hero-backdrop {
@@ -51,9 +40,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center 30%;
-  opacity: 0.3;
-  filter: blur(2px);
-  transform: scale(1.04);
+  opacity: 0.32;
 }
 
 .season-hero::before {
@@ -61,17 +48,8 @@
   z-index: -1;
   inset: 0;
   background:
-    linear-gradient(
-      90deg,
-      #080e16f5 0%,
-      #080e16db 45%,
-      #080e16a6 100%
-    ),
-    linear-gradient(
-      0deg,
-      #080e16e8,
-      transparent 70%
-    );
+    linear-gradient(90deg, #0b0b0bf5 0%, #0b0b0bdb 45%, #0b0b0ba6 100%),
+    linear-gradient(0deg, #0b0b0be8, transparent 70%);
   content: '';
 }
 
@@ -90,7 +68,7 @@
   place-items: center;
   overflow: hidden;
   border: 1px solid #ffffff25;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--surface-2);
   color: var(--muted);
   padding: 12px;
@@ -98,23 +76,25 @@
   font-weight: 600;
   text-align: center;
   overflow-wrap: anywhere;
-  box-shadow: 0 12px 30px #00000070;
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.4s ease;
-  }
-
-  &:hover img {
-    transform: scale(1.04);
   }
 }
 
 .hero-info {
   min-width: 0;
   padding-bottom: 5px;
+
+  h1 {
+    margin: 9px 0;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1.1;
+  }
 }
 
 .eyebrow {
@@ -126,17 +106,9 @@
   text-transform: uppercase;
 }
 
-.hero-info h1 {
-  margin: 9px 0;
-  font-size: clamp(1.8rem, 4vw, 2.8rem);
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 1.1;
-}
-
 .series-title {
   margin: 0 0 16px;
-  color: #c5d0dc;
+  color: #d2d2d2;
   font-size: 0.9rem;
 }
 
@@ -145,7 +117,7 @@
   overflow: hidden;
   max-width: 72ch;
   margin: 0 0 20px;
-  color: #b7c3d0;
+  color: var(--muted);
   font-size: 0.88rem;
   line-height: 1.75;
   white-space: pre-line;
@@ -159,59 +131,61 @@
   align-items: center;
   gap: 9px;
 
-  span {
+  > span {
     padding: 6px 11px;
     border: 1px solid #ffffff25;
-    border-radius: 999px;
-    background: #ffffff0a;
-    color: #d3dce5;
+    border-radius: 4px;
+    background: #ffffff0d;
+    color: #e0e0e0;
     font-size: 0.73rem;
-    backdrop-filter: blur(8px);
   }
 }
 
-/* =========================================
-   BOTONES
-========================================= */
-
+/* Botones base compartidos */
 .episode-watch,
-.season-watch {
-  padding: 8px 14px;
+.season-watch,
+.episode-nav button,
+.pagination button,
+.episode-search button {
   border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #ffffff08;
+  border-radius: 4px;
+  background: var(--surface);
   color: var(--text);
-  font: inherit;
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    color 0.2s ease,
-    transform 0.2s ease;
-
-  &:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: var(--surface-2);
-    transform: translateY(-1px);
-  }
-
-  &.active {
-    border-color: #3ba87980;
-    background: #3ba87916;
-    color: #65d6a1;
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  transition: 0.2s;
 }
 
-/* =========================================
-   SECCIONES
-========================================= */
+.episode-watch,
+.season-watch,
+.episode-nav button,
+.pagination button {
+  padding: 8px 14px;
+}
+
+.episode-watch:hover:not(:disabled),
+.season-watch:hover:not(:disabled),
+.episode-nav button:hover:not(:disabled),
+.pagination button:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  background: var(--surface-2);
+}
+
+.episode-watch.active,
+.season-watch.active {
+  border-color: var(--success);
+  background: #46d3691f;
+  color: var(--success);
+}
+
+.episode-watch:disabled,
+.season-watch:disabled,
+.episode-nav button:disabled,
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
 
 .player-section,
 .episodes-section {
@@ -240,30 +214,11 @@
 .count {
   padding: 6px 11px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 4px;
   background: var(--surface);
   color: var(--muted);
   font-size: 0.72rem;
   white-space: nowrap;
-}
-
-/* =========================================
-   REPRODUCTOR
-========================================= */
-
-.player-shell {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #000;
-  box-shadow: 0 12px 35px #00000030;
-}
-
-.player-video {
-  display: block;
-  width: 100%;
-  max-height: 75vh;
-  background: #000;
 }
 
 .player-heading-actions {
@@ -286,29 +241,6 @@
 .episode-nav {
   display: flex;
   gap: 9px;
-
-  button {
-    padding: 9px 15px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover:not(:disabled) {
-      border-color: var(--accent);
-      background: var(--surface-2);
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-  }
 }
 
 .subtitle-note {
@@ -329,115 +261,11 @@
 .empty-player {
   padding: 45px 24px;
   border: 1px dashed var(--border-strong);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--surface);
   color: var(--muted);
   text-align: center;
 }
-
-/* =========================================
-   VALORACIONES
-========================================= */
-
-.rating-control {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 5px 9px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-
-  .rating-label {
-    margin-right: 5px;
-    color: var(--muted);
-    font-size: 0.72rem;
-  }
-}
-
-.star-button {
-  display: grid;
-  width: 27px;
-  height: 27px;
-  padding: 0;
-  place-items: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted-2);
-  font: inherit;
-  font-size: 1.1rem;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    color 0.15s ease,
-    transform 0.15s ease;
-
-  &:hover:not(:disabled) {
-    color: #f5b942;
-    transform: scale(1.2);
-  }
-
-  &.filled {
-    color: #f5b942;
-  }
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: not-allowed;
-  }
-}
-
-/* =========================================
-   FUENTES DE VÍDEO
-========================================= */
-
-.source-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 14px;
-}
-
-.source-button {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 10px 15px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.2s ease;
-
-  &:hover {
-    border-color: var(--border-strong);
-    background: var(--surface-2);
-  }
-
-  &.active {
-    border-color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
-  }
-
-  strong {
-    font-size: 0.82rem;
-    font-weight: 700;
-  }
-
-  small {
-    color: var(--muted);
-    font-size: 0.72rem;
-  }
-}
-
-/* =========================================
-   LISTADO DE EPISODIOS
-========================================= */
 
 .episodes-heading {
   margin-top: 8px;
@@ -454,20 +282,19 @@
   display: inline-flex;
   padding: 3px;
   border: 1px solid var(--border);
-  border-radius: 9px;
+  border-radius: 4px;
   background: var(--surface);
 
   button {
     padding: 7px 12px;
     border: 0;
-    border-radius: 6px;
+    border-radius: 4px;
     background: transparent;
     color: var(--muted);
-    font: inherit;
     font-size: 0.74rem;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: 0.2s;
 
     &:hover {
       color: var(--text);
@@ -475,15 +302,10 @@
 
     &.active {
       background: var(--surface-2);
-      color: var(--accent);
-      box-shadow: 0 1px 5px #00000020;
+      color: #fff;
     }
   }
 }
-
-/* =========================================
-   BUSCADOR
-========================================= */
 
 .episode-search {
   display: flex;
@@ -496,17 +318,15 @@
     min-width: 220px;
     padding: 12px 15px;
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: 4px;
     outline: none;
     background: var(--surface);
     color: var(--text);
-    font: inherit;
     font-size: 0.84rem;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    transition: 0.2s;
 
     &:focus {
       border-color: var(--accent);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 15%, transparent);
     }
 
     &::placeholder {
@@ -516,19 +336,14 @@
 
   button {
     padding: 10px 17px;
-    border: 1px solid transparent;
-    border-radius: 9px;
+    border-color: transparent;
     background: var(--accent);
     color: var(--accent-ink);
-    font: inherit;
     font-size: 0.82rem;
     font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
 
     &:hover {
       background: var(--accent-hover);
-      transform: translateY(-1px);
     }
 
     &.secondary {
@@ -538,15 +353,12 @@
 
       &:hover {
         border-color: var(--border-strong);
+        background: var(--surface-2);
         color: var(--text);
       }
     }
   }
 }
-
-/* =========================================
-   GRID DE TARJETAS
-========================================= */
 
 .episode-grid {
   display: grid;
@@ -566,32 +378,24 @@
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--border);
-  border-radius: 11px;
+  border-radius: 6px;
   background: var(--surface);
   color: inherit;
-  font: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    transform 0.22s ease,
-    border-color 0.22s ease,
-    background 0.22s ease,
-    box-shadow 0.22s ease;
+  transition: 0.2s;
 
   &:hover {
     border-color: var(--border-strong);
     background: var(--surface-2);
     transform: translateY(-3px);
-    box-shadow: 0 10px 25px #00000025;
   }
 
   &.active {
     border-color: var(--accent);
-    box-shadow: 0 0 0 1px var(--accent), 0 8px 24px #00000025;
+    box-shadow: 0 0 0 1px var(--accent);
   }
 }
-
-/* Miniatura */
 
 .episode-thumb {
   position: relative;
@@ -599,7 +403,7 @@
   aspect-ratio: 16 / 9;
   place-items: center;
   overflow: hidden;
-  background: linear-gradient(145deg, #1d2c3b, #0b121a);
+  background: linear-gradient(145deg, #2f2f2f, #181818);
 
   img {
     width: 100%;
@@ -614,12 +418,10 @@
 }
 
 .thumb-placeholder {
-  color: #9fb4c7;
+  color: var(--muted);
   font-size: 1.5rem;
   font-weight: 800;
 }
-
-/* Icono reproducir */
 
 .play-icon {
   position: absolute;
@@ -629,13 +431,12 @@
   place-items: center;
   border: 1px solid #ffffff50;
   border-radius: 50%;
-  background: #050a0fc9;
-  color: var(--accent);
+  background: #000000b3;
+  color: #fff;
   font-size: 0.85rem;
   opacity: 0;
   transform: scale(0.85);
-  transition: all 0.2s ease;
-  backdrop-filter: blur(8px);
+  transition: 0.2s;
 }
 
 .episode-card:hover .play-icon,
@@ -643,8 +444,6 @@
   opacity: 1;
   transform: scale(1);
 }
-
-/* Información del episodio */
 
 .episode-body {
   display: flex;
@@ -671,7 +470,7 @@
 .episode-status {
   padding: 4px 8px;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: 4px;
   color: var(--muted);
   font-size: 0.62rem;
   font-weight: 700;
@@ -708,25 +507,20 @@
   padding-top: 5px;
   color: var(--muted-2);
   font-size: 0.7rem;
+
+  .episode-watch {
+    padding: 4px 9px;
+    font-size: 0.68rem;
+  }
 }
 
 .watched-tag {
   padding: 3px 7px;
-  border-radius: 999px;
-  background: #3ba87918;
-  color: #65d6a1;
+  border-radius: 4px;
+  background: #46d3691f;
+  color: var(--success);
   font-weight: 700;
 }
-
-/* Botón de visto debajo de tarjeta */
-
-.episode-card-wrap > .episode-watch {
-  margin-top: 9px;
-}
-
-/* =========================================
-   VISTA LISTA
-========================================= */
 
 .episode-grid.list {
   grid-template-columns: 1fr;
@@ -748,10 +542,6 @@
   }
 }
 
-/* =========================================
-   PAGINACIÓN
-========================================= */
-
 .pagination {
   display: flex;
   align-items: center;
@@ -760,34 +550,7 @@
   margin-top: 28px;
   color: var(--muted);
   font-size: 0.8rem;
-
-  button {
-    padding: 9px 15px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface);
-    color: var(--text);
-    font: inherit;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all 0.2s ease;
-
-    &:hover:not(:disabled) {
-      border-color: var(--accent);
-      background: var(--surface-2);
-    }
-
-    &:disabled {
-      opacity: 0.35;
-      cursor: not-allowed;
-    }
-  }
 }
-
-/* =========================================
-   MENSAJES Y ESTADOS VACÍOS
-========================================= */
 
 .message {
   padding: 24px 0;
@@ -795,17 +558,16 @@
   line-height: 1.65;
 
   &.error {
-    color: #f0a3aa;
+    color: var(--danger);
   }
 
   button {
     margin-top: 10px;
     padding: 9px 15px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 4px;
     background: var(--accent);
     color: var(--accent-ink);
-    font: inherit;
     font-weight: 700;
     cursor: pointer;
   }
@@ -818,7 +580,7 @@
 .empty-state {
   padding: 42px 24px;
   border: 1px dashed var(--border-strong);
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--surface);
   color: var(--muted);
   text-align: center;
@@ -837,39 +599,13 @@
   button {
     padding: 10px 16px;
     border: 0;
-    border-radius: 8px;
+    border-radius: 4px;
     background: var(--accent);
     color: var(--accent-ink);
-    font: inherit;
     font-weight: 700;
     cursor: pointer;
   }
 }
-
-/* =========================================
-   ACCESIBILIDAD
-========================================= */
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-  }
-}
-
-/* =========================================
-   RESPONSIVE TABLET
-========================================= */
 
 @media (max-width: 900px) {
   .hero-content {
@@ -885,10 +621,6 @@ input:focus-visible {
     grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   }
 }
-
-/* =========================================
-   RESPONSIVE MÓVIL
-========================================= */
 
 @media (max-width: 720px) {
   .season-container {
@@ -933,15 +665,15 @@ input:focus-visible {
 
   .episode-grid.list {
     grid-template-columns: 1fr;
-  }
 
-  .episode-grid.list .episode-thumb {
-    width: 145px;
-    flex-basis: 145px;
-  }
+    .episode-thumb {
+      width: 145px;
+      flex-basis: 145px;
+    }
 
-  .episode-grid.list .episode-summary {
-    display: none;
+    .episode-summary {
+      display: none;
+    }
   }
 
   .episode-body {
@@ -965,40 +697,5 @@ input:focus-visible {
 @media (max-width: 430px) {
   .episode-grid {
     grid-template-columns: 1fr;
-  }
-
-  .episode-grid.list .episode-thumb {
-    width: 115px;
-    flex-basis: 115px;
-  }
-
-  .episode-grid.list .episode-body {
-    padding: 10px;
-  }
-
-  .episode-search input {
-    min-width: 100%;
-  }
-
-  .episode-search button {
-    flex: 1;
-  }
-
-  .rating-control {
-    gap: 1px;
-  }
-
-  .star-button {
-    width: 25px;
-    height: 25px;
-  }
-
-  .pagination {
-    gap: 8px;
-    font-size: 0.72rem;
-
-    button {
-      padding: 8px 10px;
-    }
   }
 }

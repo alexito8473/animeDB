@@ -18,13 +18,27 @@
   @if (media(); as data) {
     <section class="season-hero">
       @if (backdropUrl(); as backdrop) {
-        <img class="hero-backdrop" [src]="backdrop" [alt]="data.title" />
+        <img
+          class="hero-backdrop"
+          [src]="backdrop"
+          [alt]="data.title"
+          width="1600"
+          height="900"
+          fetchpriority="high"
+          decoding="async"
+        />
       }
 
       <div class="hero-content">
         <div class="hero-poster">
           @if (posterUrl(); as poster) {
-            <img [src]="poster" [alt]="data.title" />
+            <img
+              [src]="poster"
+              [alt]="data.title"
+              width="400"
+              height="600"
+              decoding="async"
+            />
           } @else {
             <span>{{ data.title }}</span>
           }
@@ -113,9 +127,11 @@
               #player
               class="player-video"
               controls
-              preload="metadata"
+              preload="none"
+              playsinline
+              [attr.poster]="thumbnailUrl(episode.thumbnailUrl) ?? backdropUrl() ?? null"
               [src]="mediaUrl(video.streamUrl)"
-              (loadedmetadata)="applyResume(player)"
+              (loadedmetadata)="onLoadedMetadata(player)"
               (timeupdate)="onTimeUpdate(player)"
               (pause)="onPause(player)"
               (ended)="onEnded(player)"
@@ -288,7 +304,14 @@
                 >
                   <span class="episode-thumb">
                     @if (thumbnailUrl(episode.thumbnailUrl); as thumbnail) {
-                      <img [src]="thumbnail" [alt]="episode.title" loading="lazy" />
+                      <img
+                        [src]="thumbnail"
+                        [alt]="episode.title"
+                        width="320"
+                        height="180"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     } @else {
                       <span class="thumb-placeholder">E{{ episode.episodeNumber }}</span>
                     }

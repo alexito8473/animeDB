@@ -23,11 +23,11 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, state) {
-        final horizontal = MediaQuery.sizeOf(context).width >= 900
-            ? 40.0
-            : 22.0;
+        final wide = MediaQuery.sizeOf(context).width >= 900;
+        final horizontal = wide ? 40.0 : 18.0;
 
         return SafeArea(
+          bottom: false,
           child: Column(
             children: [
               _HomeHeader(
@@ -68,58 +68,77 @@ class _HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    final palette = context.palette;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(wide ? 40 : 22, 18, wide ? 40 : 14, 8),
+      padding: EdgeInsets.fromLTRB(wide ? 40 : 18, 8, wide ? 32 : 6, 4),
       child: Row(
         children: [
-          if (wide)
-            Text(
-              'Inicio',
-              style: TextStyle(
-                color: context.palette.textPrimary,
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.5,
-              ),
-            )
-          else
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'ANIME',
-                    style: TextStyle(
-                      color: context.palette.textPrimary,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
-                    ),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: 'ANIME',
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: wide ? 24 : 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.4,
                   ),
-                  TextSpan(
-                    text: 'DB',
-                    style: TextStyle(
-                      color: context.palette.accent,
-                      fontSize: 21,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
-                    ),
+                ),
+                TextSpan(
+                  text: 'DB',
+                  style: TextStyle(
+                    color: palette.accent,
+                    fontSize: wide ? 24 : 22,
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.4,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
+          ),
+          if (wide) ...[
+            const SizedBox(width: 28),
+            const _NavPill(label: 'Inicio', selected: true),
+          ],
           const Spacer(),
           IconButton(
             onPressed: onSearch,
             tooltip: 'Buscar en el catálogo',
+            color: palette.textPrimary,
             icon: const Icon(Icons.search),
           ),
           IconButton(
             onPressed: onRefresh,
             tooltip: 'Actualizar',
+            color: palette.textPrimary,
             icon: const Icon(Icons.refresh),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _NavPill extends StatelessWidget {
+  const _NavPill({required this.label, this.selected = false});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: selected ? palette.textPrimary : palette.textSecondary,
+          fontSize: 14,
+          fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+        ),
       ),
     );
   }
@@ -149,6 +168,7 @@ class _HomeContent extends StatelessWidget {
 
     return RefreshIndicator(
       color: context.palette.accent,
+      backgroundColor: context.palette.surface,
       onRefresh: () async {
         context.read<HomeBloc>().add(const HomeRefreshed());
         await Future<void>.delayed(const Duration(milliseconds: 700));
@@ -158,15 +178,12 @@ class _HomeContent extends StatelessWidget {
         slivers: [
           if (state.featured.isNotEmpty)
             SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 8, horizontal, 10),
-                child: FeaturedCarousel(items: state.featured),
-              ),
+              child: FeaturedCarousel(items: state.featured),
             ),
           if (state.series.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 6),
+                padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 2),
                 child: MediaRow(
                   title: 'Series',
                   items: state.series,
@@ -178,7 +195,7 @@ class _HomeContent extends StatelessWidget {
           if (state.movies.isNotEmpty)
             SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 10, horizontal, 6),
+                padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 2),
                 child: MediaRow(
                   title: 'Películas',
                   items: state.movies,
@@ -187,7 +204,7 @@ class _HomeContent extends StatelessWidget {
                 ),
               ),
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 30)),
+          const SliverToBoxAdapter(child: SizedBox(height: 28)),
         ],
       ),
     );

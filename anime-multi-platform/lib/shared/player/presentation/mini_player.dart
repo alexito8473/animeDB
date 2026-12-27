@@ -2,7 +2,6 @@
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme/app_theme.dart';
 import 'playback_session.dart';
 
 class MiniPlayerOverlay extends StatelessWidget {
@@ -73,7 +72,6 @@ class _MiniPlayerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final palette = context.palette;
     final request = session.request;
 
     final thumbnailWidth = isTv ? 132.0 : 104.0;
@@ -94,7 +92,7 @@ class _MiniPlayerCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.35),
+              color: Colors.black.withValues(alpha: 0.35),
               blurRadius: 24,
               offset: const Offset(0, 8),
             ),
@@ -260,10 +258,10 @@ class _MiniPlayerButton extends StatelessWidget {
           backgroundColor:
           WidgetStateProperty.resolveWith<Color>((states) {
             if (states.contains(WidgetState.focused)) {
-              return background.withOpacity(0.85);
+              return background.withValues(alpha: 0.85);
             }
             if (states.contains(WidgetState.hovered)) {
-              return background.withOpacity(0.75);
+              return background.withValues(alpha: 0.75);
             }
             return background;
           }),

@@ -15,6 +15,9 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.HexFormat;
@@ -87,23 +90,32 @@ public class AccountSessionServiceImpl implements AccountSessionService {
                 rememberMe
         );
 
-        localSessions.put(
-                token,
-                new LocalSession(
-                        sessionData.accountId(),
-                        sessionData.sessionVersion(),
-                        sessionData.rememberMe(),
-                        System.currentTimeMillis() + ttl.toMillis()
-                )
-        );
-        cleanupLocalSessions();
+        String storageKey = storageKey(token);
 
+        // La copia en memoria solo se usa como respaldo si Redis no está
+        // disponible. Con Redis activo la sesión vive únicamente en Redis para
+        // que todas las instancias compartan el mismo estado.
+        boolean storedInRedis = false;
         if (redisEnabled) {
             try {
-                redisTemplate.opsForValue().set(KEY_PREFIX + token, encode(sessionData), ttl);
+                redisTemplate.opsForValue().set(storageKey, encode(sessionData), ttl);
+                storedInRedis = true;
             } catch (Exception ex) {
                 log.warn("Redis no disponible para la sesión pública; se usa memoria: {}", ex.getMessage());
             }
+        }
+
+        if (!storedInRedis) {
+            localSessions.put(
+                    storageKey,
+                    new LocalSession(
+                            sessionData.accountId(),
+                            sessionData.sessionVersion(),
+                            sessionData.rememberMe(),
+                            System.currentTimeMillis() + ttl.toMillis()
+                    )
+            );
+            cleanupLocalSessions();
         }
 
         ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(cookieName, token)
@@ -215,10 +227,12 @@ public class AccountSessionServiceImpl implements AccountSessionService {
     }
 
     private SessionData sessionData(String token) {
-        LocalSession local = localSessions.get(token);
+        String key = storageKey(token);
+
+        LocalSession local = localSessions.get(key);
         if (local != null) {
             if (local.expiresAt < System.currentTimeMillis()) {
-                localSessions.remove(token);
+                localSessions.remove(key);
             } else {
                 return new SessionData(local.accountId(), local.sessionVersion(), local.rememberMe());
             }
@@ -229,11 +243,29 @@ public class AccountSessionServiceImpl implements AccountSessionService {
         }
 
         try {
-            String value = redisTemplate.opsForValue().get(KEY_PREFIX + token);
+            String value = redisTemplate.opsForValue().get(key);
             return value == null ? null : decode(value);
         } catch (Exception ex) {
             log.debug("No se pudo leer la sesión pública de Redis: {}", ex.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * El token opaco nunca se guarda tal cual en Redis ni en memoria: la clave
+     * es su hash SHA-256. Así una lectura del almacén no permite reutilizar la
+     * cookie de sesión.
+     */
+    private String storageKey(String token) {
+        return KEY_PREFIX + sha256(token);
+    }
+
+    private String sha256(String token) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 no disponible", ex);
         }
     }
 
@@ -259,10 +291,11 @@ public class AccountSessionServiceImpl implements AccountSessionService {
     }
 
     private void removeToken(String token) {
-        localSessions.remove(token);
+        String key = storageKey(token);
+        localSessions.remove(key);
         if (redisEnabled) {
             try {
-                redisTemplate.delete(KEY_PREFIX + token);
+                redisTemplate.delete(key);
             } catch (Exception ex) {
                 log.debug("No se pudo borrar la sesión pública de Redis: {}", ex.getMessage());
             }
@@ -275,6 +308,17 @@ public class AccountSessionServiceImpl implements AccountSessionService {
         }
         long now = System.currentTimeMillis();
         localSessions.entrySet().removeIf(entry -> entry.getValue().expiresAt <= now);
+        // Si aun así se supera el límite, se descartan las entradas más
+        // antiguas para que la memoria de respaldo nunca crezca sin control.
+        if (localSessions.size() > LOCAL_MAX_ENTRIES) {
+            int toRemove = localSessions.size() - LOCAL_MAX_ENTRIES;
+            var iterator = localSessions.entrySet().iterator();
+            while (iterator.hasNext() && toRemove > 0) {
+                iterator.next();
+                iterator.remove();
+                toRemove--;
+            }
+        }
     }
 
     private record LocalSession(Long accountId, int sessionVersion, boolean rememberMe, long expiresAt) {

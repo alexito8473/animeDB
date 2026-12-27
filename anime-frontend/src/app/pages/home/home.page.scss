@@ -73,10 +73,10 @@
   width: 46px;
   height: 46px;
   place-items: center;
-  border: 1px solid #e66c7b55;
+  border: 1px solid #ff6b6b55;
   border-radius: 50%;
-  background: #e66c7b15;
-  color: #ed8792;
+  background: #ff6b6b15;
+  color: var(--danger);
   font-size: 1.25rem;
   font-weight: 800;
 }

@@ -1,6 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Paleta de AnimeDB con estética de plataforma de streaming (Netflix).
 @immutable
 class AppPalette extends ThemeExtension<AppPalette> {
   const AppPalette({
@@ -20,44 +21,44 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   // TEMA OSCURO
   static const dark = AppPalette(
-    background: Color(0xFF09090D),
-    surface: Color(0xFF14141C),
-    surfaceElevated: Color(0xFF1D1D28),
+    background: Color(0xFF141414),
+    surface: Color(0xFF1F1F1F),
+    surfaceElevated: Color(0xFF2A2A2A),
 
-    accent: Color(0xFFE53935),
-    accentSoft: Color(0x33E53935),
+    accent: Color(0xFFE50914),
+    accentSoft: Color(0x33E50914),
 
-    textPrimary: Color(0xFFF5F5F7),
-    textSecondary: Color(0xFFA7A7B3),
+    textPrimary: Color(0xFFFFFFFF),
+    textSecondary: Color(0xFFB3B3B3),
 
-    border: Color(0xFF2C2C3A),
+    border: Color(0xFF333333),
 
-    focus: Color(0xFFFF6B63),
-    focusSoft: Color(0x40E53935),
-    focusBorder: Color(0xFFFF6B63),
+    focus: Color(0xFFFF4D57),
+    focusSoft: Color(0x40E50914),
+    focusBorder: Color(0xFFFFFFFF),
 
-    disabled: Color(0xFF555561),
+    disabled: Color(0xFF5A5A5A),
   );
 
   // TEMA CLARO
   static const light = AppPalette(
-    background: Color(0xFFF7F7FA),
+    background: Color(0xFFF5F5F5),
     surface: Color(0xFFFFFFFF),
-    surfaceElevated: Color(0xFFEDEDF3),
+    surfaceElevated: Color(0xFFEAEAEA),
 
-    accent: Color(0xFFD32F2F),
-    accentSoft: Color(0x1FD32F2F),
+    accent: Color(0xFFE50914),
+    accentSoft: Color(0x1FE50914),
 
-    textPrimary: Color(0xFF17171C),
-    textSecondary: Color(0xFF5D5D6C),
+    textPrimary: Color(0xFF141414),
+    textSecondary: Color(0xFF565656),
 
-    border: Color(0xFFDADAE4),
+    border: Color(0xFFD8D8D8),
 
-    focus: Color(0xFFD32F2F),
-    focusSoft: Color(0x26D32F2F),
-    focusBorder: Color(0xFFB71C1C),
+    focus: Color(0xFFE50914),
+    focusSoft: Color(0x26E50914),
+    focusBorder: Color(0xFF141414),
 
-    disabled: Color(0x00ffaaaa),
+    disabled: Color(0xFFBDBDBD),
   );
 
   final Color background;
@@ -165,11 +166,15 @@ abstract class AppTheme {
           outlineVariant: palette.border.withValues(alpha: 0.6),
         );
 
+    const buttonRadius = BorderRadius.all(Radius.circular(6));
+    final fieldRadius = BorderRadius.circular(6);
+
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: palette.background,
+      canvasColor: palette.background,
       splashFactory: InkSparkle.splashFactory,
 
       extensions: [palette],
@@ -179,8 +184,28 @@ abstract class AppTheme {
 
       // TEXTO
       textTheme: TextTheme(
-        bodyLarge: TextStyle(color: palette.textPrimary),
-        bodyMedium: TextStyle(color: palette.textSecondary),
+        headlineLarge: TextStyle(
+          color: palette.textPrimary,
+          fontWeight: FontWeight.w900,
+          letterSpacing: -1.0,
+        ),
+        headlineMedium: TextStyle(
+          color: palette.textPrimary,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
+        titleLarge: TextStyle(
+          color: palette.textPrimary,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
+        ),
+        titleMedium: TextStyle(
+          color: palette.textPrimary,
+          fontWeight: FontWeight.w700,
+        ),
+        bodyLarge: TextStyle(color: palette.textPrimary, height: 1.4),
+        bodyMedium: TextStyle(color: palette.textSecondary, height: 1.4),
+        labelLarge: const TextStyle(fontWeight: FontWeight.w700),
       ),
 
       // FOCO GLOBAL
@@ -193,9 +218,9 @@ abstract class AppTheme {
         builders: {
           TargetPlatform.android: ZoomPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: ZoomPageTransitionsBuilder(),
-          TargetPlatform.linux: ZoomPageTransitionsBuilder(),
-          TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
         },
       ),
 
@@ -225,15 +250,48 @@ abstract class AppTheme {
             return palette.accent;
           }),
           foregroundColor: const WidgetStatePropertyAll(Colors.white),
-          padding: const WidgetStatePropertyAll(
-            EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.2),
           ),
-          shape: WidgetStatePropertyAll(
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          ),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: buttonRadius),
           ),
           side: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.focused)) {
-              return BorderSide(color: palette.focusBorder, width: 3);
+              return BorderSide(color: palette.focusBorder, width: 2.5);
+            }
+            return BorderSide.none;
+          }),
+        ),
+      ),
+
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.disabled)) {
+              return palette.disabled;
+            }
+            if (states.contains(WidgetState.focused)) {
+              return palette.focus;
+            }
+            return palette.accent;
+          }),
+          foregroundColor: const WidgetStatePropertyAll(Colors.white),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.2),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+          ),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: buttonRadius),
+          ),
+          side: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return BorderSide(color: palette.focusBorder, width: 2.5);
             }
             return BorderSide.none;
           }),
@@ -244,30 +302,103 @@ abstract class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: ButtonStyle(
           foregroundColor: WidgetStatePropertyAll(palette.textPrimary),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.focused)) {
+              return palette.focusSoft;
+            }
+            return Colors.transparent;
+          }),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w700, letterSpacing: 0.2),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          ),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: buttonRadius),
+          ),
           side: WidgetStateProperty.resolveWith((states) {
             return BorderSide(
               color: states.contains(WidgetState.focused)
                   ? palette.focusBorder
                   : palette.border,
-              width: states.contains(WidgetState.focused) ? 3 : 1,
+              width: states.contains(WidgetState.focused) ? 2.5 : 1,
             );
           }),
+        ),
+      ),
+
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: palette.textPrimary,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ),
 
       // CAMPOS DE TEXTO
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: palette.surface,
+        fillColor: palette.surfaceElevated,
+        hintStyle: TextStyle(color: palette.textSecondary.withValues(alpha: 0.7)),
         labelStyle: TextStyle(color: palette.textSecondary),
+        prefixIconColor: palette.textSecondary,
+        suffixIconColor: palette.textSecondary,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: fieldRadius,
           borderSide: BorderSide(color: palette.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: fieldRadius,
           borderSide: BorderSide(color: palette.focusBorder, width: 2),
         ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: fieldRadius,
+          borderSide: const BorderSide(color: Color(0xFFFF6B63)),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: fieldRadius,
+          borderSide: const BorderSide(color: Color(0xFFFF6B63), width: 2),
+        ),
+      ),
+
+      // CHIPS
+      chipTheme: ChipThemeData(
+        backgroundColor: palette.surfaceElevated,
+        selectedColor: palette.accent,
+        side: BorderSide(color: palette.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+        labelStyle: TextStyle(color: palette.textPrimary, fontSize: 12),
+        secondaryLabelStyle: const TextStyle(color: Colors.white, fontSize: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      ),
+
+      // TARJETAS
+      cardTheme: CardThemeData(
+        color: palette.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      ),
+
+      // DIÁLOGOS
+      dialogTheme: DialogThemeData(
+        backgroundColor: palette.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        titleTextStyle: TextStyle(
+          color: palette.textPrimary,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+
+      // MENSAJES
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: palette.surfaceElevated,
+        contentTextStyle: TextStyle(color: palette.textPrimary),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
 
       // NAVEGACIÓN INFERIOR
@@ -276,13 +407,17 @@ abstract class AppTheme {
         indicatorColor: palette.accentSoft,
         elevation: 0,
         height: 68,
-        labelTextStyle: WidgetStatePropertyAll(
-          TextStyle(
-            color: palette.textSecondary,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          return TextStyle(
+            color: states.contains(WidgetState.selected)
+                ? palette.textPrimary
+                : palette.textSecondary,
             fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+          );
+        }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           return IconThemeData(
             color: states.contains(WidgetState.focused)
@@ -311,7 +446,7 @@ abstract class AppTheme {
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
           color: palette.textPrimary,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(4),
         ),
         textStyle: TextStyle(color: palette.background, fontSize: 12),
       ),

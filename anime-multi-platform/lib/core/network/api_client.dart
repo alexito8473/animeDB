@@ -38,6 +38,11 @@ class ApiClient {
   String _csrfHeader = 'X-XSRF-TOKEN';
   Future<void>? _csrfInFlight;
 
+  /// Se invoca cuando el servidor responde 401 a una petición autenticada
+  /// (por ejemplo, porque la sesión ha caducado). No se dispara en los
+  /// intentos de inicio de sesión o registro.
+  void Function(Uri uri)? onUnauthorized;
+
   /// Nombres de las cookies de sesión que se pueden limpiar al cerrar sesión.
 
   static const String sessionCookiesUser = 'ANIMEDB_ACCOUNT_SESSION' ;
@@ -116,10 +121,12 @@ class ApiClient {
   /// Elimina las cookies de sesión locales. El backend además las invalida.
 
   Future<void> clearSessionClient() {
+    resetCsrf();
     return _cookies.removeAll({sessionCookiesUser});
   }
 
   Future<void> clearSessionAdmin() {
+    resetCsrf();
     return _cookies.removeAll({sessionCookiesAdmin});
   }
 
@@ -163,6 +170,12 @@ class ApiClient {
       return response;
     } on DioException catch (error) {
       final status = error.response?.statusCode;
+      if (status == 401) {
+        resetCsrf();
+        if (!_isCredentialAttempt(uri.path)) {
+          onUnauthorized?.call(uri);
+        }
+      }
       if (status == 403 && mutating && !retried) {
         resetCsrf();
         return _request<T>(
@@ -176,6 +189,14 @@ class ApiClient {
       }
       throw ApiException.fromDio(error);
     }
+  }
+
+  bool _isCredentialAttempt(String path) {
+    return path.endsWith('/login') ||
+        path.endsWith('/register') ||
+        path.endsWith('/register-primary') ||
+        path.endsWith('/forgot-password') ||
+        path.endsWith('/reset-password');
   }
 
   Uri _resolve(String path, Map<String, dynamic>? queryParameters) {

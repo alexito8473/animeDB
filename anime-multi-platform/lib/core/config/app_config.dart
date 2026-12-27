@@ -15,7 +15,7 @@ class AppConfig extends ChangeNotifier {
   /// `--dart-define=API_BASE_URL=https://mi-servidor:4000`
   static const String defaultApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.18.121:4000',
+    defaultValue: 'http://localhost:4000',
   );
 
   final SharedPreferences _preferences;

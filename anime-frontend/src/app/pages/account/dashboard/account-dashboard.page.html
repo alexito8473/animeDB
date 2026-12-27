@@ -70,7 +70,14 @@
             <article class="continue-card">
               <div class="continue-poster">
                 @if (posterUrl(item.posterUrl); as poster) {
-                  <img [src]="poster" [alt]="item.mediaTitle" loading="lazy" />
+                  <img
+                    [src]="poster"
+                    [alt]="item.mediaTitle"
+                    width="82"
+                    height="123"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 } @else {
                   <span>{{ item.mediaTitle }}</span>
                 }
@@ -161,7 +168,14 @@
             <a class="rating-card" [routerLink]="['/media', item.media.slug]">
               <span class="rating-poster">
                 @if (posterUrl(item.media.posterUrl); as poster) {
-                  <img [src]="poster" [alt]="item.media.title" loading="lazy" />
+                  <img
+                    [src]="poster"
+                    [alt]="item.media.title"
+                    width="54"
+                    height="81"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 } @else {
                   <span>{{ item.media.title }}</span>
                 }

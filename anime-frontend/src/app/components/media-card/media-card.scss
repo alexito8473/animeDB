@@ -20,11 +20,9 @@
 
   &:hover {
     .poster {
-      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-      box-shadow:
-        0 18px 38px #00000073,
-        0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
-      transform: translateY(-4px);
+      border-color: #ffffff40;
+      box-shadow: 0 18px 38px #000000a6;
+      transform: scale(1.04);
     }
 
     img {
@@ -37,7 +35,7 @@
     }
 
     .card-body strong {
-      color: var(--accent);
+      color: #ffffff;
     }
   }
 }
@@ -52,9 +50,9 @@
   overflow: hidden;
   aspect-ratio: 2 / 3;
   border: 1px solid #ffffff12;
-  border-radius: 10px;
+  border-radius: 6px;
   background: var(--surface-2);
-  box-shadow: 0 9px 22px #0000003d;
+  box-shadow: 0 9px 22px #0000004d;
   transition:
     border-color 0.22s ease,
     box-shadow 0.22s ease,
@@ -71,7 +69,7 @@
     position: absolute;
     z-index: 1;
     inset: 55% 0 0;
-    background: linear-gradient(180deg, transparent, #060a0f70);
+    background: linear-gradient(180deg, transparent, #0000008c);
     content: '';
     pointer-events: none;
   }
@@ -84,9 +82,9 @@
   place-items: center;
   padding: 18px;
   background:
-    radial-gradient(circle at 25% 15%, #21b6d733, transparent 55%),
-    linear-gradient(155deg, #1b2936, #0d141b 72%);
-  color: #c8d4df;
+    radial-gradient(circle at 25% 15%, #e5091422, transparent 55%),
+    linear-gradient(155deg, #2a2a2a, #181818 72%);
+  color: var(--muted);
   font-size: 0.95rem;
   font-weight: 600;
   line-height: 1.4;
@@ -105,9 +103,9 @@
   left: 9px;
   padding: 3px 7px;
   border: 1px solid #ffffff1f;
-  border-radius: 5px;
-  background: #060a0fc9;
-  color: #eef3f8;
+  border-radius: 4px;
+  background: #000000a6;
+  color: #ffffff;
   font-size: 0.61rem;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -126,9 +124,9 @@
   gap: 5px;
   padding: 3px 8px 3px 6px;
   border: 1px solid #ffffff1c;
-  border-radius: 999px;
-  background: #060a0fc9;
-  color: #dfe7ee;
+  border-radius: 4px;
+  background: #000000a6;
+  color: #e5e5e5;
   font-size: 0.61rem;
   font-weight: 600;
   line-height: 1.4;
@@ -140,7 +138,7 @@
     height: 6px;
     flex: 0 0 6px;
     border-radius: 50%;
-    background: #93a3b4;
+    background: #8c8c8c;
   }
 
   &[data-status='ONGOING'] .status-dot {
@@ -149,12 +147,12 @@
   }
 
   &[data-status='FINISHED'] .status-dot {
-    background: #7f93a8;
+    background: #8c8c8c;
   }
 
   &[data-status='UPCOMING'] .status-dot {
-    background: #f0b64a;
-    box-shadow: 0 0 7px #f0b64a80;
+    background: var(--warning);
+    box-shadow: 0 0 7px #f5c51880;
   }
 
   &[data-status='CANCELLED'] .status-dot {
@@ -204,7 +202,7 @@
     display: -webkit-box;
     overflow: hidden;
     min-height: 2.7em;
-    color: #eef3f8;
+    color: var(--text);
     font-size: 0.87rem;
     font-weight: 600;
     letter-spacing: -0.01em;

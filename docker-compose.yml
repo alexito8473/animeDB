@@ -51,7 +51,7 @@ services:
       retries: 5
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.35.1
     container_name: anime-mailpit
     restart: unless-stopped
     logging: *default-logging
@@ -83,7 +83,7 @@ services:
       - anime-network
 
   pgadmin:
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4:9.20
     container_name: anime-pgadmin
     restart: unless-stopped
     logging: *default-logging
@@ -131,6 +131,7 @@ services:
       # Caché L1 en memoria delante de Redis.
       LOCAL_CACHE_MAX_SIZE: ${LOCAL_CACHE_MAX_SIZE:-10000}
       LOCAL_CACHE_TTL: ${LOCAL_CACHE_TTL:-2m}
+      CATALOG_VERSION_CACHE_TTL: ${CATALOG_VERSION_CACHE_TTL:-500ms}
 
       # URLs públicas. APP_PUBLIC_URL se usa en los enlaces de los correos.
       APP_PUBLIC_URL: ${APP_PUBLIC_URL:-http://localhost:4000}
@@ -177,7 +178,7 @@ services:
         condition: service_completed_successfully
 
   filebrowser:
-    image: filebrowser/filebrowser:latest
+    image: filebrowser/filebrowser:v2.63.23
     container_name: anime-filebrowser
     restart: unless-stopped
     logging: *default-logging
@@ -215,6 +216,16 @@ services:
       - "4000"
     networks:
       - anime-network
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://127.0.0.1:4000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\"",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       backend:
         condition: service_healthy
@@ -234,11 +245,17 @@ services:
       - /srv/anime-platform/caddy/config:/config
     networks:
       - anime-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/api/genres >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     depends_on:
       backend:
         condition: service_healthy
       frontend:
-        condition: service_started
+        condition: service_healthy
 
 networks:
   anime-network:

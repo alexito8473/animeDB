@@ -128,13 +128,22 @@ class AdminController extends ChangeNotifier {
     notifyListeners();
     try {
       await _repository.logout();
-      _session = null;
     } catch (error) {
       _error = messageFromError(error);
     } finally {
+      _session = null;
       _busy = false;
       notifyListeners();
     }
+  }
+
+  /// Olvida la sesión local cuando el backend responde 401.
+  void expireSession() {
+    if (_session == null) {
+      return;
+    }
+    _session = null;
+    notifyListeners();
   }
 
   void clearError() {

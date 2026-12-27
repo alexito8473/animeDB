@@ -9,9 +9,9 @@
   font-size: 0.84rem;
 
   &.error {
-    border: 1px solid rgba(226, 99, 111, 0.4);
-    background: rgba(226, 99, 111, 0.1);
-    color: #ffb3ba;
+    border: 1px solid rgba(255, 107, 107, 0.4);
+    background: rgba(255, 107, 107, 0.1);
+    color: #ffb4b4;
   }
 }
 
@@ -61,8 +61,8 @@
   white-space: nowrap;
 
   &.is-danger {
-    border-color: rgba(226, 99, 111, 0.4);
-    color: #ffb3ba;
+    border-color: rgba(255, 107, 107, 0.4);
+    color: #ffb4b4;
   }
 }
 

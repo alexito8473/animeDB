@@ -18,7 +18,15 @@
     @if (!loading() && !error()) {
       <section class="title-hero">
         @if (backdropUrl(); as backdrop) {
-          <img class="hero-image" [src]="backdrop" [alt]="data.title" />
+          <img
+            class="hero-image"
+            [src]="backdrop"
+            [alt]="data.title"
+            width="1600"
+            height="900"
+            fetchpriority="high"
+            decoding="async"
+          />
         }
         <div class="hero-overlay"></div>
 
@@ -28,7 +36,13 @@
           <div class="hero-grid">
             <div class="poster-card">
               @if (posterUrl(); as poster) {
-                <img [src]="poster" [alt]="data.title" />
+                <img
+                  [src]="poster"
+                  [alt]="data.title"
+                  width="400"
+                  height="600"
+                  decoding="async"
+                />
               } @else {
                 <span class="poster-fallback">{{ data.title }}</span>
               }
@@ -92,11 +106,15 @@
 
               <div class="hero-actions">
                 @if (data.videos?.length) {
-                  <button type="button" class="button primary" (click)="scrollTo('player')">
+                  <button type="button" class="button primary" (click)="startPlayback()">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M8 5.5v13l11-6.5z" />
                     </svg>
-                    Ver ahora
+                    @if (resumeLabel(); as resume) {
+                      Continuar en {{ resume }}
+                    } @else {
+                      Ver ahora
+                    }
                   </button>
                 }
                 @if (data.seasons?.length) {
@@ -166,7 +184,7 @@
             <div class="section-heading">
               <div>
                 <p class="kicker">Reproductor</p>
-                <h2>Ver ahora</h2>
+                <h2>{{ resumeLabel() ? 'Continuar viendo' : 'Ver ahora' }}</h2>
               </div>
               <span class="section-count">{{ data.videos.length }} fuentes</span>
             </div>
@@ -174,10 +192,17 @@
             @if (selectedVideo(); as video) {
               <div class="player-shell">
                 <video
+                  #player
                   class="player-video"
                   controls
-                  preload="metadata"
+                  preload="none"
+                  playsinline
+                  [attr.poster]="backdropUrl() ?? posterUrl() ?? null"
                   [src]="mediaUrl(video.streamUrl)"
+                  (loadedmetadata)="onLoadedMetadata(player)"
+                  (timeupdate)="onTimeUpdate(player)"
+                  (pause)="onPause(player)"
+                  (ended)="onEnded(player)"
                 >
                   @for (subtitle of video.subtitles; track subtitle.id) {
                     <track
@@ -235,7 +260,10 @@
                         <img
                           [src]="poster"
                           [alt]="season.title || 'Temporada ' + season.seasonNumber"
+                          width="160"
+                          height="240"
                           loading="lazy"
+                          decoding="async"
                         />
                       } @else {
                         <span class="season-number-big">{{ season.seasonNumber }}</span>
@@ -291,7 +319,10 @@
                 <img
                   [src]="mediaUrl(image.url)"
                   [alt]="image.altText || data.title"
+                  width="640"
+                  height="360"
                   loading="lazy"
+                  decoding="async"
                 />
               }
             </div>

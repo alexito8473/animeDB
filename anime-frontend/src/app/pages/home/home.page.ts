@@ -2,10 +2,12 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   inject,
   OnInit,
   signal,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Params } from '@angular/router';
 import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
 
@@ -14,7 +16,9 @@ import { FeaturedHero } from '../../components/featured-hero/featured-hero';
 import { HomeSkeleton } from '../../components/home-skeleton/home-skeleton';
 import { MediaRow } from '../../components/media-row/media-row';
 import { MediaDetail, MediaSummary } from '../../models/media.model';
+import { ApiService } from '../../services/api.service';
 import { MediaService } from '../../services/media.service';
+import { SeoService } from '../../services/seo.service';
 
 @Component({
   imports: [CatalogShortcuts, FeaturedHero, HomeSkeleton, MediaRow],
@@ -25,6 +29,9 @@ import { MediaService } from '../../services/media.service';
 })
 export class HomePage implements OnInit {
   private readonly mediaService = inject(MediaService);
+  private readonly api = inject(ApiService);
+  private readonly seo = inject(SeoService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly media = signal<MediaSummary[]>([]);
   readonly hero = signal<MediaDetail | null>(null);
@@ -56,6 +63,7 @@ export class HomePage implements OnInit {
   );
 
   ngOnInit(): void {
+    this.updateSeo(null);
     this.loadMedia();
   }
 
@@ -83,12 +91,14 @@ export class HomePage implements OnInit {
 
           return hero$.pipe(map((hero) => ({ items, hero })));
         }),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: ({ items, hero }) => {
           this.media.set(items);
           this.hero.set(hero);
           this.loading.set(false);
+          this.updateSeo(hero);
         },
         error: (err) => {
           console.error('Error al cargar el catálogo:', err);
@@ -96,5 +106,32 @@ export class HomePage implements OnInit {
           this.loading.set(false);
         },
       });
+  }
+
+  private updateSeo(hero: MediaDetail | null): void {
+    const description = hero
+      ? `${hero.title} y mucho más en AnimeDB: explora anime, series, películas, OVAs y ONAs, guarda tus favoritos y continúa donde lo dejaste.`
+      : 'Explora anime, series, películas, OVAs y ONAs en AnimeDB. Guarda tus favoritos, continúa donde lo dejaste y descubre nuevas recomendaciones.';
+    const backdrop = hero ? this.api.resolve(hero.backdropUrl ?? hero.posterUrl) : undefined;
+
+    this.seo.setPage({
+      title: 'AnimeDB · Anime, series y películas en streaming',
+      description,
+      path: '/',
+      image: backdrop ? this.seo.absoluteUrl(backdrop) : null,
+      type: 'website',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'AnimeDB',
+        url: this.seo.absoluteUrl('/'),
+        description,
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${this.seo.absoluteUrl('/search')}?q={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    });
   }
 }

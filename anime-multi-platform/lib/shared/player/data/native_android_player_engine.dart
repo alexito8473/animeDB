@@ -208,6 +208,15 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
           decoderName: settings.androidDecoder,
         ),
       );
+      if (_disposed) {
+        // Si la pantalla se cerró mientras se abría la fuente, liberar de
+        // inmediato para no dejar la conexión abierta en segundo plano.
+        try {
+          await _api.release();
+        } catch (_) {
+          // La actividad puede haber desaparecido ya.
+        }
+      }
     } on MissingPluginException {
       _cancelAutoPlay();
       _handleNativeFailure(
@@ -638,8 +647,6 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
     _disposed = true;
     _autoPlayTimer?.cancel();
     _autoPlayTimer = null;
-    await _eventSubscription?.cancel();
-    _eventSubscription = null;
     if (_opened) {
       try {
         await _api.release();
@@ -647,6 +654,8 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
         // La actividad puede haber desaparecido ya.
       }
     }
+    await _eventSubscription?.cancel();
+    _eventSubscription = null;
     if (_textureRequested) {
       try {
         await _api.releaseVideoTexture();

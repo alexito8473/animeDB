@@ -257,13 +257,30 @@ class MediaKitPlayerEngine extends PlayerEngine {
     _position.value = Duration.zero;
     _buffered.value = Duration.zero;
     try {
+      // Descarga y cierra el medio anterior antes de abrir el nuevo.
+      await _player.stop();
+      if (_disposed) {
+        return;
+      }
       await _player.open(Media(url.toString()), play: false);
+      if (_disposed) {
+        return;
+      }
       await _matchDisplayMode();
+      if (_disposed) {
+        return;
+      }
       if (startAt != null && startAt > const Duration(seconds: 5)) {
         await _player.seek(startAt);
+        if (_disposed) {
+          return;
+        }
       }
       await _player.play();
     } catch (exception) {
+      if (_disposed) {
+        return;
+      }
       _error.value = 'No se pudo abrir el vídeo.\n\n$exception';
       _buffering.value = false;
     }
@@ -474,11 +491,26 @@ class MediaKitPlayerEngine extends PlayerEngine {
       return;
     }
     _disposed = true;
+    // Primero se detiene la reproducción para cerrar cuanto antes la conexión
+    // de red; después se cancelan las suscripciones y se liberan recursos.
+    try {
+      await _player.stop();
+    } catch (_) {
+      // El reproductor puede no estar inicializado todavía.
+    }
     for (final subscription in _subscriptions) {
-      await subscription.cancel();
+      try {
+        await subscription.cancel();
+      } catch (_) {
+        // La suscripción ya puede estar cerrada.
+      }
+    }
+    try {
+      await _player.dispose();
+    } catch (_) {
+      // mpv ya puede haberse liberado.
     }
     await _displayModeService.restore();
-    await _player.dispose();
     _position.dispose();
     _duration.dispose();
     _buffered.dispose();

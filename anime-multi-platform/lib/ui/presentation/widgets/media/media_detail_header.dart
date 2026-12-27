@@ -19,6 +19,8 @@ class MediaDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final wide = MediaQuery.sizeOf(context).width >= 720;
     final chips = <Widget>[
       MetadataChip(label: detail.format.label, highlighted: true),
       if (detail.releaseYear != null)
@@ -53,23 +55,24 @@ class MediaDetailHeader extends StatelessWidget {
             aspectRatio: 2 / 3,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: Colors.white24, width: 1),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x66000000),
-                    blurRadius: 24,
-                    offset: Offset(0, 10),
+                    color: Color(0x99000000),
+                    blurRadius: 28,
+                    offset: Offset(0, 12),
                   ),
                 ],
               ),
               child: PosterImage(
                 url: detail.posterUrl,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(5),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 20),
+        SizedBox(width: wide ? 26 : 16),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,21 +80,21 @@ class MediaDetailHeader extends StatelessWidget {
               Text(
                 detail.title,
                 style: TextStyle(
-                  color: context.palette.textPrimary,
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
-                  height: 1.08,
-                  letterSpacing: -0.5,
+                  color: palette.textPrimary,
+                  fontSize: wide ? 36 : 25,
+                  fontWeight: FontWeight.w900,
+                  height: 1.05,
+                  letterSpacing: -0.9,
                 ),
               ),
               if (detail.originalTitle != null &&
                   detail.originalTitle != detail.title) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
                   detail.originalTitle!,
                   style: TextStyle(
-                    color: context.palette.textSecondary,
-                    fontSize: 14,
+                    color: palette.textSecondary,
+                    fontSize: 13.5,
                     fontStyle: FontStyle.italic,
                   ),
                 ),
@@ -99,16 +102,17 @@ class MediaDetailHeader extends StatelessWidget {
               const SizedBox(height: 12),
               Wrap(spacing: 7, runSpacing: 7, children: chips),
               if (detail.genres.isNotEmpty) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 11),
                 Text(
-                  detail.genres.map((genre) => genre.name).join(' · '),
+                  detail.genres.map((genre) => genre.name).join('  ·  '),
                   style: TextStyle(
-                    color: context.palette.textSecondary,
+                    color: palette.textSecondary,
                     fontSize: 13,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Wrap(
                 spacing: 10,
                 runSpacing: 10,
@@ -125,12 +129,12 @@ class MediaDetailHeader extends StatelessWidget {
                 ],
               ),
               if (detail.synopsis != null) ...[
-                const SizedBox(height: 18),
+                const SizedBox(height: 20),
                 Text(
                   detail.synopsis!,
                   style: TextStyle(
-                    color: context.palette.textSecondary,
-                    fontSize: 14,
+                    color: palette.textSecondary,
+                    fontSize: 14.5,
                     height: 1.55,
                   ),
                 ),

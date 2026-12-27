@@ -52,6 +52,14 @@ void main() {
     });
   });
 
+  test('la URL por defecto apunta al backend local', () async {
+    final preferences = await SharedPreferences.getInstance();
+    final config = AppConfig.fromPreferences(preferences);
+
+    expect(AppConfig.defaultApiBaseUrl, 'http://localhost:4000');
+    expect(config.apiBaseUrl, 'http://localhost:4000/');
+  });
+
   test('persiste la URL y resuelve rutas relativas', () async {
     final preferences = await SharedPreferences.getInstance();
     final config = AppConfig.fromPreferences(preferences);

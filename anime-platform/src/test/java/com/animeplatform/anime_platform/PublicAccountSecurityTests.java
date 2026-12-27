@@ -37,4 +37,13 @@ class PublicAccountSecurityTests {
         mockMvc.perform(get("/api/media"))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void actuatorHealthIsPublicButMetricsRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/actuator/health"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/actuator/metrics"))
+                .andExpect(status().isUnauthorized());
+    }
 }

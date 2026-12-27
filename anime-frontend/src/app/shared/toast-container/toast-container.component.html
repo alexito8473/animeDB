@@ -1,0 +1,23 @@
+<section class="toast-region" aria-label="Avisos" aria-live="polite">
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div
+      class="toast"
+      [class.error]="toast.kind === 'error'"
+      [class.success]="toast.kind === 'success'"
+      [attr.role]="toast.kind === 'error' ? 'alert' : 'status'"
+    >
+      <span class="toast-icon" aria-hidden="true">
+        {{ toast.kind === 'error' ? '!' : toast.kind === 'success' ? '✓' : 'i' }}
+      </span>
+      <p>{{ toast.message }}</p>
+      <button
+        type="button"
+        class="toast-close"
+        aria-label="Cerrar aviso"
+        (click)="toastService.dismiss(toast.id)"
+      >
+        ×
+      </button>
+    </div>
+  }
+</section>

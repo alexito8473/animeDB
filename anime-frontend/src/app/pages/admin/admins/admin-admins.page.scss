@@ -9,20 +9,20 @@
   font-size: 0.84rem;
 
   &.success {
-    border: 1px solid rgba(62, 207, 142, 0.4);
-    background: rgba(62, 207, 142, 0.1);
-    color: #9bf0c7;
+    border: 1px solid rgba(70, 211, 105, 0.4);
+    background: rgba(70, 211, 105, 0.1);
+    color: #a8f0bd;
   }
 
   &.error {
-    border: 1px solid rgba(226, 99, 111, 0.4);
-    background: rgba(226, 99, 111, 0.1);
-    color: #ffb3ba;
+    border: 1px solid rgba(255, 107, 107, 0.4);
+    background: rgba(255, 107, 107, 0.1);
+    color: #ffb4b4;
   }
 }
 
 .one-time-card {
-  border-color: rgba(33, 182, 215, 0.45);
+  border-color: rgba(229, 9, 20, 0.55);
 }
 
 .one-time-password {
@@ -63,19 +63,19 @@
 }
 
 .role-pill.is-super {
-  border-color: rgba(33, 182, 215, 0.5);
+  border-color: rgba(229, 9, 20, 0.55);
   color: var(--accent);
 }
 
 .status-pill {
   &.is-active {
-    border-color: rgba(62, 207, 142, 0.45);
+    border-color: rgba(70, 211, 105, 0.45);
     color: var(--success);
   }
 
   &.is-locked {
-    border-color: rgba(240, 190, 90, 0.45);
-    color: #f2d391;
+    border-color: rgba(245, 197, 24, 0.45);
+    color: #f5d97a;
   }
 }
 
@@ -90,7 +90,7 @@
 }
 
 .pending {
-  color: #f2d391 !important;
+  color: #f5d97a !important;
 }
 
 tr.is-inactive td {

@@ -25,10 +25,10 @@ class MediaRow extends StatelessWidget {
     }
 
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final cardWidth = screenWidth >= 900 ? 174.0 : 142.0;
+    final cardWidth = screenWidth >= 900 ? 178.0 : 138.0;
     // Portada 2:3, título (2 líneas) y metadatos. El margen extra evita
     // desbordes de 1-2 px con las métricas de fuente por defecto.
-    final rowHeight = cardWidth * 1.5 + 76;
+    final rowHeight = cardWidth * 1.5 + 80;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,9 +42,10 @@ class MediaRow extends StatelessWidget {
           height: rowHeight,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(bottom: 4),
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.only(top: 6, bottom: 8),
             itemCount: items.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 14),
+            separatorBuilder: (context, index) => const SizedBox(width: 10),
             itemBuilder: (context, index) {
               return MediaCard(media: items[index], width: cardWidth);
             },

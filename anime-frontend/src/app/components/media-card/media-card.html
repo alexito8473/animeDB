@@ -1,7 +1,14 @@
 <a class="media-card" [routerLink]="['/media', media().slug]" [attr.aria-label]="media().title">
   <div class="poster">
     @if (posterUrl(); as poster) {
-      <img [src]="poster" [alt]="media().title" loading="lazy" decoding="async" />
+      <img
+        [src]="poster"
+        [alt]="media().title"
+        width="400"
+        height="600"
+        loading="lazy"
+        decoding="async"
+      />
     } @else {
       <div class="poster-fallback">
         <span>{{ media().title }}</span>

@@ -20,8 +20,11 @@ import com.animeplatform.anime_platform.services.admin.catalog.CatalogVersionSer
 import com.animeplatform.anime_platform.services.image.ImageService;
 import com.animeplatform.anime_platform.utils.mapper.CatalogMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -30,10 +33,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class MediaServiceImpl implements MediaService {
+
+    private static final String LIST_CACHE = "catalog:list";
 
     private final MediaRepository mediaRepository;
     private final SeasonRepository seasonRepository;
@@ -44,6 +50,7 @@ public class MediaServiceImpl implements MediaService {
     private final CatalogMapper mapper;
     private final SlugService slugService;
     private final CatalogVersionService catalogVersionService;
+    private final CacheManager cacheManager;
 
     // ============================================================
     // CONSULTA PÚBLICA
@@ -65,12 +72,63 @@ public class MediaServiceImpl implements MediaService {
                 search, category, format, status, genreSlug, year, featured
         );
 
+        Cache cache = cacheManager.getCache(LIST_CACHE);
+        String cacheKey = cache == null ? null : listCacheKey(
+                search, category, format, status, genreSlug, year, featured, pageable
+        );
+        if (cache != null && cacheKey != null) {
+            MediaPageCache cached = cache.get(cacheKey, MediaPageCache.class);
+            if (cached != null) {
+                return new PageImpl<>(cached.content(), pageable, cached.totalElements());
+            }
+        }
+
         Page<Media> page = mediaRepository.findAll(specification, pageable);
         Map<Long, MediaImageSet> images = imageService.imagesForMedia(
                 page.getContent().stream().map(Media::getId).toList()
         );
+        List<MediaSummaryResponse> content = page.getContent().stream()
+                .map(media -> mapper.toSummary(media, images.get(media.getId())))
+                .toList();
 
-        return page.map(media -> mapper.toSummary(media, images.get(media.getId())));
+        if (cache != null && cacheKey != null) {
+            cache.put(cacheKey, new MediaPageCache(content, page.getTotalElements()));
+        }
+
+        return new PageImpl<>(content, pageable, page.getTotalElements());
+    }
+
+    private String listCacheKey(
+            String search,
+            MediaCategory category,
+            MediaFormat format,
+            MediaStatus status,
+            String genreSlug,
+            Integer year,
+            Boolean featured,
+            Pageable pageable
+    ) {
+        if (pageable.isUnpaged()) {
+            return null;
+        }
+        String sortKey = pageable.getSort().stream()
+                .map(order -> order.getProperty() + "," + order.getDirection())
+                .collect(Collectors.joining(";"));
+        return catalogVersionService.current()
+                + ":" + normalizeFilter(search)
+                + ":" + category
+                + ":" + format
+                + ":" + status
+                + ":" + normalizeFilter(genreSlug)
+                + ":" + year
+                + ":" + featured
+                + ":" + pageable.getPageNumber()
+                + ":" + pageable.getPageSize()
+                + ":" + sortKey;
+    }
+
+    private String normalizeFilter(String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +156,7 @@ public class MediaServiceImpl implements MediaService {
     @Cacheable(cacheNames = "catalog:media", key = "@catalogVersionService.current() + ':' + #slug")
     @Override
     public MediaDetailResponse getBySlug(String slug) {
-        Media media = mediaRepository.findBySlug(slug)
+        Media media = mediaRepository.findBySlugWithGenres(slug)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el título: " + slug));
 
         MediaImageSet images = imageService.imagesForMedia(media.getId());

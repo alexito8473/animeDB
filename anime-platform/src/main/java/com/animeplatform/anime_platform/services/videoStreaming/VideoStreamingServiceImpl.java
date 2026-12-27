@@ -117,7 +117,7 @@ public class VideoStreamingServiceImpl implements VideoStreamingService {
             MediaType contentType = parseMediaType(mimeType, "video/mp4");
 
             if (rangeHeader == null || rangeHeader.isBlank()) {
-                InputStream input = Files.newInputStream(file);
+                InputStream input = openFileStream(file);
                 return ResponseEntity.ok()
                         .header(HttpHeaders.ACCEPT_RANGES, "bytes")
                         .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600")
@@ -165,8 +165,7 @@ public class VideoStreamingServiceImpl implements VideoStreamingService {
             end = Math.min(end, fileSize - 1);
             long contentLength = end - start + 1;
 
-            InputStream input = Files.newInputStream(file);
-            input.skipNBytes(start);
+            InputStream input = openRangeStream(file, start, contentLength);
 
             return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
                     .header(HttpHeaders.ACCEPT_RANGES, "bytes")
@@ -175,7 +174,7 @@ public class VideoStreamingServiceImpl implements VideoStreamingService {
                     .header("X-Content-Type-Options", "nosniff")
                     .contentType(contentType)
                     .contentLength(contentLength)
-                    .body(new InputStreamResource(new LimitedInputStream(input, contentLength)));
+                    .body(new InputStreamResource(input));
 
         } catch (IOException ex) {
             throw new ResponseStatusException(
@@ -209,6 +208,31 @@ public class VideoStreamingServiceImpl implements VideoStreamingService {
                 .location(URI.create(location))
                 .cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic())
                 .build();
+    }
+
+    /**
+     * Punto de apertura del archivo local. Se aísla para poder verificar en
+     * pruebas que el flujo se cierra si falla la preparación del rango.
+     */
+    protected InputStream openFileStream(Path file) throws IOException {
+        return Files.newInputStream(file);
+    }
+
+    private InputStream openRangeStream(Path file, long start, long contentLength) throws IOException {
+        InputStream input = openFileStream(file);
+        try {
+            if (start > 0) {
+                input.skipNBytes(start);
+            }
+            return new LimitedInputStream(input, contentLength);
+        } catch (IOException | RuntimeException ex) {
+            try {
+                input.close();
+            } catch (IOException ignored) {
+                // Se propaga el error original.
+            }
+            throw ex;
+        }
     }
 
     private ResponseEntity<InputStreamResource> rangeNotSatisfiable(long fileSize) {

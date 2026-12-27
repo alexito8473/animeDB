@@ -21,6 +21,9 @@ class PersistentCookieStore {
   static const String _storageKey = 'animedb.cookies.v1';
 
   final SharedPreferences _preferences;
+
+  /// La clave incluye nombre, dominio y ruta para que dos cookies con el mismo
+  /// nombre pero distinta ruta (por ejemplo `/` y `/api`) no se pisen.
   final Map<String, _StoredCookie> _cookies = {};
 
   void _load() {
@@ -43,7 +46,7 @@ class PersistentCookieStore {
           value.cast<String, dynamic>(),
         );
         if (cookie != null) {
-          _cookies[cookie.name] = cookie;
+          _cookies[cookie.storageKey] = cookie;
         }
       }
     } catch (_) {
@@ -53,7 +56,8 @@ class PersistentCookieStore {
 
   Future<void> _persist() async {
     final payload = <String, dynamic>{
-      for (final cookie in _cookies.values) cookie.name: cookie.toJson(),
+      for (final cookie in _cookies.values)
+        cookie.storageKey: cookie.toJson(),
     };
     await _preferences.setString(_storageKey, jsonEncode(payload));
   }
@@ -63,22 +67,59 @@ class PersistentCookieStore {
     if (kIsWeb) {
       return null;
     }
-    _removeExpired();
-    final path = uri.path.isEmpty ? '/' : uri.path;
-    final parts = <String>[];
-    for (final cookie in _cookies.values) {
-      if (!path.startsWith(cookie.path)) {
-        continue;
-      }
-      final domain = cookie.domain;
-      if (domain != null &&
-          domain.isNotEmpty &&
-          !uri.host.endsWith(domain.replaceFirst(RegExp(r'^\.'), ''))) {
-        continue;
-      }
-      parts.add('${cookie.name}=${cookie.value}');
+    if (uri.scheme != 'http' && uri.scheme != 'https') {
+      return null;
     }
-    return parts.isEmpty ? null : parts.join('; ');
+    _removeExpired();
+
+    final path = uri.path.isEmpty ? '/' : uri.path;
+    final host = uri.host.toLowerCase();
+    final secureTransport = uri.scheme == 'https';
+
+    final matching = _cookies.values.where((cookie) {
+      if (cookie.secure && !secureTransport) {
+        return false;
+      }
+      if (!_pathMatches(path, cookie.path)) {
+        return false;
+      }
+      return _domainMatches(host, cookie);
+    }).toList();
+
+    if (matching.isEmpty) {
+      return null;
+    }
+
+    // Las cookies con una ruta más específica van primero (RFC 6265 §5.4).
+    matching.sort((a, b) => b.path.length.compareTo(a.path.length));
+
+    return matching
+        .map((cookie) => '${cookie.name}=${cookie.value}')
+        .join('; ');
+  }
+
+  bool _pathMatches(String requestPath, String cookiePath) {
+    if (requestPath == cookiePath) {
+      return true;
+    }
+    if (!requestPath.startsWith(cookiePath)) {
+      return false;
+    }
+    // `/api` no debe coincidir con `/api2`; sí con `/api/media`.
+    return cookiePath.endsWith('/') ||
+        requestPath.codeUnitAt(cookiePath.length) == 0x2F;
+  }
+
+  bool _domainMatches(String host, _StoredCookie cookie) {
+    final domain = cookie.domain;
+    if (domain == null || domain.isEmpty) {
+      return true;
+    }
+    final normalized = domain.toLowerCase().replaceFirst(RegExp(r'^\.'), '');
+    if (cookie.hostOnly) {
+      return host == normalized;
+    }
+    return host == normalized || host.endsWith('.$normalized');
   }
 
   /// Guarda o elimina las cookies que llegaron en una respuesta.
@@ -86,20 +127,36 @@ class PersistentCookieStore {
     if (kIsWeb) {
       return;
     }
-    final setCookies = response.headers.map['set-cookie'];
-    if (setCookies == null || setCookies.isEmpty) {
+    final requestUri = response.requestOptions.uri;
+    final setCookies = <String>[];
+    for (final entry in response.headers.map.entries) {
+      if (entry.key.toLowerCase() != 'set-cookie') {
+        continue;
+      }
+      for (final value in entry.value) {
+        // Dio puede unir varias cabeceras Set-Cookie con comas en algunos
+        // clientes; se respeta cada elemento ya separado por el adaptador.
+        if (value.trim().isNotEmpty) {
+          setCookies.add(value);
+        }
+      }
+    }
+    if (setCookies.isEmpty) {
       return;
     }
+
     var changed = false;
     for (final header in setCookies) {
-      final parsed = _parseSetCookie(header);
+      final parsed = _parseSetCookie(header, requestUri);
       if (parsed == null) {
         continue;
       }
       if (parsed.deleted) {
-        changed = _cookies.remove(parsed.name) != null || changed;
+        final exactRemoved = _cookies.remove(parsed.storageKey) != null;
+        final fallbackRemoved = _removeMatching(parsed);
+        changed = exactRemoved || fallbackRemoved || changed;
       } else {
-        _cookies[parsed.name] = parsed;
+        _cookies[parsed.storageKey] = parsed;
         changed = true;
       }
     }
@@ -108,10 +165,43 @@ class PersistentCookieStore {
     }
   }
 
+  bool _removeMatching(_StoredCookie target) {
+    final keys = _cookies.entries
+        .where((entry) {
+          final cookie = entry.value;
+          if (cookie.name != target.name) {
+            return false;
+          }
+          if (target.domain == null || target.domain!.isEmpty) {
+            return true;
+          }
+          final targetDomain = target.domain!
+              .toLowerCase()
+              .replaceFirst(RegExp(r'^\.'), '');
+          final cookieDomain = cookie.domain?.toLowerCase().replaceFirst(
+            RegExp(r'^\.'),
+            '',
+          );
+          return cookieDomain == null ||
+              cookieDomain.isEmpty ||
+              cookieDomain == targetDomain;
+        })
+        .map((entry) => entry.key)
+        .toList(growable: false);
+    for (final key in keys) {
+      _cookies.remove(key);
+    }
+    return keys.isNotEmpty;
+  }
+
   Future<void> removeAll(Set<String> names) async {
     var changed = false;
-    for (final name in names) {
-      changed = _cookies.remove(name) != null || changed;
+    final keys = _cookies.entries
+        .where((entry) => names.contains(entry.value.name))
+        .map((entry) => entry.key)
+        .toList(growable: false);
+    for (final key in keys) {
+      changed = _cookies.remove(key) != null || changed;
     }
     if (changed) {
       await _persist();
@@ -128,24 +218,25 @@ class PersistentCookieStore {
 
   void _removeExpired() {
     final now = DateTime.now();
-    final expired = _cookies.values
+    final expired = _cookies.entries
         .where(
-          (cookie) =>
-              cookie.expiresAt != null && cookie.expiresAt!.isBefore(now),
+          (entry) =>
+              entry.value.expiresAt != null &&
+              entry.value.expiresAt!.isBefore(now),
         )
-        .map((cookie) => cookie.name)
+        .map((entry) => entry.key)
         .toList(growable: false);
     if (expired.isEmpty) {
       return;
     }
-    for (final name in expired) {
-      _cookies.remove(name);
+    for (final key in expired) {
+      _cookies.remove(key);
     }
     // La limpieza se completa en la siguiente escritura; no bloquea la lectura.
     unawaited(_persist());
   }
 
-  _StoredCookie? _parseSetCookie(String header) {
+  _StoredCookie? _parseSetCookie(String header, Uri requestUri) {
     final segments = header.split(';');
     if (segments.isEmpty) {
       return null;
@@ -161,13 +252,18 @@ class PersistentCookieStore {
       return null;
     }
 
-    var path = '/';
+    var path = _defaultPath(requestUri.path);
     String? domain;
+    var hostOnly = false;
+    var secure = false;
     DateTime? expiresAt;
     var maxAgeZero = false;
 
     for (final segment in segments.skip(1)) {
       final trimmed = segment.trim();
+      if (trimmed.isEmpty) {
+        continue;
+      }
       final separator = trimmed.indexOf('=');
       final key = (separator < 0 ? trimmed : trimmed.substring(0, separator))
           .toLowerCase();
@@ -176,13 +272,16 @@ class PersistentCookieStore {
           : trimmed.substring(separator + 1).trim();
       switch (key) {
         case 'path':
-          if (rawValue.isNotEmpty) {
+          if (rawValue.startsWith('/')) {
             path = rawValue;
           }
         case 'domain':
           if (rawValue.isNotEmpty) {
-            domain = rawValue;
+            domain = rawValue.toLowerCase();
+            hostOnly = false;
           }
+        case 'secure':
+          secure = true;
         case 'expires':
           expiresAt = _parseHttpDate(rawValue);
         case 'max-age':
@@ -197,6 +296,24 @@ class PersistentCookieStore {
       }
     }
 
+    if (domain == null || domain.isEmpty) {
+      // Cookie de host (sin atributo Domain): solo se envía a ese host exacto.
+      domain = requestUri.host.toLowerCase();
+      hostOnly = true;
+    } else {
+      final bare = domain.replaceFirst(RegExp(r'^\.'), '');
+      if (!_domainMatches(requestUri.host.toLowerCase(), _StoredCookie(
+        name: name,
+        value: value,
+        path: path,
+        domain: bare,
+        hostOnly: false,
+      ))) {
+        // El servidor intenta fijar una cookie para otro dominio: se rechaza.
+        return null;
+      }
+    }
+
     final deleted =
         maxAgeZero || (expiresAt != null && expiresAt.isBefore(DateTime.now()));
     return _StoredCookie(
@@ -204,9 +321,22 @@ class PersistentCookieStore {
       value: value,
       path: path.isEmpty ? '/' : path,
       domain: domain,
+      hostOnly: hostOnly,
+      secure: secure,
       expiresAt: expiresAt,
       deleted: deleted,
     );
+  }
+
+  String _defaultPath(String requestPath) {
+    if (requestPath.isEmpty || !requestPath.startsWith('/')) {
+      return '/';
+    }
+    final lastSlash = requestPath.lastIndexOf('/');
+    if (lastSlash <= 0) {
+      return '/';
+    }
+    return requestPath.substring(0, lastSlash);
   }
 
   DateTime? _parseHttpDate(String value) {
@@ -231,6 +361,8 @@ class _StoredCookie {
     required this.value,
     required this.path,
     this.domain,
+    this.hostOnly = false,
+    this.secure = false,
     this.expiresAt,
     this.deleted = false,
   });
@@ -239,8 +371,12 @@ class _StoredCookie {
   final String value;
   final String path;
   final String? domain;
+  final bool hostOnly;
+  final bool secure;
   final DateTime? expiresAt;
   final bool deleted;
+
+  String get storageKey => '$name|${domain ?? ''}|$path';
 
   Map<String, dynamic> toJson() {
     return {
@@ -248,6 +384,8 @@ class _StoredCookie {
       'value': value,
       'path': path,
       if (domain != null) 'domain': domain,
+      if (hostOnly) 'hostOnly': true,
+      if (secure) 'secure': true,
       if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
     };
   }
@@ -264,13 +402,20 @@ class _StoredCookie {
     if (expiresAt != null && expiresAt.isBefore(DateTime.now())) {
       return null;
     }
+    final domain = json['domain'] is String && (json['domain'] as String).isNotEmpty
+        ? json['domain'] as String
+        : null;
     return _StoredCookie(
       name: json['name'] is String && (json['name'] as String).isNotEmpty
           ? json['name'] as String
           : name,
       value: value,
-      path: json['path'] is String ? json['path'] as String : '/',
-      domain: json['domain'] is String ? json['domain'] as String : null,
+      path: json['path'] is String && (json['path'] as String).isNotEmpty
+          ? json['path'] as String
+          : '/',
+      domain: domain,
+      hostOnly: json['hostOnly'] == true,
+      secure: json['secure'] == true,
       expiresAt: expiresAt,
     );
   }

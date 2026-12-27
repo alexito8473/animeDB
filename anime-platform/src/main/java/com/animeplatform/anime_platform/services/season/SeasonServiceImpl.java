@@ -16,6 +16,7 @@ import com.animeplatform.anime_platform.services.admin.catalog.CatalogVersionSer
 import com.animeplatform.anime_platform.services.image.ImageService;
 import com.animeplatform.anime_platform.utils.mapper.CatalogMapper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -43,6 +44,7 @@ public class SeasonServiceImpl implements SeasonService {
     // ============================================================
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "catalog:seasons", key = "@catalogVersionService.current() + ':' + #mediaSlug")
     @Override
     public List<SeasonResponse> listByMediaSlug(String mediaSlug) {
         Media media = findMediaBySlug(mediaSlug);
@@ -63,6 +65,7 @@ public class SeasonServiceImpl implements SeasonService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "catalog:season", key = "@catalogVersionService.current() + ':' + #mediaSlug + ':' + #seasonNumber")
     @Override
     public SeasonResponse getSeason(String mediaSlug, int seasonNumber) {
         Season season = findSeason(mediaSlug, seasonNumber);
@@ -73,6 +76,7 @@ public class SeasonServiceImpl implements SeasonService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "catalog:episodes", key = "@catalogVersionService.current() + ':' + #mediaSlug + ':' + #seasonNumber")
     @Override
     public List<EpisodeResponse> listEpisodes(String mediaSlug, int seasonNumber) {
         Season season = findSeason(mediaSlug, seasonNumber);
@@ -83,6 +87,7 @@ public class SeasonServiceImpl implements SeasonService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "catalog:episode", key = "@catalogVersionService.current() + ':' + #mediaSlug + ':' + #seasonNumber + ':' + #episodeNumber")
     @Override
     public EpisodeResponse getEpisode(String mediaSlug, int seasonNumber, int episodeNumber) {
         Episode episode = episodeRepository

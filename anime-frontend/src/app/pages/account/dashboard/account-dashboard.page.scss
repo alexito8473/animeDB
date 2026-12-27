@@ -19,7 +19,7 @@
   border: 1px solid var(--border);
   border-radius: 12px;
   background:
-    radial-gradient(circle at 12% 20%, rgba(33, 182, 215, 0.16), transparent 42%),
+    radial-gradient(circle at 12% 20%, rgba(229, 9, 20, 0.16), transparent 45%),
     var(--surface);
 }
 
@@ -105,12 +105,12 @@
   }
 
   &.danger {
-    border-color: rgba(226, 99, 111, 0.35);
-    color: #ffb3ba;
+    border-color: rgba(255, 107, 107, 0.35);
+    color: var(--danger);
 
     &:hover {
       border-color: var(--danger);
-      background: rgba(226, 99, 111, 0.08);
+      background: rgba(255, 107, 107, 0.08);
     }
   }
 
@@ -190,7 +190,7 @@
 
   &.error {
     border-style: solid;
-    border-color: rgba(226, 99, 111, 0.35);
+    border-color: rgba(255, 107, 107, 0.35);
   }
 
   .button {
@@ -265,7 +265,7 @@
   bottom: 4px;
   padding: 2px 6px;
   border-radius: 999px;
-  background: #0b1017d9;
+  background: #0b0b0be6;
   color: var(--accent);
   font-size: 0.64rem;
   font-weight: 700;
@@ -307,7 +307,7 @@
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: #0a0f15;
+  background: var(--surface-2);
 }
 
 .progress-value {
@@ -384,11 +384,11 @@
 }
 
 .star {
-  color: #3a4a5a;
+  color: #4d4d4d;
   font-size: 0.92rem;
 
   &.filled {
-    color: #f0be5a;
+    color: var(--warning);
   }
 }
 

@@ -1,26 +1,37 @@
-<header class="navbar">
+<header class="navbar" [class.scrolled]="scrolled()">
   <div class="navbar-inner">
     <a class="brand" routerLink="/" aria-label="AnimeDB, inicio">
-      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="7" fill="currentColor" />
-        <path d="M13 10.2v11.6L23 16z" fill="#061017" />
-      </svg>
-      <span class="brand-name">ANIMEDB</span>
+      <span class="brand-name">ANIME<span>DB</span></span>
     </a>
 
     <nav class="nav-links" aria-label="Navegación principal">
-      <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >
         Inicio
       </a>
       <a
         routerLink="/media"
-        [routerLinkActiveOptions]="{ exact: true }"
-        routerLinkActive="active"
+        [class.active]="currentPath() === '/media' && !currentFormat()"
       >
         Catálogo
       </a>
-      <a routerLink="/media" [queryParams]="{ format: 'SERIES' }">Series</a>
-      <a routerLink="/media" [queryParams]="{ format: 'MOVIE' }">Películas</a>
+      <a
+        routerLink="/media"
+        [queryParams]="{ format: 'SERIES' }"
+        [class.active]="currentPath() === '/media' && currentFormat() === 'SERIES'"
+      >
+        Series
+      </a>
+      <a
+        routerLink="/media"
+        [queryParams]="{ format: 'MOVIE' }"
+        [class.active]="currentPath() === '/media' && currentFormat() === 'MOVIE'"
+      >
+        Películas
+      </a>
       <a routerLink="/search" routerLinkActive="active">Buscar</a>
     </nav>
 
@@ -39,7 +50,13 @@
           <span class="account-name">{{ user.name }}</span>
         </a>
       } @else {
-        <a routerLink="/cuenta/entrar" class="account-entry">Mi cuenta</a>
+        <a
+          routerLink="/cuenta/entrar"
+          class="account-entry account-guest"
+          [queryParams]="{ redirect: currentUrl() }"
+        >
+          Iniciar sesión
+        </a>
       }
 
       <a routerLink="/admin" class="admin-entry">Admin</a>

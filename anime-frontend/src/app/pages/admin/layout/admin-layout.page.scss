@@ -37,7 +37,7 @@
   height: 34px;
   place-items: center;
   border-radius: 6px;
-  background: #12222b;
+  background: var(--accent-soft);
   color: var(--accent);
   font-size: 1rem;
 }
@@ -71,6 +71,7 @@
   place-items: center;
   border-radius: 999px;
   background: var(--surface-2);
+  color: var(--accent);
   color: var(--accent);
   font-size: 0.85rem;
   font-weight: 700;
@@ -106,7 +107,7 @@
     }
 
     &.active {
-      background: #12222b;
+      background: var(--accent-soft);
       color: var(--text);
 
       > span:first-child {

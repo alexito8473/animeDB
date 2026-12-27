@@ -17,6 +17,7 @@ import com.animeplatform.anime_platform.repositories.ProfileListRepository;
 import com.animeplatform.anime_platform.repositories.ProfileMediaRatingRepository;
 import com.animeplatform.anime_platform.repositories.ProfileWatchProgressRepository;
 import com.animeplatform.anime_platform.services.account.profile.AccountProfileService;
+import com.animeplatform.anime_platform.services.admin.catalog.CatalogVersionService;
 import com.animeplatform.anime_platform.services.image.ImageService;
 import com.animeplatform.anime_platform.utils.mapper.CatalogMapper;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,15 @@ public class AccountRecommendationServiceImpl implements AccountRecommendationSe
     private final MediaRepository mediaRepository;
     private final ImageService imageService;
     private final CatalogMapper catalogMapper;
+    private final CatalogVersionService catalogVersionService;
+
+    /**
+     * Instantánea local del catálogo usada para puntuar recomendaciones. Se
+     * reconstruye solo cuando cambia la versión global del catálogo, de modo
+     * que el coste de cargar todos los títulos con sus géneros no se repite en
+     * cada petición de cada usuario.
+     */
+    private volatile CandidatePool candidatePool;
 
     @Override
     @Transactional(readOnly = true)
@@ -67,11 +77,7 @@ public class AccountRecommendationServiceImpl implements AccountRecommendationSe
             excludedMediaIds.addAll(watchedMediaIds);
         }
 
-        List<Media> candidates = new ArrayList<>(
-                mediaRepository.findAllWithGenres().stream()
-                        .collect(Collectors.toMap(Media::getId, media -> media, (first, ignored) -> first, LinkedHashMap::new))
-                        .values()
-        );
+        List<Media> candidates = candidatePool();
 
         List<Candidate> scored = candidates.stream()
                 .filter(media -> !excludedMediaIds.contains(media.getId()))
@@ -102,6 +108,28 @@ public class AccountRecommendationServiceImpl implements AccountRecommendationSe
                         reason(candidate.matchedGenres())
                 ))
                 .toList();
+    }
+
+    private List<Media> candidatePool() {
+        long version = catalogVersionService.current();
+        CandidatePool current = this.candidatePool;
+        if (current != null && current.version() == version) {
+            return current.media();
+        }
+
+        List<Media> media = new ArrayList<>(
+                mediaRepository.findAllWithGenres().stream()
+                        .collect(Collectors.toMap(
+                                Media::getId,
+                                item -> item,
+                                (first, ignored) -> first,
+                                LinkedHashMap::new
+                        ))
+                        .values()
+        );
+        List<Media> snapshot = List.copyOf(media);
+        this.candidatePool = new CandidatePool(version, snapshot);
+        return snapshot;
     }
 
     private void collectFavorites(
@@ -228,6 +256,9 @@ public class AccountRecommendationServiceImpl implements AccountRecommendationSe
     }
 
     private record Candidate(Media media, double score, List<String> matchedGenres) {
+    }
+
+    private record CandidatePool(long version, List<Media> media) {
     }
 
     private record GenreWeight(String name, double weight) {

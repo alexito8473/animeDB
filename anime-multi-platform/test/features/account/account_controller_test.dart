@@ -1,0 +1,100 @@
+import 'package:anime_multi_platform/app/account/account_controller.dart';
+import 'package:anime_multi_platform/core/network/api_exception.dart';
+import 'package:anime_multi_platform/ui/data/models/account/account_models.dart';
+import 'package:anime_multi_platform/ui/data/repositories/account/account_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockAccountRepository extends Mock implements AccountRepository {}
+
+void main() {
+  late _MockAccountRepository repository;
+  late AccountController controller;
+
+  const session = AccountSession(id: 1, email: 'ana@example.com', name: 'Ana');
+
+  setUp(() {
+    repository = _MockAccountRepository();
+    controller = AccountController(repository);
+  });
+
+  test('restore carga la sesión y desactiva el estado de restauración', () async {
+    when(() => repository.me()).thenAnswer((_) async => session);
+
+    await controller.restore();
+
+    expect(controller.isAuthenticated, isTrue);
+    expect(controller.restoring, isFalse);
+    expect(controller.session?.displayName, 'Ana');
+  });
+
+  test('login guarda la sesión y notifica cambios', () async {
+    when(
+      () => repository.login(
+        email: 'ana@example.com',
+        password: 'secreto',
+        rememberMe: true,
+      ),
+    ).thenAnswer((_) async => session);
+    var notifications = 0;
+    controller.addListener(() => notifications++);
+
+    final ok = await controller.login(
+      email: 'ana@example.com',
+      password: 'secreto',
+    );
+
+    expect(ok, isTrue);
+    expect(controller.isAuthenticated, isTrue);
+    expect(controller.busy, isFalse);
+    expect(controller.error, isNull);
+    expect(notifications, greaterThanOrEqualTo(2));
+  });
+
+  test('login muestra el error legible y no deja busy colgado', () async {
+    when(
+      () => repository.login(
+        email: 'ana@example.com',
+        password: 'mal',
+        rememberMe: true,
+      ),
+    ).thenThrow(const ApiException('Credenciales incorrectas', statusCode: 401));
+
+    final ok = await controller.login(
+      email: 'ana@example.com',
+      password: 'mal',
+    );
+
+    expect(ok, isFalse);
+    expect(controller.isAuthenticated, isFalse);
+    expect(controller.error, 'Credenciales incorrectas');
+    expect(controller.busy, isFalse);
+  });
+
+  test('logout limpia la sesión aunque el backend falle', () async {
+    when(() => repository.me()).thenAnswer((_) async => session);
+    when(() => repository.logout()).thenThrow(const ApiException('Sin red'));
+    await controller.restore();
+
+    await controller.logout();
+
+    expect(controller.isAuthenticated, isFalse);
+    expect(controller.error, 'Sin red');
+  });
+
+  test('expireSession olvida la sesión al recibir un 401', () async {
+    when(() => repository.me()).thenAnswer((_) async => session);
+    await controller.restore();
+    expect(controller.isAuthenticated, isTrue);
+
+    controller.expireSession();
+
+    expect(controller.isAuthenticated, isFalse);
+  });
+
+  test('markLibraryChanged incrementa la revisión de la biblioteca', () {
+    final before = controller.libraryRevision;
+    controller.markLibraryChanged();
+    expect(controller.libraryRevision, before + 1);
+  });
+}

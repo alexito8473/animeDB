@@ -410,7 +410,10 @@
                             class="manage-episode-thumb"
                             [src]="resolveUrl(episode.thumbnailUrl)"
                             [alt]="episode.title"
+                            width="76"
+                            height="43"
                             loading="lazy"
+                            decoding="async"
                           />
                         } @else {
                           <span class="manage-thumb-placeholder">
@@ -915,7 +918,14 @@
         <div class="manage-image-grid">
           @for (image of images(); track image.id) {
             <article class="manage-image-card">
-              <img [src]="resolveUrl(image.url)" [alt]="image.altText || image.imageType" />
+              <img
+                [src]="resolveUrl(image.url)"
+                [alt]="image.altText || image.imageType"
+                width="400"
+                height="600"
+                loading="lazy"
+                decoding="async"
+              />
               <div class="manage-image-meta">
                 <span class="admin-badge">{{ image.imageType }}</span>
                 @if (image.altText) {

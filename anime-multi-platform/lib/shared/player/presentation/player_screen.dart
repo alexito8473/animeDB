@@ -250,8 +250,16 @@ class _PlayerScreenState extends State<PlayerScreen>
     });
 
     try {
+      // Detener la lectura actual antes de abrir otra fuente: si el motor no
+      // libera el medio anterior en open(), al menos deja de consumir red.
+      await _engine.pause();
+      if (!mounted) {
+        return;
+      }
       await _engine.open(url, startAt: startAt);
       if (!mounted) {
+        // El motor ya fue liberado por dispose() o se liberará en él; no se
+        // inicia ninguna reproducción nueva sobre una pantalla desmontada.
         return;
       }
       if (startAt != null && startAt > const Duration(seconds: 5)) {

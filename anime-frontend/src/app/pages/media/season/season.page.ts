@@ -1,16 +1,31 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
+  ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  ElementRef,
   inject,
-  OnDestroy,
   OnInit,
   PLATFORM_ID,
   signal,
+  viewChild,
 } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import {
+  catchError,
+  combineLatest,
+  distinctUntilChanged,
+  EMPTY,
+  map,
+  merge,
+  of,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { Episode, EpisodeSummary } from '../../../models/episode.model';
 import { MediaUserState } from '../../../models/account.model';
@@ -21,6 +36,7 @@ import { AccountService } from '../../../services/account.service';
 import { ApiService } from '../../../services/api.service';
 import { MediaService } from '../../../services/media.service';
 import { SeasonService } from '../../../services/season.service';
+import { SeoService } from '../../../services/seo.service';
 import {
   episodeDurationLabel,
   episodeStatusLabel,
@@ -28,29 +44,51 @@ import {
 
 const PAGE_SIZE = 24;
 const EPISODE_VIEW_KEY = 'animedb.episode-view';
+const PROGRESS_SAVE_INTERVAL_MS = 12_000;
 
 type EpisodeView = 'grid' | 'list';
+
+interface SeasonRouteState {
+  slug: string;
+  seasonNumber: number;
+}
+
+interface EpisodeQueryState extends SeasonRouteState {
+  q: string;
+  page: number;
+}
 
 @Component({
   imports: [FormsModule, RouterLink],
   selector: 'app-season',
   styleUrl: './season.page.scss',
   templateUrl: './season.page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SeasonPage implements OnInit, OnDestroy {
+export class SeasonPage implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly mediaService = inject(MediaService);
   private readonly seasonService = inject(SeasonService);
   private readonly account = inject(AccountService);
   private readonly api = inject(ApiService);
+  private readonly seo = inject(SeoService);
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
 
-  private querySubscription?: Subscription;
+  private readonly reloadMedia$ = new Subject<void>();
+  private readonly episodesReload$ = new Subject<void>();
+  private readonly episodeRequest$ = new Subject<number | null>();
+  private readonly userStateRequest$ = new Subject<string | null>();
+  private readonly playerRef = viewChild<ElementRef<HTMLVideoElement>>('player');
+
   private pendingEpisodeNumber: number | null = null;
   private resumeAt = 0;
   private lastSavedAt = 0;
   private lastSavedPosition = -1;
+  private resumeAppliedForKey = '';
+  private userStateResolved = false;
+  private playerElement: HTMLVideoElement | null = null;
 
   slug = '';
   seasonNumber = 1;
@@ -98,50 +136,139 @@ export class SeasonPage implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.slug = this.route.snapshot.paramMap.get('slug') ?? '';
-    this.seasonNumber = Number(this.route.snapshot.paramMap.get('seasonNumber') ?? 1);
+    // Al desmontar la temporada se corta la descarga de vídeo en curso y se
+    // guarda una última instantánea del progreso del episodio.
+    this.destroyRef.onDestroy(() => this.stopPlayer());
 
-    const episodeParam = Number(this.route.snapshot.queryParamMap.get('episode') ?? 0);
-    this.pendingEpisodeNumber = episodeParam > 0 ? episodeParam : null;
+    // Estas suscripciones se registran antes de cargar el catálogo para no
+    // perder peticiones síncronas (caché o respuestas inmediatas) de episodio
+    // o de estado de cuenta disparadas al resolver la ruta.
+    this.episodeRequest$
+      .pipe(
+        switchMap((episodeNumber) => {
+          if (episodeNumber == null) {
+            return EMPTY;
+          }
+          const slug = this.slug;
+          const seasonNumber = this.seasonNumber;
+          return this.seasonService
+            .getEpisode(slug, seasonNumber, episodeNumber)
+            .pipe(
+              map((episode) => ({
+                slug,
+                seasonNumber,
+                episode,
+                failed: false as const,
+              })),
+              catchError((err) => {
+                console.error('Error al cargar el episodio:', err);
+                return of({
+                  slug,
+                  seasonNumber,
+                  episode: null,
+                  failed: true as const,
+                });
+              }),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ slug, seasonNumber, episode, failed }) => {
+        if (slug !== this.slug || seasonNumber !== this.seasonNumber) {
+          return;
+        }
+        if (failed || !episode) {
+          this.episodeError.set(true);
+          this.loadingEpisode.set(false);
+          return;
+        }
+        this.selectedEpisode.set(episode);
+        this.selectedVideo.set(this.primaryVideo(episode.videos));
+        this.loadingEpisode.set(false);
+      });
 
-    const resumeParam = Number(this.route.snapshot.queryParamMap.get('t') ?? 0);
-    this.resumeAt = Number.isFinite(resumeParam) && resumeParam > 0 ? resumeParam : 0;
+    this.userStateRequest$
+      .pipe(
+        switchMap((slug) => {
+          if (!slug) {
+            return of({ slug: null, state: null });
+          }
+          return this.account.ensureSession().pipe(
+            switchMap((session) => {
+              if (!session) {
+                return of(null);
+              }
+              return this.account.getMediaState(slug).pipe(catchError(() => of(null)));
+            }),
+            map((state) => ({ slug, state })),
+            catchError(() => of({ slug, state: null })),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ slug, state }) => {
+        if (slug !== this.slug) {
+          return;
+        }
+        this.userState.set(state);
+        this.userStateResolved = true;
+        this.tryResumeCurrentVideo();
+      });
 
-    if (!this.slug) {
-      this.mediaError.set(true);
-      this.loadingMedia.set(false);
-      this.episodesError.set(true);
-      this.loadingEpisodes.set(false);
-      return;
-    }
+    const routeParams$ = this.route.paramMap.pipe(
+      map((params) => this.parseRouteState(params)),
+      distinctUntilChanged(
+        (previous, current) =>
+          previous.slug === current.slug &&
+          previous.seasonNumber === current.seasonNumber,
+      ),
+    );
 
-    this.loadMedia();
+    merge(
+      routeParams$,
+      this.reloadMedia$.pipe(map(() => this.parseRouteState(this.route.snapshot.paramMap))),
+    )
+      .pipe(
+        switchMap((state) => {
+          this.prepareSeason(state);
 
-    this.querySubscription = this.route.queryParamMap.subscribe((params) => {
-      this.search.set(params.get('q') ?? '');
-      this.page.set(Math.max(0, Number(params.get('page') ?? 0) || 0));
-      this.loadEpisodes();
-    });
-  }
+          if (!state.slug) {
+            this.mediaError.set(true);
+            this.loadingMedia.set(false);
+            return EMPTY;
+          }
 
-  ngOnDestroy(): void {
-    this.querySubscription?.unsubscribe();
-  }
+          this.loadingMedia.set(true);
+          this.mediaError.set(false);
 
-  loadMedia(): void {
-    this.loadingMedia.set(true);
-    this.mediaError.set(false);
+          return this.mediaService.getBySlug(state.slug).pipe(
+            map((media) => ({ state, media, failed: false as const })),
+            catchError((err) => {
+              console.error('Error al cargar el título:', err);
+              return of({ state, media: null, failed: true as const });
+            }),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ state, media, failed }) => {
+        if (failed || !media) {
+          this.mediaError.set(true);
+          this.loadingMedia.set(false);
+          return;
+        }
 
-    this.mediaService.getBySlug(this.slug).subscribe({
-      next: (media) => {
         this.media.set(media);
-        this.season.set(
-          media.seasons.find((item) => item.seasonNumber === this.seasonNumber) ?? null,
-        );
+        const season =
+          media.seasons.find((item) => item.seasonNumber === state.seasonNumber) ?? null;
+        this.season.set(season);
         this.loadingMedia.set(false);
+        this.updateSeo(media, season, state);
 
         if (isPlatformBrowser(this.platformId)) {
-          this.loadUserState();
+          this.userStateRequest$.next(media.slug);
+        } else {
+          this.userStateResolved = true;
         }
 
         if (this.pendingEpisodeNumber != null) {
@@ -149,34 +276,95 @@ export class SeasonPage implements OnInit, OnDestroy {
           this.pendingEpisodeNumber = null;
           this.openEpisode(episodeNumber);
         }
-      },
-      error: (err) => {
-        console.error('Error al cargar el título:', err);
-        this.mediaError.set(true);
-        this.loadingMedia.set(false);
-      },
-    });
+      });
+
+    const routeEpisodes$ = combineLatest([
+      this.route.paramMap,
+      this.route.queryParamMap,
+    ]).pipe(
+      map(([params, query]) => this.parseEpisodeQuery(params, query)),
+      distinctUntilChanged(
+        (previous, current) =>
+          previous.slug === current.slug &&
+          previous.seasonNumber === current.seasonNumber &&
+          previous.q === current.q &&
+          previous.page === current.page,
+      ),
+    );
+
+    merge(
+      routeEpisodes$,
+      this.episodesReload$.pipe(map(() => this.currentEpisodeQuery())),
+    )
+      .pipe(
+        tap((query) => {
+          this.search.set(query.q);
+          this.page.set(query.page);
+        }),
+        switchMap((query) => {
+          this.loadingEpisodes.set(true);
+          this.episodesError.set(false);
+
+          if (!query.slug) {
+            return of({ query, response: null, failed: false as const, skipped: true as const });
+          }
+
+          return this.seasonService
+            .getEpisodePage(
+              query.slug,
+              query.seasonNumber,
+              query.page,
+              PAGE_SIZE,
+              query.q,
+            )
+            .pipe(
+              map((response) => ({
+                query,
+                response,
+                failed: false as const,
+                skipped: false as const,
+              })),
+              catchError((err) => {
+                console.error('Error al cargar los episodios:', err);
+                return of({
+                  query,
+                  response: null,
+                  failed: true as const,
+                  skipped: false as const,
+                });
+              }),
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ query, response, failed, skipped }) => {
+        if (query.slug !== this.slug || query.seasonNumber !== this.seasonNumber) {
+          return;
+        }
+        if (skipped) {
+          this.episodePage.set(null);
+          this.loadingEpisodes.set(false);
+          return;
+        }
+        if (failed || !response) {
+          this.episodePage.set(null);
+          this.episodesError.set(true);
+          this.loadingEpisodes.set(false);
+          return;
+        }
+        this.episodePage.set(response);
+        this.page.set(response.number);
+        this.loadingEpisodes.set(false);
+      });
+
+  }
+
+  loadMedia(): void {
+    this.reloadMedia$.next();
   }
 
   loadEpisodes(): void {
-    this.loadingEpisodes.set(true);
-    this.episodesError.set(false);
-
-    this.seasonService
-      .getEpisodePage(this.slug, this.seasonNumber, this.page(), PAGE_SIZE, this.search())
-      .subscribe({
-        next: (response) => {
-          this.episodePage.set(response);
-          this.page.set(response.number);
-          this.loadingEpisodes.set(false);
-        },
-        error: (err) => {
-          console.error('Error al cargar los episodios:', err);
-          this.episodesError.set(true);
-          this.episodePage.set(null);
-          this.loadingEpisodes.set(false);
-        },
-      });
+    this.episodesReload$.next();
   }
 
   applySearch(): void {
@@ -201,7 +389,21 @@ export class SeasonPage implements OnInit, OnDestroy {
   }
 
   selectVideo(video: VideoSource): void {
+    if (this.selectedVideo()?.id === video.id) {
+      return;
+    }
+    const videoElement = this.currentPlayer();
+    if (videoElement) {
+      const position = videoElement.currentTime;
+      if (Number.isFinite(position) && position >= 5) {
+        this.resumeAt = Math.floor(position);
+      }
+    }
+    this.stopPlayer();
     this.selectedVideo.set(video);
+    this.resumeAppliedForKey = '';
+    this.lastSavedAt = 0;
+    this.lastSavedPosition = -1;
   }
 
   setViewMode(mode: EpisodeView): void {
@@ -274,38 +476,141 @@ export class SeasonPage implements OnInit, OnDestroy {
   }
 
   // ============================================================
-  // Cuenta: progreso, vistos y valoraciones
+  // Reproductor y progreso
   // ============================================================
 
+  onLoadedMetadata(video: HTMLVideoElement): void {
+    this.playerElement = video;
+    this.applyResume(video);
+  }
+
   onTimeUpdate(video: HTMLVideoElement): void {
-    if (Date.now() - this.lastSavedAt < 12000) {
+    this.playerElement = video;
+    if (Date.now() - this.lastSavedAt < PROGRESS_SAVE_INTERVAL_MS) {
       return;
     }
     this.saveProgress(video, false, false);
   }
 
   onPause(video: HTMLVideoElement): void {
+    this.playerElement = video;
     this.saveProgress(video, false, true);
   }
 
   onEnded(video: HTMLVideoElement): void {
+    this.playerElement = video;
     this.saveProgress(video, true, true);
   }
 
   applyResume(video: HTMLVideoElement): void {
-    const episodeId = this.selectedEpisode()?.id;
-    const savedPosition = episodeId
-      ? (this.userState()?.episodes.find((episode) => episode.episodeId === episodeId)
-          ?.positionSeconds ?? 0)
-      : 0;
+    const episode = this.selectedEpisode();
+    const source = this.selectedVideo();
+    if (!episode || !source) {
+      return;
+    }
 
+    const key = `${episode.id}:${source.id}`;
+    if (this.resumeAppliedForKey === key) {
+      return;
+    }
+    if (this.resumeAt <= 0 && this.session() && !this.userStateResolved) {
+      return;
+    }
+
+    const savedPosition =
+      this.userState()?.episodes.find((item) => item.episodeId === episode.id)
+        ?.positionSeconds ?? 0;
     const target = this.resumeAt > 0 ? this.resumeAt : savedPosition;
-    this.resumeAt = 0;
+    this.resumeAppliedForKey = key;
+    if (this.resumeAt > 0) {
+      this.resumeAt = 0;
+    }
 
-    if (target > 2 && Number.isFinite(video.duration) && target < video.duration - 5) {
+    if (
+      target > 2 &&
+      Number.isFinite(video.duration) &&
+      target < video.duration - 5
+    ) {
       video.currentTime = target;
     }
   }
+
+  private currentPlayer(): HTMLVideoElement | null {
+    return this.playerElement ?? this.playerRef()?.nativeElement ?? null;
+  }
+
+  private releasePlayer(): void {
+    const video = this.currentPlayer();
+    if (!video) {
+      return;
+    }
+    video.pause();
+    video.querySelectorAll('track').forEach((track) => track.removeAttribute('src'));
+    video.removeAttribute('src');
+    video.load();
+    if (this.playerElement === video) {
+      this.playerElement = null;
+    }
+  }
+
+  /**
+   * Captura el progreso actual, corta la petición Range del vídeo y persiste
+   * la instantánea. Se usa al cambiar de fuente/episodio y al salir.
+   */
+  private stopPlayer(): void {
+    const video = this.currentPlayer();
+    if (!video) {
+      this.releasePlayer();
+      return;
+    }
+    const position = video.currentTime;
+    const duration = video.duration;
+    const episode = this.selectedEpisode();
+    this.releasePlayer();
+    if (episode && Number.isFinite(position) && position >= 5) {
+      this.persistSnapshot(episode.id, position, duration, false);
+    }
+  }
+
+  private persistSnapshot(
+    episodeId: number,
+    rawPosition: number,
+    rawDuration: number,
+    ended: boolean,
+  ): void {
+    if (!this.session()) {
+      return;
+    }
+    const duration = Number.isFinite(rawDuration) ? Math.floor(rawDuration) : 0;
+    const position = ended ? duration : Math.floor(rawPosition);
+    if (!ended && position < 5) {
+      return;
+    }
+    if (!ended && position === this.lastSavedPosition) {
+      return;
+    }
+    this.lastSavedPosition = position;
+
+    this.account
+      .saveProgress({
+        episodeId,
+        positionSeconds: Math.max(0, position),
+        durationSeconds: duration > 0 ? duration : undefined,
+        completed: ended,
+      })
+      .subscribe({ error: () => undefined });
+  }
+
+  private tryResumeCurrentVideo(): void {
+    const video = this.currentPlayer();
+    if (video && video.readyState >= 1) {
+      this.applyResume(video);
+    }
+  }
+
+  // ============================================================
+  // Cuenta: progreso, vistos y valoraciones
+  // ============================================================
 
   toggleEpisodeWatched(episodeId: number): void {
     if (!this.session() || this.stateBusy()) {
@@ -313,13 +618,16 @@ export class SeasonPage implements OnInit, OnDestroy {
     }
 
     this.stateBusy.set(true);
-    this.account.setEpisodeWatched(episodeId, !this.episodeWatched(episodeId)).subscribe({
-      next: (state) => {
-        this.userState.set(state);
-        this.stateBusy.set(false);
-      },
-      error: () => this.stateBusy.set(false),
-    });
+    this.account
+      .setEpisodeWatched(episodeId, !this.episodeWatched(episodeId))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (state) => {
+          this.userState.set(state);
+          this.stateBusy.set(false);
+        },
+        error: () => this.stateBusy.set(false),
+      });
   }
 
   episodeWatched(episodeId: number): boolean {
@@ -343,13 +651,16 @@ export class SeasonPage implements OnInit, OnDestroy {
 
     const next = this.episodeRating(episode.id) === value ? null : value;
     this.stateBusy.set(true);
-    this.account.setEpisodeRating(episode.id, next).subscribe({
-      next: (state) => {
-        this.userState.set(state);
-        this.stateBusy.set(false);
-      },
-      error: () => this.stateBusy.set(false),
-    });
+    this.account
+      .setEpisodeRating(episode.id, next)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (state) => {
+          this.userState.set(state);
+          this.stateBusy.set(false);
+        },
+        error: () => this.stateBusy.set(false),
+      });
   }
 
   toggleSeasonWatched(): void {
@@ -358,13 +669,16 @@ export class SeasonPage implements OnInit, OnDestroy {
     }
 
     this.stateBusy.set(true);
-    this.account.setSeasonWatched(this.slug, this.seasonNumber, !this.seasonWatched()).subscribe({
-      next: (state) => {
-        this.userState.set(state);
-        this.stateBusy.set(false);
-      },
-      error: () => this.stateBusy.set(false),
-    });
+    this.account
+      .setSeasonWatched(this.slug, this.seasonNumber, !this.seasonWatched())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (state) => {
+          this.userState.set(state);
+          this.stateBusy.set(false);
+        },
+        error: () => this.stateBusy.set(false),
+      });
   }
 
   seasonWatched(): boolean {
@@ -379,36 +693,17 @@ export class SeasonPage implements OnInit, OnDestroy {
       return;
     }
 
+    this.stopPlayer();
+    this.resumeAt = 0;
     this.selectedNumber.set(episodeNumber);
+    this.selectedEpisode.set(null);
+    this.selectedVideo.set(null);
     this.loadingEpisode.set(true);
     this.episodeError.set(false);
-    this.selectedVideo.set(null);
+    this.lastSavedAt = 0;
     this.lastSavedPosition = -1;
-
-    this.seasonService.getEpisode(this.slug, this.seasonNumber, episodeNumber).subscribe({
-      next: (episode) => {
-        this.selectedEpisode.set(episode);
-        this.selectedVideo.set(this.primaryVideo(episode.videos));
-        this.loadingEpisode.set(false);
-      },
-      error: (err) => {
-        console.error('Error al cargar el episodio:', err);
-        this.episodeError.set(true);
-        this.loadingEpisode.set(false);
-      },
-    });
-  }
-
-  private loadUserState(): void {
-    this.account.ensureSession().subscribe((session) => {
-      if (!session) {
-        return;
-      }
-      this.account.getMediaState(this.slug).subscribe({
-        next: (state) => this.userState.set(state),
-        error: () => this.userState.set(null),
-      });
-    });
+    this.resumeAppliedForKey = '';
+    this.episodeRequest$.next(episodeNumber);
   }
 
   private saveProgress(video: HTMLVideoElement, ended: boolean, force: boolean): void {
@@ -437,6 +732,7 @@ export class SeasonPage implements OnInit, OnDestroy {
         durationSeconds: duration > 0 ? duration : undefined,
         completed: ended,
       })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (state) => this.userState.set(state),
         error: () => undefined,
@@ -451,6 +747,64 @@ export class SeasonPage implements OnInit, OnDestroy {
     return 'Reproductor';
   }
 
+  private prepareSeason(state: SeasonRouteState): void {
+    this.stopPlayer();
+    this.episodeRequest$.next(null);
+    this.userStateRequest$.next(null);
+
+    this.slug = state.slug;
+    this.seasonNumber = state.seasonNumber;
+
+    const episodeParam = Number(this.route.snapshot.queryParamMap.get('episode') ?? 0);
+    this.pendingEpisodeNumber = episodeParam > 0 ? episodeParam : null;
+
+    const resumeParam = Number(this.route.snapshot.queryParamMap.get('t') ?? 0);
+    this.resumeAt = Number.isFinite(resumeParam) && resumeParam > 0 ? resumeParam : 0;
+
+    this.media.set(null);
+    this.season.set(null);
+    this.episodePage.set(null);
+    this.userState.set(null);
+    this.userStateResolved = false;
+    this.selectedNumber.set(null);
+    this.selectedEpisode.set(null);
+    this.selectedVideo.set(null);
+    this.loadingEpisode.set(false);
+    this.episodeError.set(false);
+    this.lastSavedAt = 0;
+    this.lastSavedPosition = -1;
+    this.resumeAppliedForKey = '';
+    this.mediaError.set(false);
+    this.episodesError.set(false);
+  }
+
+  private parseRouteState(params: ParamMap): SeasonRouteState {
+    const rawSeason = Number(params.get('seasonNumber') ?? 1);
+    return {
+      slug: params.get('slug') ?? '',
+      seasonNumber: Number.isFinite(rawSeason) && rawSeason > 0 ? Math.floor(rawSeason) : 1,
+    };
+  }
+
+  private parseEpisodeQuery(params: ParamMap, query: ParamMap): EpisodeQueryState {
+    const rawPage = Number(query.get('page') ?? 0);
+    return {
+      ...this.parseRouteState(params),
+      q: (query.get('q') ?? '').trim(),
+      page: Number.isFinite(rawPage) && rawPage > 0 ? Math.floor(rawPage) : 0,
+    };
+  }
+
+  private currentEpisodeQuery(): EpisodeQueryState {
+    const snapshot = this.route.snapshot;
+    const state = this.parseEpisodeQuery(snapshot.paramMap, snapshot.queryParamMap);
+    return {
+      ...state,
+      slug: this.slug,
+      seasonNumber: this.seasonNumber,
+    };
+  }
+
   private navigate(page: number): void {
     this.router.navigate([], {
       relativeTo: this.route,
@@ -458,6 +812,7 @@ export class SeasonPage implements OnInit, OnDestroy {
         page: page === 0 ? null : page,
         q: this.search().trim() || null,
       },
+      queryParamsHandling: 'merge',
     });
   }
 
@@ -479,5 +834,38 @@ export class SeasonPage implements OnInit, OnDestroy {
       return null;
     }
     return videos.find((video) => video.primary) ?? videos[0];
+  }
+
+  private updateSeo(media: MediaDetail, season: Season | null, state: SeasonRouteState): void {
+    const seasonTitle = season?.title?.trim() || `Temporada ${state.seasonNumber}`;
+    const description =
+      season?.synopsis?.trim() ||
+      media.synopsis?.trim() ||
+      `${media.title} — ${seasonTitle}: episodios, sinopsis y disponibilidad en streaming en AnimeDB.`;
+    const imagePath = season?.backdropUrl ?? season?.posterUrl ?? media.backdropUrl ?? media.posterUrl;
+    const resolvedImage = imagePath ? (this.api.resolve(imagePath) ?? null) : null;
+    const absoluteImage = resolvedImage ? this.seo.absoluteUrl(resolvedImage) : null;
+    const path = `/media/${encodeURIComponent(state.slug)}/seasons/${state.seasonNumber}`;
+
+    this.seo.setPage({
+      title: `${seasonTitle} de ${media.title} | AnimeDB`,
+      description,
+      path,
+      image: absoluteImage,
+      type: 'video.tv_show',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'TVSeason',
+        name: seasonTitle,
+        seasonNumber: state.seasonNumber,
+        description,
+        url: this.seo.absoluteUrl(path),
+        image: absoluteImage || undefined,
+        partOfSeries: {
+          '@type': 'TVSeries',
+          name: media.title,
+        },
+      },
+    });
   }
 }

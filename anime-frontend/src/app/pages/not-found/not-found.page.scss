@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: 100vh;
-  color: #f4f7fc;
+  color: var(--text);
 }
 
 .not-found-container {
@@ -15,23 +15,23 @@
   width: min(580px, 100%);
   padding: 48px 28px;
   text-align: center;
-  background: radial-gradient(circle at top, #142b49, #0d1625 65%);
-  border: 1px solid #1d2c42;
-  border-radius: 18px;
+  background: radial-gradient(circle at top, #2a1415, var(--surface) 68%);
+  border: 1px solid var(--border);
+  border-radius: 8px;
 }
 
 .error-symbol {
   margin-bottom: 12px;
-  color: #2388ff;
+  color: var(--accent);
   font-size: clamp(76px, 15vw, 120px);
   font-weight: 900;
   letter-spacing: -8px;
   line-height: 1.1;
-  text-shadow: 0 0 45px rgba(35, 136, 255, 0.24);
+  text-shadow: 0 0 45px rgba(229, 9, 20, 0.35);
 }
 
 .eyebrow {
-  color: #76b9ff;
+  color: var(--accent);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1.8px;
@@ -46,7 +46,7 @@ h1 {
 p {
   max-width: 410px;
   margin: 0 auto;
-  color: #9ba9bf;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.8;
 }
@@ -66,7 +66,7 @@ p {
   justify-content: center;
   min-height: 44px;
   padding: 0 17px;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 700;
   text-decoration: none;
@@ -74,21 +74,21 @@ p {
 }
 
 .primary-button {
-  color: white;
-  background: #2388ff;
+  color: var(--accent-ink);
+  background: var(--accent);
 
   &:hover {
-    background: #0875ef;
+    background: var(--accent-hover);
   }
 }
 
 .secondary-button {
-  color: #e0e9f8;
-  background: #142035;
-  border: 1px solid #293b55;
+  color: var(--text);
+  background: #2a2a2a;
+  border: 1px solid var(--border-strong);
 
   &:hover {
-    background: #1b2b44;
+    background: #3a3a3a;
   }
 }
 

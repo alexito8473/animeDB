@@ -95,13 +95,24 @@ class AccountController extends ChangeNotifier {
     notifyListeners();
     try {
       await _repository.logout();
-      _session = null;
     } catch (error) {
       _error = messageFromError(error);
     } finally {
+      // El repositorio borra las cookies locales aunque el servidor falle:
+      // la sesión local ya no es válida en este dispositivo.
+      _session = null;
       _busy = false;
       notifyListeners();
     }
+  }
+
+  /// Olvida la sesión local cuando el backend responde 401.
+  void expireSession() {
+    if (_session == null) {
+      return;
+    }
+    _session = null;
+    notifyListeners();
   }
 
   /// Recarga los datos de sesión, por ejemplo tras cambiar el servidor.

@@ -2,10 +2,14 @@ import 'package:anime_multi_platform/app/theme/app_theme.dart';
 import 'package:anime_multi_platform/shared/domain/media_enums.dart';
 import 'package:anime_multi_platform/shared/widgets/poster_image.dart';
 import 'package:anime_multi_platform/ui/domain/entities/media/media_summary.dart';
-import 'package:flutter/services.dart';
+import 'package:flutter/gestures.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Tarjeta de título con estética de catálogo de streaming.
+///
+/// Al pasar el ratón o recibir foco (mando/teclado) se eleva ligeramente y
+/// muestra una capa con el botón de reproducir.
 class MediaCard extends StatefulWidget {
   const MediaCard({
     super.key,
@@ -73,26 +77,35 @@ class _MediaCardState extends State<MediaCard> {
     double cardWidth,
     bool highlighted,
   ) {
-    final accent = context.palette.accent;
-
-    final scale = (cardWidth / 180).clamp(0.72, 1.0);
-
+    final palette = context.palette;
+    final scale = (cardWidth / 180).clamp(0.76, 1.0);
     final titleSize = 12.5 * scale;
-    final metaSize = 8.5 * scale;
-    final spacing = 4.0 * scale;
-    final radius = 8.0 * scale;
-
+    final metaSize = 9.0 * scale;
+    final radius = 4.0 * scale;
     final metaParts = <String>[
       if (widget.media.releaseYear != null) '${widget.media.releaseYear}',
       widget.media.format.label,
     ];
 
-    return AnimatedScale(
-      scale: highlighted ? 1.02 : 1.0,
-      duration: const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      child: Container(
+    return Transform.scale(
+      scale: highlighted ? 1.05 : 1.0,
+      alignment: Alignment.center,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 140),
+        curve: Curves.easeOut,
         padding: widget.padding,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius + 2),
+          boxShadow: highlighted
+              ? [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.55),
+                    blurRadius: 18,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : const [],
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,31 +113,76 @@ class _MediaCardState extends State<MediaCard> {
             AspectRatio(
               aspectRatio: 2 / 3,
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 120),
+                duration: const Duration(milliseconds: 140),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(radius),
+                  borderRadius: BorderRadius.circular(radius + 2),
                   border: Border.all(
-                    color: highlighted ? accent : Colors.transparent,
+                    color: highlighted
+                        ? palette.focusBorder
+                        : Colors.transparent,
                     width: 2.0 * scale,
                   ),
                 ),
                 child: Material(
                   color: Colors.transparent,
-                  borderRadius: BorderRadius.circular(radius),
+                  borderRadius: BorderRadius.circular(radius + 2),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
                     onTap: () => _openDetail(context),
                     onFocusChange: _handleFocusChange,
-                    focusColor: accent.withValues(alpha: 0.16),
-                    highlightColor: accent.withValues(alpha: 0.24),
-                    hoverColor: context.palette.accentSoft,
-                    borderRadius: BorderRadius.circular(radius),
+                    focusColor: Colors.transparent,
+                    highlightColor: Colors.transparent,
+                    hoverColor: Colors.transparent,
+                    borderRadius: BorderRadius.circular(radius + 2),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
                         PosterImage(
                           url: widget.media.posterUrl,
                           borderRadius: BorderRadius.zero,
+                        ),
+                        // Oscurecimiento inferior para superponer metadatos.
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Colors.transparent,
+                                Colors.transparent,
+                                Color(0x99000000),
+                              ],
+                              stops: [0, 0.55, 1],
+                            ),
+                          ),
+                        ),
+                        AnimatedOpacity(
+                          duration: const Duration(milliseconds: 140),
+                          opacity: highlighted ? 1 : 0,
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.28),
+                            ),
+                            child: Center(
+                              child: Container(
+                                width: 40 * scale,
+                                height: 40 * scale,
+                                decoration: BoxDecoration(
+                                  color: palette.accent,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 28 * scale,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                         if (widget.media.format == MediaFormat.movie)
                           Positioned(
@@ -135,37 +193,52 @@ class _MediaCardState extends State<MediaCard> {
                               scale: scale,
                             ),
                           ),
+                        if (widget.media.releaseYear != null)
+                          Positioned(
+                            right: 6 * scale,
+                            bottom: 5 * scale,
+                            child: Text(
+                              '${widget.media.releaseYear}',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 9.5 * scale,
+                                fontWeight: FontWeight.w800,
+                                shadows: const [
+                                  Shadow(color: Colors.black, blurRadius: 6),
+                                ],
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                 ),
               ),
             ),
-
-            SizedBox(height: spacing),
-
+            SizedBox(height: 5 * scale),
             Text(
               widget.media.title,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: highlighted ? accent : context.palette.textPrimary,
+                color: highlighted
+                    ? palette.textPrimary
+                    : palette.textPrimary.withValues(alpha: 0.92),
                 fontSize: titleSize,
-                fontWeight: FontWeight.w600,
-                height: 1.05,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
               ),
             ),
-
             SizedBox(height: 2 * scale),
-
             Text(
               metaParts.join(' · '),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: context.palette.textSecondary,
+                color: palette.textSecondary,
                 fontSize: metaSize,
                 height: 1.0,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ],
@@ -210,20 +283,21 @@ class _FormatBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(5 * scale),
+        color: context.palette.accent,
+        borderRadius: BorderRadius.circular(2 * scale),
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: 6 * scale,
-          vertical: 3 * scale,
+          horizontal: 5 * scale,
+          vertical: 2 * scale,
         ),
         child: Text(
-          label,
+          label.toUpperCase(),
           style: TextStyle(
             color: Colors.white,
-            fontSize: 9 * scale,
-            fontWeight: FontWeight.w600,
+            fontSize: 7.5 * scale,
+            fontWeight: FontWeight.w900,
+            letterSpacing: 0.4 * scale,
           ),
         ),
       ),

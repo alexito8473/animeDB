@@ -1,0 +1,80 @@
+name: CI AnimeDB
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · Maven tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: anime-platform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Run backend tests
+        run: ./mvnw -B verify
+
+  frontend:
+    name: Frontend · Angular tests and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: anime-frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: anime-frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npx ng test --watch=false
+
+      - name: Build production bundle
+        run: npm run build
+
+  flutter:
+    name: Flutter · Analyze and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: anime-multi-platform
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test

@@ -77,7 +77,15 @@
             <tr>
               <td class="admin-thumb-cell">
                 @if (posterUrl(item); as poster) {
-                  <img class="admin-thumb" [src]="poster" [alt]="item.title" />
+                  <img
+                    class="admin-thumb"
+                    [src]="poster"
+                    [alt]="item.title"
+                    width="42"
+                    height="60"
+                    loading="lazy"
+                    decoding="async"
+                  />
                 } @else {
                   <span class="admin-thumb placeholder">▦</span>
                 }
