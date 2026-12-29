@@ -106,13 +106,21 @@ GoRouter createRouter({
       GoRoute(
         path: '/media/:slug',
         builder: (context, state) {
-          return MediaDetailPage(slug: state.pathParameters['slug'] ?? '');
+          final query = state.uri.queryParameters;
+          return MediaDetailPage(
+            slug: state.pathParameters['slug'] ?? '',
+            initialSeasonNumber: int.tryParse(query['season'] ?? ''),
+            initialEpisodeNumber: int.tryParse(query['episode'] ?? ''),
+          );
         },
       ),
       GoRoute(
         path: '/watch/:slug',
         builder: (context, state) {
-          return PlayerPage(slug: state.pathParameters['slug'] ?? '');
+          return PlayerPage(
+            slug: state.pathParameters['slug'] ?? '',
+            startAtSeconds: int.tryParse(state.uri.queryParameters['t'] ?? ''),
+          );
         },
       ),
       GoRoute(
@@ -124,6 +132,7 @@ GoRouter createRouter({
             slug: state.pathParameters['slug'] ?? '',
             seasonNumber: season,
             episodeNumber: episode,
+            startAtSeconds: int.tryParse(state.uri.queryParameters['t'] ?? ''),
           );
         },
       ),

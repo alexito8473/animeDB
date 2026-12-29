@@ -11,12 +11,16 @@ class EpisodeTile extends StatelessWidget {
     required this.episode,
     required this.onPlay,
     this.watched = false,
+    this.highlighted = false,
     this.footer,
   });
 
   final Episode episode;
   final VoidCallback? onPlay;
   final bool watched;
+
+  /// Resalta el episodio preseleccionado desde un enlace directo.
+  final bool highlighted;
   final Widget? footer;
 
   bool get _enabled => onPlay != null && episode.isPlayable;
@@ -34,8 +38,18 @@ class EpisodeTile extends StatelessWidget {
     ];
 
     return Material(
-      color: context.palette.surface,
-      borderRadius: BorderRadius.circular(14),
+      color: highlighted
+          ? Color.alphaBlend(
+              context.palette.accent.withValues(alpha: 0.14),
+              context.palette.surface,
+            )
+          : context.palette.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: highlighted
+            ? BorderSide(color: context.palette.accent, width: 1.5)
+            : BorderSide.none,
+      ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: _enabled ? onPlay : null,

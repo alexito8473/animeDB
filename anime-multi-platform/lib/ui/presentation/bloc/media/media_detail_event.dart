@@ -8,12 +8,14 @@ sealed class MediaDetailEvent extends Equatable {
 }
 
 final class MediaDetailStarted extends MediaDetailEvent {
-  const MediaDetailStarted(this.slug);
+  const MediaDetailStarted(this.slug, {this.seasonNumber, this.episodeNumber});
 
   final String slug;
+  final int? seasonNumber;
+  final int? episodeNumber;
 
   @override
-  List<Object?> get props => [slug];
+  List<Object?> get props => [slug, seasonNumber, episodeNumber];
 }
 
 final class MediaDetailSeasonSelected extends MediaDetailEvent {

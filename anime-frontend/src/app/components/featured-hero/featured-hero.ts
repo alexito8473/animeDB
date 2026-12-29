@@ -21,6 +21,16 @@ export class FeaturedHero {
     this.api.resolve(this.media().backdropUrl ?? this.media().posterUrl),
   );
 
+  readonly posterUrl = computed(() => this.api.resolve(this.media().posterUrl));
+
+  readonly seasonLabel = computed(() => {
+    const count = this.media().seasonCount;
+    if (!count) {
+      return null;
+    }
+    return `${count} ${count === 1 ? 'temporada' : 'temporadas'}`;
+  });
+
   readonly ageLabel = ageLabel;
   readonly categoryLabel = categoryLabel;
   readonly formatLabel = formatLabel;

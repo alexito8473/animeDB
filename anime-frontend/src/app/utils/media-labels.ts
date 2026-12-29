@@ -61,6 +61,45 @@ export function episodeDurationLabel(seconds?: number | null): string | null {
   return `${minutes} min`;
 }
 
+export function airDateLabel(value?: string | null): string | null {
+  if (!value) {
+    return null;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  try {
+    return new Intl.DateTimeFormat('es-ES', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }).format(date);
+  } catch {
+    return value;
+  }
+}
+
+export function pendingReleaseDateLabel(
+  airDate?: string | null,
+  releaseYear?: number | null,
+): string {
+  if (airDate) {
+    const date = new Date(airDate);
+    if (!Number.isNaN(date.getTime())) {
+      try {
+        return new Intl.DateTimeFormat('es-ES', {
+          day: '2-digit',
+          month: 'short',
+        }).format(date);
+      } catch {
+        return airDate;
+      }
+    }
+  }
+  return releaseYear ? `${releaseYear}` : 'Próximamente';
+}
+
 export function ageLabel(minAge?: number | null): string | null {
   if (minAge === null || minAge === undefined) {
     return null;

@@ -8,5 +8,5 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 })
 export class HomeSkeleton {
   readonly cards = [1, 2, 3, 4, 5, 6, 7];
-  readonly rows = [1, 2];
+  readonly rows = [1, 2, 3];
 }

@@ -52,6 +52,7 @@ class PlayerScreen extends StatelessWidget {
               return _ReadyPlayer(
                 key: ValueKey(request.resumeKey),
                 request: request,
+                startAtSeconds: state.startAtSeconds,
               );
           }
         },
@@ -61,16 +62,21 @@ class PlayerScreen extends StatelessWidget {
 }
 
 class _ReadyPlayer extends StatelessWidget {
-  const _ReadyPlayer({super.key, required this.request});
+  const _ReadyPlayer({super.key, required this.request, this.startAtSeconds});
 
   final PlaybackRequest request;
+  final int? startAtSeconds;
 
   @override
   Widget build(BuildContext context) {
     final preferences = context.read<PlayerPreferences>();
+    final startAt = startAtSeconds;
     return shared.PlayerScreen(
       request: request,
       settings: preferences.snapshot,
+      initialPosition: startAt != null && startAt > 0
+          ? Duration(seconds: startAt)
+          : null,
     );
   }
 }

@@ -8,12 +8,14 @@ class PlayerState extends Equatable {
     this.status = PlayerStatus.initial,
     this.request,
     this.error,
+    this.startAtSeconds,
   });
 
   final PlayerStatus status;
   final PlaybackRequest? request;
   final String? error;
+  final int? startAtSeconds;
 
   @override
-  List<Object?> get props => [status, request, error];
+  List<Object?> get props => [status, request, error, startAtSeconds];
 }

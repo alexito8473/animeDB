@@ -1,7 +1,7 @@
-import 'package:anime_multi_platform/shared/widgets/section_header.dart';
 import 'package:anime_multi_platform/ui/domain/entities/media/media_summary.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../catalog/home_carousel_section.dart';
 import 'media_card.dart';
 
 class MediaRow extends StatelessWidget {
@@ -9,11 +9,13 @@ class MediaRow extends StatelessWidget {
     super.key,
     required this.title,
     required this.items,
+    this.subtitle,
     this.actionLabel,
     this.onAction,
   });
 
   final String title;
+  final String? subtitle;
   final List<MediaSummary> items;
   final String? actionLabel;
   final VoidCallback? onAction;
@@ -30,28 +32,17 @@ class MediaRow extends StatelessWidget {
     // desbordes de 1-2 px con las métricas de fuente por defecto.
     final rowHeight = cardWidth * 1.5 + 80;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionHeader(
-          title: title,
-          actionLabel: actionLabel,
-          onAction: onAction,
-        ),
-        SizedBox(
-          height: rowHeight,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            padding: const EdgeInsets.only(top: 6, bottom: 8),
-            itemCount: items.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              return MediaCard(media: items[index], width: cardWidth);
-            },
-          ),
-        ),
-      ],
+    return HomeCarouselSection(
+      title: title,
+      subtitle: subtitle,
+      actionLabel: actionLabel,
+      onAction: onAction,
+      itemCount: items.length,
+      height: rowHeight,
+      spacing: 10,
+      itemBuilder: (context, index) {
+        return MediaCard(media: items[index], width: cardWidth);
+      },
     );
   }
 }

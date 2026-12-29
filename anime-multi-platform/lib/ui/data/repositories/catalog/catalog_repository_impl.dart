@@ -1,5 +1,6 @@
 import '../../../../../core/config/app_config.dart';
 import '../../../../../shared/domain/media_enums.dart';
+import '../../../domain/entities/media/home_feed.dart';
 import '../../../domain/entities/media/media_summary.dart';
 import '../../../domain/repositories/catalog/catalog_repository.dart';
 import '../../datasources/catalog/catalog_remote_data_source.dart';
@@ -10,6 +11,12 @@ class CatalogRepositoryImpl implements CatalogRepository {
 
   final CatalogRemoteDataSource _remoteDataSource;
   final AppConfig _config;
+
+  @override
+  Future<HomeFeed> home({int limit = 12}) async {
+    final model = await _remoteDataSource.home(limit: limit);
+    return model.toEntity(_config.resolveUrl);
+  }
 
   @override
   Future<List<MediaSummary>> featured({int limit = 8}) async {

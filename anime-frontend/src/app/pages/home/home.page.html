@@ -19,19 +19,47 @@
   }
 
   <main class="home-container">
-    @if (media().length === 0) {
+    <div class="home-ambient" aria-hidden="true"></div>
+
+    @if (empty()) {
       <div class="state-message empty-catalog">
         <h2>Catálogo vacío</h2>
         <p>Todavía no hay medios disponibles.</p>
       </div>
     } @else {
       <app-catalog-shortcuts
-        [total]="media().length"
-        [anime]="anime().length"
-        [series]="series().length"
-        [movies]="movies().length"
-        [others]="otherMedia().length"
+        [total]="stats().total"
+        [anime]="stats().anime"
+        [series]="stats().series"
+        [movies]="stats().movies"
+        [others]="stats().others"
       />
+
+      @if (authenticated() && continueWatching().length > 0) {
+        <app-continue-watching-row [items]="continueWatching()" />
+      }
+
+      @if (latestEpisodes().length > 0) {
+        <app-latest-episodes-row [items]="latestEpisodes()" />
+      }
+
+      @if (latestSeasons().length > 0) {
+        <app-latest-seasons-row [items]="latestSeasons()" />
+      }
+
+      @if (upcoming().length > 0) {
+        <app-upcoming-releases-row [items]="upcoming()" />
+      }
+
+      @if (recent().length > 0) {
+        <app-media-row
+          title="Recién llegados"
+          subtitle="Títulos nuevos incorporados al catálogo."
+          [items]="recent()"
+          link="/media"
+          linkLabel="Explorar catálogo"
+        />
+      }
 
       @if (anime().length > 0) {
         <app-media-row

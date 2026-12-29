@@ -181,12 +181,7 @@ class _AccountDashboardScreenState extends State<AccountDashboardScreen> {
                 if (_favorites.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontal,
-                        10,
-                        horizontal,
-                        8,
-                      ),
+                      padding: const EdgeInsets.only(top: 10, bottom: 8),
                       child: MediaRow(
                         title: 'Favoritos',
                         items: _favorites
@@ -202,12 +197,7 @@ class _AccountDashboardScreenState extends State<AccountDashboardScreen> {
                 if (_recommendations.isNotEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontal,
-                        10,
-                        horizontal,
-                        8,
-                      ),
+                      padding: const EdgeInsets.only(top: 10, bottom: 8),
                       child: MediaRow(
                         title: 'Recomendados para ti',
                         items: _recommendations
@@ -493,69 +483,69 @@ class _ProgressCard extends StatelessWidget {
           onTap: onTap,
           focusColor: palette.focusSoft,
           child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  PosterImage(
-                    url: item.posterUrl,
-                    borderRadius: BorderRadius.zero,
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: LinearProgressIndicator(
-                      value: fraction,
-                      minHeight: 4,
-                      backgroundColor: Colors.black54,
-                      color: palette.accent,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    PosterImage(
+                      url: item.posterUrl,
+                      borderRadius: BorderRadius.zero,
                     ),
-                  ),
-                  if (item.completed)
-                    const Positioned(
-                      top: 6,
-                      right: 6,
-                      child: Icon(
-                        Icons.check_circle,
-                        color: Colors.white,
-                        size: 18,
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: LinearProgressIndicator(
+                        value: fraction,
+                        minHeight: 4,
+                        backgroundColor: Colors.black54,
+                        color: palette.accent,
                       ),
                     ),
-                ],
+                    if (item.completed)
+                      const Positioned(
+                        top: 6,
+                        right: 6,
+                        child: Icon(
+                          Icons.check_circle,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.mediaTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: palette.textPrimary,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.mediaTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    item.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: palette.textSecondary,
-                      fontSize: 11,
+                    const SizedBox(height: 2),
+                    Text(
+                      item.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.textSecondary,
+                        fontSize: 11,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
           ),
         ),
       ),
@@ -591,71 +581,71 @@ class _RatingsSection extends StatelessWidget {
               AppFocusRing(
                 borderRadius: BorderRadius.circular(12),
                 child: Material(
-                color: palette.surface,
-                borderRadius: BorderRadius.circular(12),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: () => context.push(
-                    '/media/${Uri.encodeComponent(rated.media.slug)}',
-                  ),
-                  focusColor: palette.focusSoft,
-                  child: SizedBox(
-                    width: 250,
-                    child: Padding(
-                      padding: const EdgeInsets.all(10),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 52,
-                            height: 78,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: PosterImage(
-                                url: context.read<AppConfig>().resolveUrl(
-                                  rated.media.posterUrl,
+                  color: palette.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => context.push(
+                      '/media/${Uri.encodeComponent(rated.media.slug)}',
+                    ),
+                    focusColor: palette.focusSoft,
+                    child: SizedBox(
+                      width: 250,
+                      child: Padding(
+                        padding: const EdgeInsets.all(10),
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 52,
+                              height: 78,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(6),
+                                child: PosterImage(
+                                  url: context.read<AppConfig>().resolveUrl(
+                                    rated.media.posterUrl,
+                                  ),
+                                  borderRadius: BorderRadius.zero,
                                 ),
-                                borderRadius: BorderRadius.zero,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  rated.media.title,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: palette.textPrimary,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    rated.media.title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: palette.textPrimary,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 6),
-                                Row(
-                                  children: [
-                                    for (var i = 1; i <= 5; i++)
-                                      Icon(
-                                        i <= rated.rating
-                                            ? Icons.star_rounded
-                                            : Icons.star_outline_rounded,
-                                        size: 15,
-                                        color: palette.accent,
-                                      ),
-                                  ],
-                                ),
-                              ],
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      for (var i = 1; i <= 5; i++)
+                                        Icon(
+                                          i <= rated.rating
+                                              ? Icons.star_rounded
+                                              : Icons.star_outline_rounded,
+                                          size: 15,
+                                          color: palette.accent,
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
               ),
           ],
         ),
@@ -699,81 +689,84 @@ class _HistorySection extends StatelessWidget {
                   child: AppFocusRing(
                     borderRadius: BorderRadius.circular(12),
                     child: Material(
-                    color: palette.surface,
-                    borderRadius: BorderRadius.circular(12),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => onOpen(item),
-                      focusColor: palette.focusSoft,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 42,
-                              height: 63,
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(6),
-                                child: PosterImage(
-                                  url: item.posterUrl,
-                                  borderRadius: BorderRadius.zero,
+                      color: palette.surface,
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => onOpen(item),
+                        focusColor: palette.focusSoft,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              SizedBox(
+                                width: 42,
+                                height: 63,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(6),
+                                  child: PosterImage(
+                                    url: item.posterUrl,
+                                    borderRadius: BorderRadius.zero,
+                                  ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    item.mediaTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: palette.textPrimary,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      item.mediaTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: palette.textPrimary,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    item.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: palette.textSecondary,
-                                      fontSize: 12,
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: palette.textSecondary,
+                                        fontSize: 12,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  LinearProgressIndicator(
-                                    value: (item.percent / 100).clamp(0.0, 1.0),
-                                    minHeight: 4,
-                                    backgroundColor: palette.surfaceElevated,
-                                    color: palette.accent,
-                                  ),
-                                ],
+                                    const SizedBox(height: 6),
+                                    LinearProgressIndicator(
+                                      value: (item.percent / 100).clamp(
+                                        0.0,
+                                        1.0,
+                                      ),
+                                      minHeight: 4,
+                                      backgroundColor: palette.surfaceElevated,
+                                      color: palette.accent,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              item.completed ? 'Visto' : '${item.percent}%',
-                              style: TextStyle(
-                                color: palette.textSecondary,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                              const SizedBox(width: 12),
+                              Text(
+                                item.completed ? 'Visto' : '${item.percent}%',
+                                style: TextStyle(
+                                  color: palette.textSecondary,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 ),
             ],
           ),

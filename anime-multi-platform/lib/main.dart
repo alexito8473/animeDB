@@ -5,6 +5,7 @@ import 'package:anime_multi_platform/ui/data/repositories/admin/admin_repository
 import 'package:anime_multi_platform/ui/data/repositories/catalog/catalog_repository_impl.dart';
 import 'package:anime_multi_platform/ui/data/repositories/media/media_detail_repository_impl.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_featured_media.dart';
+import 'package:anime_multi_platform/ui/domain/usecases/media/get_home_feed.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_media_detail.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_media_page.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_season.dart';
@@ -84,6 +85,7 @@ Future<void> main() async {
       accountRepository: accountRepository,
       adminRepository: adminRepository,
       getFeaturedMedia: GetFeaturedMedia(catalogRepository),
+      getHomeFeed: GetHomeFeed(catalogRepository),
       getMediaPage: GetMediaPage(catalogRepository),
       getMediaDetail: GetMediaDetail(mediaDetailRepository),
       getSeason: GetSeason(mediaDetailRepository),

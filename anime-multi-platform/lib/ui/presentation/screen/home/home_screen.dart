@@ -4,7 +4,13 @@ import 'package:anime_multi_platform/shared/widgets/app_state_views.dart';
 import 'package:anime_multi_platform/ui/presentation/bloc/home/home_bloc.dart';
 import 'package:anime_multi_platform/ui/presentation/bloc/home/home_event.dart';
 import 'package:anime_multi_platform/ui/presentation/bloc/home/home_state.dart';
+import 'package:anime_multi_platform/ui/presentation/widgets/catalog/catalog_shortcuts.dart';
 import 'package:anime_multi_platform/ui/presentation/widgets/catalog/featured_carousel.dart';
+import 'package:anime_multi_platform/ui/presentation/widgets/catalog/home_continue_watching_section.dart';
+import 'package:anime_multi_platform/ui/presentation/widgets/catalog/home_skeleton.dart';
+import 'package:anime_multi_platform/ui/presentation/widgets/catalog/latest_episodes_row.dart';
+import 'package:anime_multi_platform/ui/presentation/widgets/catalog/latest_seasons_row.dart';
+import 'package:anime_multi_platform/ui/presentation/widgets/catalog/upcoming_releases_row.dart';
 import 'package:anime_multi_platform/ui/presentation/widgets/media/media_row.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,16 +22,13 @@ class HomeScreen extends StatelessWidget {
     required this.onSearch,
   });
 
-  final ValueChanged<MediaFormat?> onOpenCatalog;
+  final OpenCatalogCallback onOpenCatalog;
   final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<HomeBloc, HomeState>(
       builder: (context, state) {
-        final wide = MediaQuery.sizeOf(context).width >= 900;
-        final horizontal = wide ? 40.0 : 18.0;
-
         return SafeArea(
           bottom: false,
           child: Column(
@@ -38,7 +41,7 @@ class HomeScreen extends StatelessWidget {
               Expanded(
                 child: switch (state.status) {
                   HomeStatus.initial ||
-                  HomeStatus.loading => const AppLoadingView(),
+                  HomeStatus.loading => const HomeSkeleton(),
                   HomeStatus.failure => AppErrorView(
                     message: state.error ?? 'No se pudo cargar el catálogo.',
                     onRetry: () =>
@@ -46,7 +49,6 @@ class HomeScreen extends StatelessWidget {
                   ),
                   HomeStatus.success => _HomeContent(
                     state: state,
-                    horizontal: horizontal,
                     onOpenCatalog: onOpenCatalog,
                   ),
                 },
@@ -145,15 +147,16 @@ class _NavPill extends StatelessWidget {
 }
 
 class _HomeContent extends StatelessWidget {
-  const _HomeContent({
-    required this.state,
-    required this.horizontal,
-    required this.onOpenCatalog,
-  });
+  const _HomeContent({required this.state, required this.onOpenCatalog});
 
   final HomeState state;
-  final double horizontal;
-  final ValueChanged<MediaFormat?> onOpenCatalog;
+  final OpenCatalogCallback onOpenCatalog;
+
+  SliverToBoxAdapter _section(Widget child) {
+    return SliverToBoxAdapter(
+      child: Padding(padding: const EdgeInsets.only(bottom: 30), child: child),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,10 +164,14 @@ class _HomeContent extends StatelessWidget {
       return AppEmptyView(
         message: 'Todavía no hay títulos publicados en el catálogo.',
         icon: Icons.video_library_outlined,
-        onAction: () => onOpenCatalog(null),
+        onAction: () => onOpenCatalog(),
         actionLabel: 'Abrir catálogo',
       );
     }
+
+    final feed = state.feed;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final horizontal = wide ? 40.0 : 18.0;
 
     return RefreshIndicator(
       color: context.palette.accent,
@@ -177,34 +184,66 @@ class _HomeContent extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           if (state.featured.isNotEmpty)
-            SliverToBoxAdapter(
-              child: FeaturedCarousel(items: state.featured),
+            SliverToBoxAdapter(child: FeaturedCarousel(items: state.featured)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(horizontal, 20, horizontal, 0),
+              child: CatalogShortcuts(
+                stats: feed.stats,
+                onOpenCatalog: onOpenCatalog,
+              ),
             ),
-          if (state.series.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 2),
-                child: MediaRow(
-                  title: 'Series',
-                  items: state.series,
-                  actionLabel: 'Ver todo',
-                  onAction: () => onOpenCatalog(MediaFormat.series),
-                ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 26)),
+          const SliverToBoxAdapter(child: HomeContinueWatchingSection()),
+          if (feed.latestEpisodes.isNotEmpty)
+            _section(LatestEpisodesRow(items: feed.latestEpisodes)),
+          if (feed.latestSeasons.isNotEmpty)
+            _section(LatestSeasonsRow(items: feed.latestSeasons)),
+          if (feed.upcoming.isNotEmpty)
+            _section(UpcomingReleasesRow(items: feed.upcoming)),
+          if (feed.recent.isNotEmpty)
+            _section(
+              MediaRow(
+                title: 'Recién llegados',
+                subtitle: 'Títulos nuevos incorporados al catálogo.',
+                items: feed.recent,
+                actionLabel: 'Explorar catálogo',
+                onAction: () => onOpenCatalog(),
+              ),
+            ),
+          if (state.anime.isNotEmpty)
+            _section(
+              MediaRow(
+                title: 'Anime',
+                subtitle:
+                    'Series, películas y especiales de animación japonesa.',
+                items: state.anime,
+                actionLabel: 'Ver todo',
+                onAction: () => onOpenCatalog(category: MediaCategory.anime),
               ),
             ),
           if (state.movies.isNotEmpty)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 2),
-                child: MediaRow(
-                  title: 'Películas',
-                  items: state.movies,
-                  actionLabel: 'Ver todo',
-                  onAction: () => onOpenCatalog(MediaFormat.movie),
-                ),
+            _section(
+              MediaRow(
+                title: 'Películas',
+                subtitle: 'Largometrajes para una sesión de cine.',
+                items: state.movies,
+                actionLabel: 'Ver todo',
+                onAction: () => onOpenCatalog(format: MediaFormat.movie),
               ),
             ),
-          const SliverToBoxAdapter(child: SizedBox(height: 28)),
+          if (state.series.isNotEmpty)
+            _section(
+              MediaRow(
+                title: 'Series y caricaturas',
+                subtitle: 'Ficción de imagen real y animación occidental.',
+                items: state.series,
+                actionLabel: 'Ver todo',
+                onAction: () => onOpenCatalog(format: MediaFormat.series),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
         ],
       ),
     );

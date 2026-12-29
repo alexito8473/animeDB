@@ -1,0 +1,47 @@
+<app-home-carousel
+  title="Últimos episodios"
+  subtitle="Lo más reciente del catálogo, listo para ver."
+  ariaLabel="Últimos episodios subidos"
+>
+  @for (episode of items(); track episode.mediaId + ':' + episode.seasonNumber + ':' + episode.episodeNumber) {
+    <a
+      class="episode-card"
+      [routerLink]="episodeLink(episode)"
+      [queryParams]="episodeQuery(episode)"
+      [attr.aria-label]="'Ver ' + episode.title + ' de ' + episode.mediaTitle"
+    >
+      <span class="episode-thumb">
+        @if (thumbnailUrl(episode); as thumbnail) {
+          <img
+            [src]="thumbnail"
+            [alt]="episode.title"
+            width="480"
+            height="270"
+            loading="lazy"
+            decoding="async"
+          />
+        } @else {
+          <span class="episode-fallback">{{ episode.mediaTitle }}</span>
+        }
+
+        <span class="episode-shade" aria-hidden="true"></span>
+        <span class="episode-code">{{ episodeCode(episode) }}</span>
+
+        @if (episodeDurationLabel(episode.durationSeconds); as duration) {
+          <span class="episode-duration">{{ duration }}</span>
+        }
+
+        <span class="episode-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 5.5v13l11-6.5z" />
+          </svg>
+        </span>
+      </span>
+
+      <span class="episode-body">
+        <strong>{{ episode.title }}</strong>
+        <span class="episode-meta">{{ episode.mediaTitle }}</span>
+      </span>
+    </a>
+  }
+</app-home-carousel>

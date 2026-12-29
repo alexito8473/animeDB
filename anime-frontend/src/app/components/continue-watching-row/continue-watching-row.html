@@ -1,0 +1,50 @@
+<app-home-carousel
+  title="Seguir viendo"
+  subtitle="Retoma justo donde lo dejaste."
+  ariaLabel="Seguir viendo"
+  link="/cuenta"
+  linkLabel="Mi cuenta"
+>
+  @for (item of items(); track item.mediaId + ':' + (item.episodeId ?? 'movie')) {
+    <a
+      class="continue-card"
+      [routerLink]="resumeCommands(item)"
+      [queryParams]="resumeQueryParams(item)"
+      [attr.aria-label]="ariaLabel(item)"
+    >
+      <span class="continue-poster">
+        @if (posterUrl(item); as poster) {
+          <img
+            [src]="poster"
+            [alt]="item.mediaTitle"
+            width="400"
+            height="600"
+            loading="lazy"
+            decoding="async"
+          />
+        } @else {
+          <span class="continue-fallback">{{ item.mediaTitle }}</span>
+        }
+
+        <span class="continue-shade" aria-hidden="true"></span>
+        <span class="episode-tag">{{ episodeTag(item) }}</span>
+        <span class="percent-tag">{{ progressPercent(item) }}%</span>
+
+        <span class="continue-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 5.5v13l11-6.5z" />
+          </svg>
+        </span>
+
+        <span class="progress-track" aria-hidden="true">
+          <span class="progress-value" [style.width.%]="progressPercent(item)"></span>
+        </span>
+      </span>
+
+      <span class="continue-body">
+        <strong>{{ item.mediaTitle }}</strong>
+        <span class="continue-meta">{{ detailLine(item) }}</span>
+      </span>
+    </a>
+  }
+</app-home-carousel>

@@ -13,15 +13,22 @@ final class CatalogStarted extends CatalogEvent {
   const CatalogStarted({
     this.initialQuery = '',
     this.initialFormat,
+    this.initialCategory,
     this.initialSort = 'title,asc',
   });
 
   final String initialQuery;
   final MediaFormat? initialFormat;
+  final MediaCategory? initialCategory;
   final String initialSort;
 
   @override
-  List<Object?> get props => [initialQuery, initialFormat, initialSort];
+  List<Object?> get props => [
+    initialQuery,
+    initialFormat,
+    initialCategory,
+    initialSort,
+  ];
 }
 
 final class CatalogQueryChanged extends CatalogEvent {
@@ -40,6 +47,25 @@ final class CatalogFormatChanged extends CatalogEvent {
 
   @override
   List<Object?> get props => [format];
+}
+
+final class CatalogCategoryChanged extends CatalogEvent {
+  const CatalogCategoryChanged(this.category);
+
+  final MediaCategory? category;
+
+  @override
+  List<Object?> get props => [category];
+}
+
+final class CatalogFiltersChanged extends CatalogEvent {
+  const CatalogFiltersChanged({this.format, this.category});
+
+  final MediaFormat? format;
+  final MediaCategory? category;
+
+  @override
+  List<Object?> get props => [format, category];
 }
 
 final class CatalogSortChanged extends CatalogEvent {

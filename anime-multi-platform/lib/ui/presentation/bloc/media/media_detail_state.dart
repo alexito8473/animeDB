@@ -10,6 +10,7 @@ class MediaDetailState extends Equatable {
     this.detail,
     this.season,
     this.selectedSeasonNumber,
+    this.selectedEpisodeNumber,
     this.seasonLoading = false,
     this.error,
     this.seasonError,
@@ -21,6 +22,7 @@ class MediaDetailState extends Equatable {
   final MediaDetail? detail;
   final Season? season;
   final int? selectedSeasonNumber;
+  final int? selectedEpisodeNumber;
   final bool seasonLoading;
   final String? error;
   final String? seasonError;
@@ -30,6 +32,7 @@ class MediaDetailState extends Equatable {
     Object? detail = _unset,
     Object? season = _unset,
     Object? selectedSeasonNumber = _unset,
+    Object? selectedEpisodeNumber = _unset,
     bool? seasonLoading,
     Object? error = _unset,
     Object? seasonError = _unset,
@@ -41,6 +44,9 @@ class MediaDetailState extends Equatable {
       selectedSeasonNumber: identical(selectedSeasonNumber, _unset)
           ? this.selectedSeasonNumber
           : selectedSeasonNumber as int?,
+      selectedEpisodeNumber: identical(selectedEpisodeNumber, _unset)
+          ? this.selectedEpisodeNumber
+          : selectedEpisodeNumber as int?,
       seasonLoading: seasonLoading ?? this.seasonLoading,
       error: identical(error, _unset) ? this.error : error as String?,
       seasonError: identical(seasonError, _unset)
@@ -55,6 +61,7 @@ class MediaDetailState extends Equatable {
     detail,
     season,
     selectedSeasonNumber,
+    selectedEpisodeNumber,
     seasonLoading,
     error,
     seasonError,

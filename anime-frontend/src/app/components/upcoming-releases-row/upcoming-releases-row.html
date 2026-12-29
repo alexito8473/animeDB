@@ -1,0 +1,46 @@
+<app-home-carousel
+  title="Próximos estrenos"
+  subtitle="Fechas señaladas para lo que viene."
+  ariaLabel="Próximos estrenos"
+>
+  @for (item of items(); track item.type + ':' + item.mediaId + ':' + (item.seasonNumber ?? 0) + ':' + (item.episodeNumber ?? 0)) {
+    <a
+      class="upcoming-card"
+      [routerLink]="releaseLink(item)"
+      [queryParams]="releaseQuery(item)"
+      [attr.aria-label]="typeLabel(item) + ': ' + item.title"
+    >
+      <span class="upcoming-poster">
+        @if (imageUrl(item); as image) {
+          <img
+            [src]="image"
+            [alt]="item.title"
+            width="400"
+            height="600"
+            loading="lazy"
+            decoding="async"
+          />
+        } @else {
+          <span class="upcoming-fallback">{{ item.title }}</span>
+        }
+
+        <span class="upcoming-shade" aria-hidden="true"></span>
+        <span class="release-type" [class.episode]="item.type === 'EPISODE'">
+          {{ typeLabel(item) }}
+        </span>
+        <span class="release-date" [attr.title]="dateTitle(item)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5.5" width="17" height="15" rx="2.5" />
+            <path d="M8 3.5v4M16 3.5v4M3.5 10.5h17" />
+          </svg>
+          {{ pendingReleaseDateLabel(item.airDate, item.releaseYear) }}
+        </span>
+      </span>
+
+      <span class="upcoming-body">
+        <strong>{{ item.title }}</strong>
+        <span class="upcoming-meta">{{ metaLine(item) }}</span>
+      </span>
+    </a>
+  }
+</app-home-carousel>

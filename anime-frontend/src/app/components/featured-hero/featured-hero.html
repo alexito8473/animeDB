@@ -15,61 +15,91 @@
   <div class="hero-glow"></div>
 
   <div class="hero-inner">
-    <div class="hero-content">
-      <p class="hero-kicker">
-        <span class="kicker-dot"></span>
-        Destacado en AnimeDB
-      </p>
+    <div class="hero-layout">
+      <div class="hero-content">
+        <p class="hero-kicker">
+          <span class="kicker-dot"></span>
+          Destacado en AnimeDB
+        </p>
 
-      <h1>{{ media().title }}</h1>
+        <h1>{{ media().title }}</h1>
 
-      <div class="hero-meta">
-        <span>{{ media().releaseYear || 'Sin año' }}</span>
-        <span>{{ formatLabel(media().format) }}</span>
-        <span>{{ categoryLabel(media().category) }}</span>
-        <span>{{ statusLabel(media().status) }}</span>
-
-        @if (media().durationMinutes) {
-          <span>{{ media().durationMinutes }} min</span>
-        }
-
-        @if (media().episodeCount > 0) {
-          <span>
-            {{ media().episodeCount }}
-            {{ media().episodeCount === 1 ? 'episodio' : 'episodios' }}
+        <div class="hero-meta">
+          <span class="meta-strong">{{ media().releaseYear || 'Sin año' }}</span>
+          <span>{{ formatLabel(media().format) }}</span>
+          <span>{{ categoryLabel(media().category) }}</span>
+          <span class="status-chip" [attr.data-status]="media().status">
+            <span class="status-dot" aria-hidden="true"></span>
+            {{ statusLabel(media().status) }}
           </span>
-        }
 
-        @if (ageLabel(media().minAge); as age) {
-          <span class="age">{{ age }}</span>
-        }
-      </div>
+          @if (media().durationMinutes) {
+            <span>{{ media().durationMinutes }} min</span>
+          }
 
-      <p class="hero-synopsis">
-        {{
-          media().synopsis ||
-            'Explora la ficha completa para descubrir la sinopsis, las temporadas y todos los episodios disponibles.'
-        }}
-      </p>
+          @if (media().episodeCount > 0) {
+            <span>
+              {{ media().episodeCount }}
+              {{ media().episodeCount === 1 ? 'episodio' : 'episodios' }}
+            </span>
+          }
 
-      @if (media().genres.length > 0) {
-        <div class="hero-genres" aria-label="Géneros">
-          @for (genre of media().genres.slice(0, 4); track genre.id) {
-            <span>{{ genre.name }}</span>
+          @if (seasonLabel(); as seasons) {
+            <span>{{ seasons }}</span>
+          }
+
+          @if (ageLabel(media().minAge); as age) {
+            <span class="age">{{ age }}</span>
           }
         </div>
-      }
 
-      <div class="hero-actions">
-        <a [routerLink]="['/media', media().slug]" class="button primary">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5.5v13l11-6.5z" />
-          </svg>
-          Ver ficha
-        </a>
+        <p class="hero-synopsis">
+          {{
+            media().synopsis ||
+              'Explora la ficha completa para descubrir la sinopsis, las temporadas y todos los episodios disponibles.'
+          }}
+        </p>
 
-        <a routerLink="/media" class="button ghost">Explorar catálogo</a>
+        @if (media().genres.length > 0) {
+          <div class="hero-genres" aria-label="Géneros">
+            @for (genre of media().genres.slice(0, 4); track genre.id) {
+              <span>{{ genre.name }}</span>
+            }
+          </div>
+        }
+
+        <div class="hero-actions">
+          <a [routerLink]="['/media', media().slug]" class="button primary">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5.5v13l11-6.5z" />
+            </svg>
+            Ver ficha
+          </a>
+
+          <a routerLink="/media" class="button ghost">
+            Explorar catálogo
+            <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </a>
+        </div>
       </div>
+
+      @if (posterUrl(); as poster) {
+        <aside class="hero-poster" aria-hidden="true">
+          <div class="poster-frame">
+            <img
+              [src]="poster"
+              [alt]="media().title"
+              width="400"
+              height="600"
+              decoding="async"
+            />
+            <span class="poster-vignette"></span>
+            <span class="poster-format">{{ formatLabel(media().format) }}</span>
+          </div>
+        </aside>
+      }
     </div>
   </div>
 

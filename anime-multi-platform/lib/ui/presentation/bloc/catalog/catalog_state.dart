@@ -10,6 +10,7 @@ class CatalogState extends Equatable {
     this.items = const [],
     this.query = '',
     this.format,
+    this.category,
     this.sort = 'title,asc',
     this.page = -1,
     this.totalPages = 0,
@@ -25,6 +26,7 @@ class CatalogState extends Equatable {
   final List<MediaSummary> items;
   final String query;
   final MediaFormat? format;
+  final MediaCategory? category;
   final String sort;
   final int page;
   final int totalPages;
@@ -40,6 +42,7 @@ class CatalogState extends Equatable {
     List<MediaSummary>? items,
     String? query,
     Object? format = _unset,
+    Object? category = _unset,
     String? sort,
     int? page,
     int? totalPages,
@@ -53,6 +56,9 @@ class CatalogState extends Equatable {
       items: items ?? this.items,
       query: query ?? this.query,
       format: identical(format, _unset) ? this.format : format as MediaFormat?,
+      category: identical(category, _unset)
+          ? this.category
+          : category as MediaCategory?,
       sort: sort ?? this.sort,
       page: page ?? this.page,
       totalPages: totalPages ?? this.totalPages,
@@ -71,6 +77,7 @@ class CatalogState extends Equatable {
     items,
     query,
     format,
+    category,
     sort,
     page,
     totalPages,

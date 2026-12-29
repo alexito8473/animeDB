@@ -1,6 +1,7 @@
 import 'package:anime_multi_platform/ui/data/repositories/account/account_repository.dart';
 import 'package:anime_multi_platform/ui/data/repositories/admin/admin_repository.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_featured_media.dart';
+import 'package:anime_multi_platform/ui/domain/usecases/media/get_home_feed.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_media_detail.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_media_page.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_season.dart';
@@ -40,6 +41,7 @@ class AnimeDbApp extends StatelessWidget {
     required this.accountRepository,
     required this.adminRepository,
     required this.getFeaturedMedia,
+    required this.getHomeFeed,
     required this.getMediaPage,
     required this.getMediaDetail,
     required this.getSeason,
@@ -60,6 +62,7 @@ class AnimeDbApp extends StatelessWidget {
   final AccountRepository accountRepository;
   final AdminRepository adminRepository;
   final GetFeaturedMedia getFeaturedMedia;
+  final GetHomeFeed getHomeFeed;
   final GetMediaPage getMediaPage;
   final GetMediaDetail getMediaDetail;
   final GetSeason getSeason;
@@ -90,6 +93,7 @@ class AnimeDbApp extends StatelessWidget {
         RepositoryProvider<AccountRepository>.value(value: accountRepository),
         RepositoryProvider<AdminRepository>.value(value: adminRepository),
         RepositoryProvider<GetFeaturedMedia>.value(value: getFeaturedMedia),
+        RepositoryProvider<GetHomeFeed>.value(value: getHomeFeed),
         RepositoryProvider<GetMediaPage>.value(value: getMediaPage),
         RepositoryProvider<GetMediaDetail>.value(value: getMediaDetail),
         RepositoryProvider<GetSeason>.value(value: getSeason),

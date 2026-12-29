@@ -42,3 +42,51 @@ String ageRating(int? minAge) {
   }
   return minAge == 0 ? 'Todos' : '$minAge+';
 }
+
+const _shortMonths = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+];
+
+/// Formatea una fecha como `31 dic 2026`.
+String formatShortDate(DateTime? date) {
+  if (date == null) {
+    return '';
+  }
+  final local = date.toLocal();
+  final day = local.day.toString().padLeft(2, '0');
+  final month = _shortMonths[local.month - 1];
+  return '$day $month ${local.year}';
+}
+
+/// Formatea una fecha como `31 dic`, sin año.
+String formatDayMonth(DateTime? date) {
+  if (date == null) {
+    return '';
+  }
+  final local = date.toLocal();
+  final day = local.day.toString().padLeft(2, '0');
+  final month = _shortMonths[local.month - 1];
+  return '$day $month';
+}
+
+/// Etiqueta de estreno: fecha exacta, año o «Próximamente».
+String pendingReleaseDateLabel(DateTime? airDate, int? releaseYear) {
+  if (airDate != null) {
+    final label = formatDayMonth(airDate);
+    if (label.isNotEmpty) {
+      return label;
+    }
+  }
+  return releaseYear != null ? '$releaseYear' : 'Próximamente';
+}

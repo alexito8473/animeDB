@@ -2,6 +2,11 @@
   <div class="shortcuts-copy">
     <p class="shortcuts-kicker">Catálogo AnimeDB</p>
     <h2>Explora por categoría</h2>
+    @if (total() > 0) {
+      <p class="shortcuts-summary">
+        {{ total() }} {{ total() === 1 ? 'título disponible' : 'títulos disponibles' }}
+      </p>
+    }
   </div>
 
   <nav class="shortcuts-links" aria-label="Accesos rápidos al catálogo">

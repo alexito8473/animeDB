@@ -13,6 +13,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
     required this.buildEpisodePlayback,
     this.seasonNumber,
     this.episodeNumber,
+    this.startAtSeconds,
   }) : super(const PlayerState()) {
     on<PlayerStarted>(_onStarted);
     on<PlayerRetry>(_onStarted);
@@ -21,6 +22,7 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
   final String slug;
   final int? seasonNumber;
   final int? episodeNumber;
+  final int? startAtSeconds;
 
   final BuildMoviePlayback buildMoviePlayback;
   final BuildEpisodePlayback buildEpisodePlayback;
@@ -35,7 +37,13 @@ class PlayerBloc extends Bloc<PlayerEvent, PlayerState> {
           ? await buildEpisodePlayback(slug, seasonNumber!, episodeNumber!)
           : await buildMoviePlayback(slug);
 
-      emit(PlayerState(status: PlayerStatus.ready, request: request));
+      emit(
+        PlayerState(
+          status: PlayerStatus.ready,
+          request: request,
+          startAtSeconds: startAtSeconds,
+        ),
+      );
     } catch (error) {
       emit(
         PlayerState(

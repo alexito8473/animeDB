@@ -273,8 +273,9 @@ export class SeasonPage implements OnInit {
 
         if (this.pendingEpisodeNumber != null) {
           const episodeNumber = this.pendingEpisodeNumber;
+          const pendingResume = this.resumeAt;
           this.pendingEpisodeNumber = null;
-          this.openEpisode(episodeNumber);
+          this.openEpisode(episodeNumber, { resumeAt: pendingResume, syncUrl: false });
         }
       });
 
@@ -357,6 +358,52 @@ export class SeasonPage implements OnInit {
         this.loadingEpisodes.set(false);
       });
 
+    // Mantiene sincronizado el episodio activo con la URL (?episode= y ?t=)
+    // aunque solo cambien los parámetros de consulta sobre la misma temporada.
+    combineLatest([this.route.paramMap, this.route.queryParamMap])
+      .pipe(
+        map(([params, query]) => ({
+          ...this.parseRouteState(params),
+          episodeNumber: this.parsePositiveInt(query.get('episode')),
+          resumeAt: this.parseResumeSeconds(query.get('t')),
+        })),
+        distinctUntilChanged(
+          (previous, current) =>
+            previous.slug === current.slug &&
+            previous.seasonNumber === current.seasonNumber &&
+            previous.episodeNumber === current.episodeNumber &&
+            previous.resumeAt === current.resumeAt,
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ slug, seasonNumber, episodeNumber, resumeAt }) => {
+        if (
+          slug !== this.slug ||
+          seasonNumber !== this.seasonNumber ||
+          this.loadingMedia()
+        ) {
+          return;
+        }
+
+        if (episodeNumber == null) {
+          if (this.selectedNumber() != null) {
+            this.stopPlayer();
+            this.selectedNumber.set(null);
+            this.selectedEpisode.set(null);
+            this.selectedVideo.set(null);
+            this.resumeAt = 0;
+            this.loadingEpisode.set(false);
+            this.episodeError.set(false);
+          }
+          return;
+        }
+
+        if (this.selectedNumber() === episodeNumber) {
+          return;
+        }
+
+        this.openEpisode(episodeNumber, { resumeAt, syncUrl: false });
+      });
   }
 
   loadMedia(): void {
@@ -688,13 +735,19 @@ export class SeasonPage implements OnInit {
     );
   }
 
-  private openEpisode(episodeNumber: number): void {
+  private openEpisode(
+    episodeNumber: number,
+    options: { resumeAt?: number; syncUrl?: boolean } = {},
+  ): void {
     if (this.selectedNumber() === episodeNumber && this.selectedEpisode()) {
       return;
     }
 
     this.stopPlayer();
-    this.resumeAt = 0;
+    this.resumeAt =
+      Number.isFinite(options.resumeAt) && (options.resumeAt ?? 0) > 0
+        ? (options.resumeAt as number)
+        : 0;
     this.selectedNumber.set(episodeNumber);
     this.selectedEpisode.set(null);
     this.selectedVideo.set(null);
@@ -704,6 +757,17 @@ export class SeasonPage implements OnInit {
     this.lastSavedPosition = -1;
     this.resumeAppliedForKey = '';
     this.episodeRequest$.next(episodeNumber);
+
+    if (options.syncUrl !== false) {
+      void this.router
+        .navigate([], {
+          relativeTo: this.route,
+          queryParams: { episode: episodeNumber, t: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        })
+        .catch(() => undefined);
+    }
   }
 
   private saveProgress(video: HTMLVideoElement, ended: boolean, force: boolean): void {
@@ -755,11 +819,12 @@ export class SeasonPage implements OnInit {
     this.slug = state.slug;
     this.seasonNumber = state.seasonNumber;
 
-    const episodeParam = Number(this.route.snapshot.queryParamMap.get('episode') ?? 0);
-    this.pendingEpisodeNumber = episodeParam > 0 ? episodeParam : null;
-
-    const resumeParam = Number(this.route.snapshot.queryParamMap.get('t') ?? 0);
-    this.resumeAt = Number.isFinite(resumeParam) && resumeParam > 0 ? resumeParam : 0;
+    this.pendingEpisodeNumber = this.parsePositiveInt(
+      this.route.snapshot.queryParamMap.get('episode'),
+    );
+    this.resumeAt = this.parseResumeSeconds(
+      this.route.snapshot.queryParamMap.get('t'),
+    );
 
     this.media.set(null);
     this.season.set(null);
@@ -784,6 +849,16 @@ export class SeasonPage implements OnInit {
       slug: params.get('slug') ?? '',
       seasonNumber: Number.isFinite(rawSeason) && rawSeason > 0 ? Math.floor(rawSeason) : 1,
     };
+  }
+
+  private parsePositiveInt(value: string | null): number | null {
+    const parsed = Number(value ?? 0);
+    return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : null;
+  }
+
+  private parseResumeSeconds(value: string | null): number {
+    const parsed = Number(value ?? 0);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
   }
 
   private parseEpisodeQuery(params: ParamMap, query: ParamMap): EpisodeQueryState {

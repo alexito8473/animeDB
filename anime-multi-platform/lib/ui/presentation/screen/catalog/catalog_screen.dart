@@ -128,6 +128,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
                           CatalogFormatChanged(format),
                         );
                       },
+                      onCategoryChanged: (category) {
+                        context.read<CatalogBloc>().add(
+                          CatalogCategoryChanged(category),
+                        );
+                      },
+                      onResetFilters: () {
+                        context.read<CatalogBloc>().add(
+                          const CatalogFiltersChanged(),
+                        );
+                      },
                       onSortChanged: (sort) {
                         context.read<CatalogBloc>().add(
                           CatalogSortChanged(sort),
@@ -272,6 +282,8 @@ class _CatalogHeader extends StatelessWidget {
     required this.onQueryChanged,
     required this.onClearQuery,
     required this.onFormatChanged,
+    required this.onCategoryChanged,
+    required this.onResetFilters,
     required this.onSortChanged,
   });
 
@@ -282,6 +294,8 @@ class _CatalogHeader extends StatelessWidget {
   final ValueChanged<String> onQueryChanged;
   final VoidCallback onClearQuery;
   final ValueChanged<MediaFormat?> onFormatChanged;
+  final ValueChanged<MediaCategory?> onCategoryChanged;
+  final VoidCallback onResetFilters;
   final ValueChanged<String> onSortChanged;
 
   @override
@@ -377,8 +391,17 @@ class _CatalogHeader extends StatelessWidget {
           children: [
             ChoiceChip(
               label: const Text('Todo'),
-              selected: state.format == null,
-              onSelected: (_) => onFormatChanged(null),
+              selected: state.format == null && state.category == null,
+              onSelected: (_) => onResetFilters(),
+            ),
+            ChoiceChip(
+              label: const Text('Anime'),
+              selected: state.category == MediaCategory.anime,
+              onSelected: (_) => onCategoryChanged(
+                state.category == MediaCategory.anime
+                    ? null
+                    : MediaCategory.anime,
+              ),
             ),
             ChoiceChip(
               label: const Text('Series'),

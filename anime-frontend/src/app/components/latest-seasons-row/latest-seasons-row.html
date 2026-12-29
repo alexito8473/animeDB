@@ -1,0 +1,49 @@
+<app-home-carousel
+  title="Últimas temporadas"
+  subtitle="Temporadas recién añadidas al catálogo."
+  ariaLabel="Últimas temporadas subidas"
+>
+  @for (season of items(); track season.mediaId + ':' + season.seasonNumber) {
+    <a
+      class="season-card"
+      [routerLink]="['/media', season.mediaSlug, 'seasons', season.seasonNumber]"
+      [attr.aria-label]="seasonTitle(season) + ' de ' + season.mediaTitle"
+    >
+      <span class="season-poster">
+        @if (posterUrl(season); as poster) {
+          <img
+            [src]="poster"
+            [alt]="season.mediaTitle"
+            width="400"
+            height="600"
+            loading="lazy"
+            decoding="async"
+          />
+        } @else {
+          <span class="season-fallback">{{ season.mediaTitle }}</span>
+        }
+
+        <span class="season-shade" aria-hidden="true"></span>
+        <span class="season-badge">T{{ season.seasonNumber }}</span>
+        <span class="episode-count">{{ episodeCountLabel(season) }}</span>
+
+        <span class="season-play" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M8 5.5v13l11-6.5z" />
+          </svg>
+        </span>
+      </span>
+
+      <span class="season-body">
+        <strong>{{ seasonTitle(season) }}</strong>
+        <span class="season-meta">{{ season.mediaTitle }}</span>
+        <span class="season-submeta">
+          @if (season.releaseYear) {
+            {{ season.releaseYear }} ·
+          }
+          {{ episodeCountLabel(season) }}
+        </span>
+      </span>
+    </a>
+  }
+</app-home-carousel>

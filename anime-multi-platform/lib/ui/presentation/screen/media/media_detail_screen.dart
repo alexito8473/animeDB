@@ -501,11 +501,7 @@ class _Backdrop extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [
-                Color(0x99000000),
-                Color(0x22000000),
-                Color(0xFF141414),
-              ],
+              colors: [Color(0x99000000), Color(0x22000000), Color(0xFF141414)],
               stops: [0, 0.45, 1],
             ),
           ),
@@ -539,10 +535,21 @@ class _PrimaryAction extends StatelessWidget {
     final season = state.season;
     Episode? playableEpisode;
     if (!state.seasonLoading && season != null) {
-      for (final episode in season.episodes) {
-        if (episode.isPlayable) {
-          playableEpisode = episode;
-          break;
+      final selected = state.selectedEpisodeNumber;
+      if (selected != null) {
+        for (final episode in season.episodes) {
+          if (episode.episodeNumber == selected && episode.isPlayable) {
+            playableEpisode = episode;
+            break;
+          }
+        }
+      }
+      if (playableEpisode == null) {
+        for (final episode in season.episodes) {
+          if (episode.isPlayable) {
+            playableEpisode = episode;
+            break;
+          }
         }
       }
     }
@@ -803,6 +810,8 @@ class _SeasonBody extends StatelessWidget {
                 child: EpisodeTile(
                   episode: episode,
                   watched: user?.episode(episode.id)?.completed ?? false,
+                  highlighted:
+                      state.selectedEpisodeNumber == episode.episodeNumber,
                   onPlay: episode.isPlayable
                       ? () => context.push(
                           '/watch/${Uri.encodeComponent(slug)}/${season.seasonNumber}/${episode.episodeNumber}',

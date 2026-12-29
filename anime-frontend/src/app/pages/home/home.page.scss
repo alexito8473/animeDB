@@ -6,9 +6,32 @@
 }
 
 .home-container {
+  position: relative;
+  isolation: isolate;
   width: min(var(--max-width), 100%);
   margin: 0 auto;
-  padding: 34px clamp(16px, 4vw, 48px) 80px;
+  padding: 34px clamp(16px, 4vw, 48px) 88px;
+}
+
+.home-ambient {
+  position: absolute;
+  z-index: -1;
+  top: -40px;
+  right: 0;
+  left: 0;
+  height: 520px;
+  background:
+    radial-gradient(
+      ellipse 55% 70% at 8% 0%,
+      color-mix(in srgb, var(--accent) 8%, transparent),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 45% 65% at 92% 18%,
+      color-mix(in srgb, #6b5cff 7%, transparent),
+      transparent 70%
+    );
+  pointer-events: none;
 }
 
 /* =========================================
@@ -90,7 +113,11 @@
 
 @media (max-width: 700px) {
   .home-container {
-    padding: 25px 16px 58px;
+    padding: 25px 16px 62px;
+  }
+
+  .home-ambient {
+    height: 320px;
   }
 
   .state-message {

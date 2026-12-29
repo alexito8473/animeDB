@@ -14,6 +14,8 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
     on<CatalogStarted>(_onStarted);
     on<CatalogQueryChanged>(_onQueryChanged);
     on<CatalogFormatChanged>(_onFormatChanged);
+    on<CatalogCategoryChanged>(_onCategoryChanged);
+    on<CatalogFiltersChanged>(_onFiltersChanged);
     on<CatalogSortChanged>(_onSortChanged);
     on<CatalogReloadRequested>(_onReloadRequested);
     on<CatalogNextPageRequested>(_onNextPageRequested);
@@ -25,6 +27,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   Timer? _searchDebounce;
   String _query = '';
   MediaFormat? _format;
+  MediaCategory? _category;
   String _sort = 'title,asc';
   int _requestToken = 0;
   bool _loadingMore = false;
@@ -41,6 +44,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   ) async {
     _query = event.initialQuery;
     _format = event.initialFormat;
+    _category = event.initialCategory;
     _sort = event.initialSort;
     await _loadFirstPage(emit);
   }
@@ -59,6 +63,25 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
     Emitter<CatalogState> emit,
   ) async {
     _format = event.format;
+    _searchDebounce?.cancel();
+    await _loadFirstPage(emit);
+  }
+
+  Future<void> _onCategoryChanged(
+    CatalogCategoryChanged event,
+    Emitter<CatalogState> emit,
+  ) async {
+    _category = event.category;
+    _searchDebounce?.cancel();
+    await _loadFirstPage(emit);
+  }
+
+  Future<void> _onFiltersChanged(
+    CatalogFiltersChanged event,
+    Emitter<CatalogState> emit,
+  ) async {
+    _format = event.format;
+    _category = event.category;
     _searchDebounce?.cancel();
     await _loadFirstPage(emit);
   }
@@ -104,6 +127,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
       final page = await getMediaPage(
         query: _query,
         format: _format,
+        category: _category,
         page: state.page + 1,
         size: 24,
         sort: _sort,
@@ -150,6 +174,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
         status: CatalogStatus.loading,
         query: _query,
         format: _format,
+        category: _category,
         sort: _sort,
       ),
     );
@@ -158,6 +183,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
       final page = await getMediaPage(
         query: _query,
         format: _format,
+        category: _category,
         page: 0,
         size: 24,
         sort: _sort,
@@ -172,6 +198,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
           items: page.items,
           query: _query,
           format: _format,
+          category: _category,
           sort: _sort,
           page: page.page,
           totalPages: page.totalPages,
@@ -187,6 +214,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
           status: CatalogStatus.failure,
           query: _query,
           format: _format,
+          category: _category,
           sort: _sort,
           error: messageFromError(error),
         ),

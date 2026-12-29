@@ -12,6 +12,7 @@ import 'package:anime_multi_platform/shared/player/presentation/playback_session
 import 'package:anime_multi_platform/ui/data/repositories/account/account_repository.dart';
 import 'package:anime_multi_platform/ui/data/repositories/admin/admin_repository.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_featured_media.dart';
+import 'package:anime_multi_platform/ui/domain/usecases/media/get_home_feed.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_media_detail.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_media_page.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_season.dart';
@@ -24,6 +25,8 @@ import 'package:mocktail/mocktail.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockGetFeaturedMedia extends Mock implements GetFeaturedMedia {}
+
+class _MockGetHomeFeed extends Mock implements GetHomeFeed {}
 
 class _MockGetMediaPage extends Mock implements GetMediaPage {}
 
@@ -75,6 +78,7 @@ void main() {
         accountRepository: accountRepository,
         adminRepository: adminRepository,
         getFeaturedMedia: _MockGetFeaturedMedia(),
+        getHomeFeed: _MockGetHomeFeed(),
         getMediaPage: _MockGetMediaPage(),
         getMediaDetail: _MockGetMediaDetail(),
         getSeason: _MockGetSeason(),

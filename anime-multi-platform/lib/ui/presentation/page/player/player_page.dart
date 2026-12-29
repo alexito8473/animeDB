@@ -12,11 +12,13 @@ class PlayerPage extends StatelessWidget {
     required this.slug,
     this.seasonNumber,
     this.episodeNumber,
+    this.startAtSeconds,
   });
 
   final String slug;
   final int? seasonNumber;
   final int? episodeNumber;
+  final int? startAtSeconds;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +27,7 @@ class PlayerPage extends StatelessWidget {
         slug: slug,
         seasonNumber: seasonNumber,
         episodeNumber: episodeNumber,
+        startAtSeconds: startAtSeconds,
         buildMoviePlayback: context.read<BuildMoviePlayback>(),
         buildEpisodePlayback: context.read<BuildEpisodePlayback>(),
       )..add(const PlayerStarted()),

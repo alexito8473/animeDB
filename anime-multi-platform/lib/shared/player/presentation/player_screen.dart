@@ -34,11 +34,16 @@ class PlayerScreen extends StatefulWidget {
     required this.request,
     required this.settings,
     this.subtitleLoader,
+    this.initialPosition,
   });
 
   final PlaybackRequest request;
   final PlayerSettings settings;
   final SubtitleLoader? subtitleLoader;
+
+  /// Posición inicial explícita (por ejemplo, `?t=` al reanudar desde el
+  /// inicio). Tiene prioridad sobre el progreso guardado.
+  final Duration? initialPosition;
 
   @override
   State<PlayerScreen> createState() => _PlayerScreenState();
@@ -167,14 +172,17 @@ class _PlayerScreenState extends State<PlayerScreen>
       });
       return;
     }
-    Duration? saved = await _progressStore.read(widget.request.resumeKey);
-    if (!mounted) {
-      return;
-    }
+    Duration? saved = widget.initialPosition;
     if (saved == null) {
-      saved = await _loadServerResume();
+      saved = await _progressStore.read(widget.request.resumeKey);
       if (!mounted) {
         return;
+      }
+      if (saved == null) {
+        saved = await _loadServerResume();
+        if (!mounted) {
+          return;
+        }
       }
     }
     await _open(source, startAt: _resolveStartPosition(source, saved));
@@ -872,7 +880,10 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   Future<void> _confirmExit() async {
     _persistProgress();
-    if (!_completed && _error == null && _source != null && context.read<PlayerPreferences>().activeMiniPlayer) {
+    if (!_completed &&
+        _error == null &&
+        _source != null &&
+        context.read<PlayerPreferences>().activeMiniPlayer) {
       _handOffToMiniPlayer();
     }
     if (context.canPop()) {

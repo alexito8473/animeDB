@@ -1,6 +1,7 @@
 import 'package:anime_multi_platform/shared/domain/media_enums.dart';
 import 'package:anime_multi_platform/shared/widgets/app_scaffold.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_featured_media.dart';
+import 'package:anime_multi_platform/ui/domain/usecases/media/get_home_feed.dart';
 import 'package:anime_multi_platform/ui/domain/usecases/media/get_media_page.dart';
 import 'package:anime_multi_platform/ui/presentation/bloc/catalog/catalog_bloc.dart';
 import 'package:anime_multi_platform/ui/presentation/bloc/catalog/catalog_event.dart';
@@ -40,6 +41,7 @@ class _HomePageState extends State<HomePage> {
     _homeBloc = HomeBloc(
       getFeaturedMedia: context.read<GetFeaturedMedia>(),
       getMediaPage: context.read<GetMediaPage>(),
+      getHomeFeed: context.read<GetHomeFeed>(),
     )..add(const HomeStarted());
     _catalogBloc = CatalogBloc(getMediaPage: context.read<GetMediaPage>());
   }
@@ -72,22 +74,34 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  void _openCatalog({MediaFormat? format}) {
-    _startCatalog(format: format);
+  void _openCatalog({MediaFormat? format, MediaCategory? category}) {
+    _startCatalog(format: format, category: category, applyFilters: true);
     setState(() {
       _selectedIndex = 1;
       _visitedTabs.add(1);
     });
   }
 
-  void _startCatalog({MediaFormat? format}) {
+  void _startCatalog({
+    MediaFormat? format,
+    MediaCategory? category,
+    bool applyFilters = false,
+  }) {
     if (!_catalogStarted) {
       _catalogStarted = true;
-      _catalogBloc.add(CatalogStarted(initialFormat: format));
+      _catalogBloc.add(
+        CatalogStarted(initialFormat: format, initialCategory: category),
+      );
       return;
     }
-    if (format != null && _catalogBloc.state.format != format) {
-      _catalogBloc.add(CatalogFormatChanged(format));
+    if (!applyFilters) {
+      return;
+    }
+    final state = _catalogBloc.state;
+    if (state.format != format || state.category != category) {
+      _catalogBloc.add(
+        CatalogFiltersChanged(format: format, category: category),
+      );
     }
   }
 
@@ -113,7 +127,7 @@ class _HomePageState extends State<HomePage> {
             index: _selectedIndex,
             children: [
               HomeScreen(
-                onOpenCatalog: (format) => _openCatalog(format: format),
+                onOpenCatalog: _openCatalog,
                 onSearch: () => _openCatalog(),
               ),
               if (_visitedTabs.contains(1))

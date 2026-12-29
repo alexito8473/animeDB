@@ -19,6 +19,8 @@ class MediaDetailBloc extends Bloc<MediaDetailEvent, MediaDetailState> {
   final GetSeason getSeason;
 
   String? _slug;
+  int? _requestedSeasonNumber;
+  int? _requestedEpisodeNumber;
   int _requestToken = 0;
 
   Future<void> _onStarted(
@@ -26,6 +28,8 @@ class MediaDetailBloc extends Bloc<MediaDetailEvent, MediaDetailState> {
     Emitter<MediaDetailState> emit,
   ) async {
     _slug = event.slug;
+    _requestedSeasonNumber = event.seasonNumber;
+    _requestedEpisodeNumber = event.episodeNumber;
     final token = ++_requestToken;
     emit(const MediaDetailState(status: MediaDetailStatus.loading));
 
@@ -35,18 +39,35 @@ class MediaDetailBloc extends Bloc<MediaDetailEvent, MediaDetailState> {
         return;
       }
 
-      final firstSeason = detail.seasons.isEmpty ? null : detail.seasons.first;
+      int? initialSeasonNumber;
+      if (event.seasonNumber != null) {
+        for (final season in detail.seasons) {
+          if (season.seasonNumber == event.seasonNumber) {
+            initialSeasonNumber = season.seasonNumber;
+            break;
+          }
+        }
+      }
+      initialSeasonNumber ??= detail.seasons.isEmpty
+          ? null
+          : detail.seasons.first.seasonNumber;
+      final initialEpisodeNumber =
+          event.seasonNumber == null ||
+              initialSeasonNumber == event.seasonNumber
+          ? event.episodeNumber
+          : null;
       emit(
         MediaDetailState(
           status: MediaDetailStatus.success,
           detail: detail,
-          selectedSeasonNumber: firstSeason?.seasonNumber,
-          seasonLoading: firstSeason != null,
+          selectedSeasonNumber: initialSeasonNumber,
+          selectedEpisodeNumber: initialEpisodeNumber,
+          seasonLoading: initialSeasonNumber != null,
         ),
       );
 
-      if (firstSeason != null) {
-        await _loadSeason(firstSeason.seasonNumber, token, emit);
+      if (initialSeasonNumber != null) {
+        await _loadSeason(initialSeasonNumber, token, emit);
       }
     } catch (error) {
       if (token != _requestToken) {
@@ -74,6 +95,7 @@ class MediaDetailBloc extends Bloc<MediaDetailEvent, MediaDetailState> {
     emit(
       state.copyWith(
         selectedSeasonNumber: event.seasonNumber,
+        selectedEpisodeNumber: null,
         seasonLoading: true,
         seasonError: null,
       ),
@@ -90,7 +112,13 @@ class MediaDetailBloc extends Bloc<MediaDetailEvent, MediaDetailState> {
     if (slug == null) {
       return;
     }
-    add(MediaDetailStarted(slug));
+    add(
+      MediaDetailStarted(
+        slug,
+        seasonNumber: _requestedSeasonNumber,
+        episodeNumber: _requestedEpisodeNumber,
+      ),
+    );
   }
 
   Future<void> _onSeasonRetry(

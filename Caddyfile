@@ -42,11 +42,15 @@
 	# Vídeo local servido directamente desde el volumen de medios.
 	# Spring solo devuelve un 302 a esta ruta; los bytes y los Range los
 	# gestiona Caddy con sendfile, ETag y 304.
-	@media path /media/*
-	header @media {
+	# Solo se sirven archivos reales (con extensión de medio): las páginas
+	# públicas de Angular (/media/<slug> y /media/<slug>/seasons/<n>) deben
+	# llegar al frontend aunque se abran en otra pestaña o se recarguen.
+	@mediaFile path_regexp (?i)^/media/.+\.(mp4|m4v|webm|mkv|mov|avi|mp3|m4a|aac|ogg|wav|flac|vtt|srt|ass|ssa|jpg|jpeg|png|webp|gif|avif|svg|ico)$
+	header @mediaFile {
 		Cache-Control "public, max-age=3600"
 	}
-	handle_path /media/* {
+	handle @mediaFile {
+		uri strip_prefix /media
 		root * /srv/media
 		file_server
 	}

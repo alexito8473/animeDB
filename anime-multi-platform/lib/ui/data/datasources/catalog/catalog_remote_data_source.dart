@@ -9,6 +9,19 @@ class CatalogRemoteDataSource {
 
   final ApiClient _client;
 
+  Future<HomeFeedModel> home({int limit = 12}) async {
+    final response = await _client.get<Map<String, dynamic>>(
+      'api/home',
+      queryParameters: {'limit': limit},
+    );
+
+    final data = response.data;
+    if (data == null) {
+      throw const ApiException('El servidor devolvió una respuesta vacía.');
+    }
+    return HomeFeedModel.fromJson(data);
+  }
+
   Future<List<MediaSummaryModel>> featured({int limit = 8}) async {
     final response = await _client.get<List<dynamic>>(
       'api/media/featured',
