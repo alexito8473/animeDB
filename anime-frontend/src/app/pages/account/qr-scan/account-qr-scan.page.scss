@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  color: var(--text);
+}
+
+.qr-scan-page {
+  width: min(900px, 100%);
+  margin: 0 auto;
+  padding: 28px clamp(16px, 4vw, 48px) 72px;
+}
+
+.qr-back-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--accent);
+  }
+}

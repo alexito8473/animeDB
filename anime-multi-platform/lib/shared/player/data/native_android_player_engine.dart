@@ -16,19 +16,29 @@ import 'player_engine.dart';
 /// Soporta Media3 (`ExoPlayer`) como motor principal y `MediaPlayer` como
 /// alternativa o respaldo automático mediante Pigeon (`pigeons/native_player.dart`).
 class NativeAndroidPlayerEngine extends PlayerEngine {
+  /// Código que envía ExoPlayer cuando ya agotó todos los decodificadores.
+  static const int _decoderRecoveryFailedCode = -7001;
+
+  /// Aviso nativo de que no llegó la superficie `SurfaceView` a tiempo.
+  static const int _surfaceFallbackCode = -7002;
+
   NativeAndroidPlayerEngine(
     super.settings, {
     DisplayModeService? displayModeService,
     NativePlayerHostApi? hostApi,
     Stream<NativePlayerEvent>? events,
     NativePlayerEngineType? preferredEngine,
+    NativeVideoOutput? videoOutput,
     this.enableFallbackEngine = true,
     int? bufferSeconds,
   }) : preferredEngine = preferredEngine ?? _resolveEngine(settings),
        bufferSeconds = bufferSeconds ?? settings.bufferSeconds,
        _displayModeService = displayModeService ?? DisplayModeService(),
        _api = hostApi ?? NativePlayerHostApi(),
-       _eventStream = events ?? streamPlayerEvents();
+       _eventStream = events ?? streamPlayerEvents(),
+       _videoOutput = ValueNotifier(
+         videoOutput ?? NativeVideoOutput.nativeSurface,
+       );
 
   final NativePlayerHostApi _api;
   final Stream<NativePlayerEvent> _eventStream;
@@ -60,6 +70,7 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
   final ValueNotifier<String?> _selectedAudioTrackId = ValueNotifier(null);
   final ValueNotifier<String?> _selectedSubtitleTrackId = ValueNotifier(null);
   final ValueNotifier<int?> _textureId = ValueNotifier(null);
+  final ValueNotifier<NativeVideoOutput> _videoOutput;
 
   bool _disposed = false;
   bool _textureRequested = false;
@@ -115,15 +126,10 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
 
   @override
   Widget buildSurface() {
-    return ValueListenableBuilder<int?>(
-      valueListenable: _textureId,
-      builder: (context, textureId, _) {
-        // El id 0 es una textura válida: Flutter empieza a numerarlas en 0.
-        if (textureId != null && textureId >= 0) {
-          return Texture(textureId: textureId);
-        }
-        if (textureId == -1) {
-          // Respaldo para motores de Flutter sin SurfaceProducer.
+    return ValueListenableBuilder<NativeVideoOutput>(
+      valueListenable: _videoOutput,
+      builder: (context, output, _) {
+        if (output == NativeVideoOutput.nativeSurface) {
           return ColoredBox(
             color: const Color(0xFF000000),
             child: AndroidView(
@@ -133,7 +139,16 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
             ),
           );
         }
-        return const ColoredBox(color: Color(0xFF000000));
+        return ValueListenableBuilder<int?>(
+          valueListenable: _textureId,
+          builder: (context, textureId, _) {
+            // El id 0 es válido: Flutter empieza a numerar texturas en 0.
+            if (textureId != null && textureId >= 0) {
+              return Texture(textureId: textureId);
+            }
+            return const ColoredBox(color: Color(0xFF000000));
+          },
+        );
       },
     );
   }
@@ -178,9 +193,15 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
     _selectedSubtitleTrackId.value = null;
 
     _ensureListening();
-    await _ensureTexture();
-    if (_disposed) {
-      return;
+    if (_videoOutput.value == NativeVideoOutput.flutterTexture) {
+      await _ensureTexture();
+      if (_disposed) {
+        return;
+      }
+      // Si el motor de Flutter no ofrece texturas, se usa la vista nativa.
+      if ((_textureId.value ?? -1) < 0) {
+        _videoOutput.value = NativeVideoOutput.nativeSurface;
+      }
     }
 
     final waitForDisplayMode =
@@ -205,6 +226,7 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
           prefer1080p: settings.prefer1080p,
           engine: engineType,
           bufferSeconds: bufferSeconds.clamp(5, 120),
+          output: _videoOutput.value,
           decoderName: settings.androidDecoder,
         ),
       );
@@ -345,9 +367,11 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
       case NativePlayerEventType.tracks:
         _applyTracks(event.tracks);
       case NativePlayerEventType.error:
-        if (_tryFallbackEngine()) {
+        if (event.extra == _decoderRecoveryFailedCode &&
+            _tryFallbackEngine(allowAfterPrepared: true)) {
           return;
         }
+        _cancelAutoPlay();
         final message = event.message?.trim();
         _handleNativeFailure(
           'No se pudo reproducir el vídeo. Comprueba que el servidor '
@@ -355,12 +379,41 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
           '${message == null || message.isEmpty ? 'Error desconocido' : message}',
         );
       case NativePlayerEventType.info:
+        if (event.extra == _surfaceFallbackCode) {
+          _activateTextureFallback();
+        }
         debugPrint('NativeAndroidPlayerEngine: ${event.message}');
     }
   }
 
-  bool _tryFallbackEngine() {
-    if (!enableFallbackEngine || _fallbackAttempted || _isPrepared) {
+  void _activateTextureFallback() {
+    if (_disposed || _videoOutput.value == NativeVideoOutput.flutterTexture) {
+      return;
+    }
+    debugPrint(
+      'NativeAndroidPlayerEngine: SurfaceView no disponible; '
+      'se usa textura Flutter',
+    );
+    _videoOutput.value = NativeVideoOutput.flutterTexture;
+    unawaited(
+      _ensureTexture().then((_) {
+        if (_disposed) {
+          return;
+        }
+        if ((_textureId.value ?? -1) < 0) {
+          _handleNativeFailure(
+            'No se pudo crear una superficie de vídeo compatible.',
+          );
+        }
+      }),
+    );
+  }
+
+  bool _tryFallbackEngine({bool allowAfterPrepared = false}) {
+    if (!enableFallbackEngine || _fallbackAttempted) {
+      return false;
+    }
+    if (_isPrepared && !allowAfterPrepared) {
       return false;
     }
     final uri = _currentUri;
@@ -371,15 +424,16 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
     _activeEngineType = _activeEngineType == NativePlayerEngineType.exoPlayer
         ? NativePlayerEngineType.mediaPlayer
         : NativePlayerEngineType.exoPlayer;
+    final currentPosition = _position.value;
+    final restartAt = currentPosition > Duration.zero
+        ? currentPosition
+        : _currentStartAt;
     debugPrint(
-      'NativeAndroidPlayerEngine: cambiando a motor de respaldo $_activeEngineType',
+      'NativeAndroidPlayerEngine: cambiando a motor de respaldo '
+      '$_activeEngineType',
     );
     unawaited(
-      _openWithEngine(
-        uri,
-        engineType: _activeEngineType,
-        startAt: _currentStartAt,
-      ),
+      _openWithEngine(uri, engineType: _activeEngineType, startAt: restartAt),
     );
     return true;
   }
@@ -677,5 +731,6 @@ class NativeAndroidPlayerEngine extends PlayerEngine {
     _selectedAudioTrackId.dispose();
     _selectedSubtitleTrackId.dispose();
     _textureId.dispose();
+    _videoOutput.dispose();
   }
 }

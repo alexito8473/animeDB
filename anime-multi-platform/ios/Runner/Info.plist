@@ -26,6 +26,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>AnimeDB usa la cámara para escanear códigos QR de inicio de sesión.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- El servidor autohospedado suele usar HTTP en la red local. -->

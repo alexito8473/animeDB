@@ -1,0 +1,84 @@
+<section class="qr-scanner" [attr.aria-label]="title()">
+  <header class="qr-scanner-head">
+    <p class="qr-scanner-eyebrow">
+      ANIMEDB · {{ isAccount() ? 'CUENTA' : 'ADMINISTRACIÓN' }}
+    </p>
+    <h1>{{ title() }}</h1>
+    <p class="qr-scanner-instructions">{{ instructions() }}</p>
+    <p class="qr-scanner-hint">Solo autoriza códigos de pantallas de confianza.</p>
+  </header>
+
+  @if (approvedState()) {
+    <div class="qr-scanner-success" role="status">
+      <span class="qr-success-icon" aria-hidden="true">✓</span>
+      <h2>{{ successTitle() }}</h2>
+      <p>{{ successMessage() }}</p>
+      <a class="qr-primary" [routerLink]="backLink()">Volver</a>
+    </div>
+  } @else {
+    <div class="qr-scanner-stage">
+      <video
+        #video
+        class="qr-camera-video"
+        [class.active]="running()"
+        playsinline
+        muted
+        [attr.aria-hidden]="!running()"
+      ></video>
+      <div class="qr-scanner-frame" aria-hidden="true"></div>
+      @if (starting()) {
+        <div class="qr-scanner-overlay" role="status" aria-live="polite">
+          <span class="qr-spinner" aria-hidden="true"></span>
+          <span>Activando cámara…</span>
+        </div>
+      } @else if (!running()) {
+        <div class="qr-scanner-overlay qr-scanner-idle">
+          <span>Cámara desactivada</span>
+        </div>
+      }
+    </div>
+
+    @if (errorMessage()) {
+      <p class="qr-scanner-error" role="alert">{{ errorMessage() }}</p>
+    }
+    @if (notice()) {
+      <p class="qr-scanner-notice" role="status">{{ notice() }}</p>
+    }
+
+    @if (!running() && !starting()) {
+      <button type="button" class="qr-primary" (click)="startCamera()">
+        Activar cámara
+      </button>
+    }
+
+    @if (pendingCode()) {
+      <div
+        class="qr-confirm"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="qr-confirm-title"
+      >
+        <h2 id="qr-confirm-title">¿Autorizar inicio de sesión?</h2>
+        <p>{{ pendingQuestion() }}</p>
+        <div class="qr-confirm-actions">
+          <button
+            type="button"
+            class="qr-secondary"
+            [disabled]="busy()"
+            (click)="cancelPending()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="qr-primary"
+            [disabled]="busy()"
+            (click)="confirmApprove()"
+          >
+            {{ busy() ? 'Autorizando…' : 'Autorizar' }}
+          </button>
+        </div>
+      </div>
+    }
+  }
+</section>

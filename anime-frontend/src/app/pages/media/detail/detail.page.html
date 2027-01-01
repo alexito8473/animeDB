@@ -53,7 +53,7 @@
                 <span class="badge solid">{{ formatLabel(data.format) }}</span>
                 <span class="badge outline">{{ categoryLabel(data.category) }}</span>
                 @if (data.featured) {
-                  <span class="badge outline">Destacado</span>
+                  <span class="badge outline featured">Destacado</span>
                 }
               </div>
 
@@ -64,9 +64,20 @@
               }
 
               <div class="meta-line">
-                <span>{{ data.releaseYear || 'Año desconocido' }}</span>
+                @if (data.releaseYear) {
+                  <span>
+                    {{ data.releaseYear }}
+                    @if (data.endYear && data.endYear !== data.releaseYear) {
+                      – {{ data.endYear }}
+                    }
+                  </span>
+                } @else {
+                  <span>Año desconocido</span>
+                }
                 <span>{{ statusLabel(data.status) }}</span>
-                <span class="age">+{{ data.minAge ?? 0 }}</span>
+                @if (data.minAge !== null && data.minAge !== undefined) {
+                  <span class="age">{{ data.minAge <= 0 ? 'TP' : '+' + data.minAge }}</span>
+                }
                 @if (durationLabel(data.durationMinutes); as duration) {
                   <span>{{ duration }}</span>
                 }
@@ -84,14 +95,33 @@
               @if (data.genres.length > 0) {
                 <div class="genre-list">
                   @for (genre of data.genres; track genre.id) {
-                    <span>{{ genre.name }}</span>
+                    <a
+                      class="genre-chip"
+                      routerLink="/media"
+                      [queryParams]="{ q: genre.name }"
+                      [attr.aria-label]="'Ver títulos del género ' + genre.name"
+                    >
+                      {{ genre.name }}
+                    </a>
                   }
                 </div>
               }
 
-              <p class="synopsis">
-                {{ data.synopsis || 'Todavía no hay una sinopsis disponible para este título.' }}
-              </p>
+              <div class="synopsis-block">
+                <p class="synopsis" [class.expanded]="synopsisExpanded()">
+                  {{ data.synopsis || 'Todavía no hay una sinopsis disponible para este título.' }}
+                </p>
+                @if (hasLongSynopsis()) {
+                  <button
+                    type="button"
+                    class="synopsis-toggle"
+                    [attr.aria-expanded]="synopsisExpanded()"
+                    (click)="toggleSynopsis()"
+                  >
+                    {{ synopsisExpanded() ? 'Leer menos' : 'Leer sinopsis completa' }}
+                  </button>
+                }
+              </div>
 
               @if (data.studio || data.country) {
                 <p class="production">
@@ -122,7 +152,70 @@
                     Ver temporadas
                   </button>
                 }
+                @if (trailerLink(); as trailer) {
+                  <a
+                    class="button ghost"
+                    [href]="trailer"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M8 5.5v13l11-6.5z" />
+                    </svg>
+                    Tráiler
+                  </a>
+                }
+                <button type="button" class="button ghost" (click)="share()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M18 16.1a3 3 0 0 0-2 .8l-7.1-4.1a3 3 0 0 0 0-1.6L15.9 7a3 3 0 1 0-1-2.2l-7.1 4.2a3 3 0 1 0 0 5.9l7.2 4.2a3 3 0 1 0 3-3z"
+                    />
+                  </svg>
+                  Compartir
+                </button>
               </div>
+
+              @if (session() && episodeProgress(); as progress) {
+                <div class="progress-panel">
+                  <div class="progress-copy">
+                    <span class="progress-title">Tu progreso</span>
+                    <strong>{{ progress.watched }} de {{ progress.total }} episodios</strong>
+                    <span class="progress-percent">{{ progress.percent }}%</span>
+                  </div>
+                  <div
+                    class="progress-track"
+                    role="progressbar"
+                    aria-label="Episodios completados"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    [attr.aria-valuenow]="progress.percent"
+                  >
+                    <span [style.width.%]="progress.percent"></span>
+                  </div>
+                </div>
+              }
+
+              @if (session() && !data.seasons?.length) {
+                @if (watchProgress(); as progress) {
+                  <div class="progress-panel">
+                    <div class="progress-copy">
+                      <span class="progress-title">Continuar viendo</span>
+                      <strong>{{ progress.position }} de {{ progress.duration }}</strong>
+                      <span class="progress-percent">{{ progress.percent }}%</span>
+                    </div>
+                    <div
+                      class="progress-track"
+                      role="progressbar"
+                      aria-label="Progreso de reproducción"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      [attr.aria-valuenow]="progress.percent"
+                    >
+                      <span [style.width.%]="progress.percent"></span>
+                    </div>
+                  </div>
+                }
+              }
 
               <div class="user-tools">
                 @if (session()) {
@@ -130,6 +223,7 @@
                     type="button"
                     class="tool-button"
                     [class.active]="userState()?.favorite"
+                    [attr.aria-pressed]="userState()?.favorite ?? false"
                     [disabled]="stateBusy()"
                     (click)="toggleFavorite()"
                   >
@@ -141,6 +235,7 @@
                     type="button"
                     class="tool-button"
                     [class.active]="userState()?.watched"
+                    [attr.aria-pressed]="userState()?.watched ?? false"
                     [disabled]="stateBusy()"
                     (click)="toggleWatched()"
                   >
@@ -148,7 +243,7 @@
                     {{ userState()?.watched ? 'Visto' : 'Marcar visto' }}
                   </button>
 
-                  <div class="rating-control" aria-label="Tu valoración">
+                  <div class="rating-control" role="group" aria-label="Tu valoración">
                     <span class="rating-label">Tu nota</span>
                     @for (value of stars; track value) {
                       <button
@@ -157,6 +252,7 @@
                         [class.filled]="value <= (userState()?.rating ?? 0)"
                         [disabled]="stateBusy()"
                         [attr.aria-label]="value + ' de 5 estrellas'"
+                        [attr.aria-pressed]="(userState()?.rating ?? 0) === value"
                         (click)="rate(value)"
                       >
                         ★
@@ -179,6 +275,16 @@
       </section>
 
       <div class="detail-content">
+        @if (sectionLinks().length > 1) {
+          <nav class="section-nav" aria-label="Secciones del título">
+            @for (link of sectionLinks(); track link.id) {
+              <button type="button" class="section-link" (click)="scrollTo(link.id)">
+                {{ link.label }}
+              </button>
+            }
+          </nav>
+        }
+
         @if (data.videos?.length) {
           <section class="content-section" id="player">
             <div class="section-heading">
@@ -186,7 +292,10 @@
                 <p class="kicker">Reproductor</p>
                 <h2>{{ resumeLabel() ? 'Continuar viendo' : 'Ver ahora' }}</h2>
               </div>
-              <span class="section-count">{{ data.videos.length }} fuentes</span>
+              <span class="section-count">
+                {{ data.videos.length }}
+                {{ data.videos.length === 1 ? 'fuente' : 'fuentes' }}
+              </span>
             </div>
 
             @if (selectedVideo(); as video) {
@@ -222,6 +331,7 @@
                     type="button"
                     class="source-button"
                     [class.active]="source.id === video.id"
+                    [attr.aria-pressed]="source.id === video.id"
                     (click)="selectVideo(source)"
                   >
                     <strong>{{ source.quality || source.label || 'Fuente principal' }}</strong>
@@ -245,7 +355,10 @@
                 <p class="kicker">Contenido</p>
                 <h2>Temporadas</h2>
               </div>
-              <span class="section-count">{{ data.seasons.length }}</span>
+              <span class="section-count">
+                {{ data.seasons.length }}
+                {{ data.seasons.length === 1 ? 'temporada' : 'temporadas' }}
+              </span>
             </div>
 
             <div class="season-grid">
@@ -282,6 +395,9 @@
                         @if (season.releaseYear) {
                           · {{ season.releaseYear }}
                         }
+                        @if (seasonWatched(season.seasonNumber)) {
+                          · <span class="season-seen">Vista</span>
+                        }
                       </span>
                     </span>
 
@@ -293,6 +409,7 @@
                       type="button"
                       class="season-watch"
                       [class.active]="seasonWatched(season.seasonNumber)"
+                      [attr.aria-pressed]="seasonWatched(season.seasonNumber)"
                       [disabled]="stateBusy()"
                       (click)="toggleSeasonWatched(season.seasonNumber)"
                     >
@@ -305,30 +422,131 @@
           </section>
         }
 
+        <section class="content-section" id="details">
+          <div class="section-heading">
+            <div>
+              <p class="kicker">Información</p>
+              <h2>Ficha del título</h2>
+            </div>
+          </div>
+
+          <dl class="facts-grid">
+            @for (fact of facts(); track fact.label) {
+              <div class="fact">
+                <dt>{{ fact.label }}</dt>
+                <dd>{{ fact.value }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
         @if (data.gallery?.length) {
-          <section class="content-section">
+          <section class="content-section" id="gallery">
             <div class="section-heading">
               <div>
                 <p class="kicker">Galería</p>
                 <h2>Imágenes</h2>
               </div>
+              <span class="section-count">
+                {{ data.gallery.length }}
+                {{ data.gallery.length === 1 ? 'imagen' : 'imágenes' }}
+              </span>
             </div>
 
-            <div class="gallery-grid">
-              @for (image of data.gallery; track image.id) {
-                <img
-                  [src]="mediaUrl(image.url)"
-                  [alt]="image.altText || data.title"
-                  width="640"
-                  height="360"
-                  loading="lazy"
-                  decoding="async"
-                />
+            <div class="gallery-grid" [class.single]="data.gallery.length === 1">
+              @for (image of data.gallery; track image.id; let index = $index) {
+                <button
+                  type="button"
+                  class="gallery-item"
+                  [attr.aria-label]="'Ampliar imagen ' + (index + 1) + ' de ' + data.gallery.length"
+                  (click)="openGallery(index)"
+                >
+                  <img
+                    [src]="mediaUrl(image.url)"
+                    [alt]="image.altText || data.title"
+                    width="640"
+                    height="360"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <span class="gallery-zoom" aria-hidden="true">⤢</span>
+                </button>
+              }
+            </div>
+          </section>
+        }
+
+        @if (related().length > 0) {
+          <section class="content-section" id="related">
+            <div class="section-heading">
+              <div>
+                <p class="kicker">Descubre</p>
+                <h2>Títulos similares</h2>
+              </div>
+              <a
+                class="section-more"
+                routerLink="/media"
+                [queryParams]="{ q: data.genres[0]?.name }"
+              >
+                Ver más
+              </a>
+            </div>
+
+            <div class="related-grid">
+              @for (item of related(); track item.id) {
+                <app-media-card [media]="item" />
               }
             </div>
           </section>
         }
       </div>
     }
+  }
+
+  @if (activeLightbox(); as active) {
+    <div
+      class="lightbox"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Galería de imágenes"
+      (click)="closeGallery()"
+    >
+      <div class="lightbox-inner" (click)="$event.stopPropagation()">
+        <button type="button" class="lightbox-close" aria-label="Cerrar galería" (click)="closeGallery()">
+          ✕
+        </button>
+        @if (media()?.gallery?.length && media()!.gallery.length > 1) {
+          <button
+            type="button"
+            class="lightbox-nav prev"
+            aria-label="Imagen anterior"
+            (click)="stepGallery(-1)"
+          >
+            ‹
+          </button>
+        }
+        <img
+          class="lightbox-image"
+          [src]="mediaUrl(active.image.url)"
+          [alt]="active.image.altText || (media()?.title ?? 'Imagen')"
+        />
+        @if (media()?.gallery?.length && media()!.gallery.length > 1) {
+          <button
+            type="button"
+            class="lightbox-nav next"
+            aria-label="Imagen siguiente"
+            (click)="stepGallery(1)"
+          >
+            ›
+          </button>
+        }
+        <p class="lightbox-caption">
+          @if (active.image.altText) {
+            {{ active.image.altText }} ·
+          }
+          {{ active.index + 1 }} / {{ media()?.gallery?.length ?? 1 }}
+        </p>
+      </div>
+    </div>
   }
 </main>

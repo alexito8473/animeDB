@@ -42,3 +42,6 @@ SQL generados con imágenes en base64
 
 Backups de base de datos
 backup_*.sql
+
+# Material de desarrollo local (vídeos de prueba, nunca en Git)
+**/assets/dev/

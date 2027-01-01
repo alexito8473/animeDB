@@ -21,6 +21,13 @@ public interface AccountAuthService {
             HttpServletResponse response
     );
 
+    AccountSessionResponse completeQrLogin(
+            Long accountId,
+            boolean rememberMe,
+            HttpServletRequest request,
+            HttpServletResponse response
+    );
+
     AccountSessionResponse me(HttpServletRequest request);
 
     AccountSessionResponse changePassword(

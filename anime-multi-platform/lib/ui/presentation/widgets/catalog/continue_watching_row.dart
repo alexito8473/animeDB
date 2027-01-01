@@ -24,7 +24,7 @@ class ContinueWatchingRow extends StatelessWidget {
       title: 'Seguir viendo',
       subtitle: 'Retoma justo donde lo dejaste.',
       actionLabel: 'Mi cuenta',
-      onAction: () => context.push('/account'),
+      onAction: () => context.go('/account'),
       itemCount: items.length,
       height: rowHeight,
       itemBuilder: (context, index) => SizedBox(

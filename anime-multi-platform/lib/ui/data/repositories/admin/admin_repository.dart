@@ -7,6 +7,7 @@ import '../../../../core/utils/json_utils.dart';
 import '../../models/account/account_models.dart';
 import '../../models/admin/admin_models.dart';
 import '../../models/catalog/catalog_models.dart';
+import '../../models/qr/qr_login_models.dart';
 
 /// Acceso al panel de administración.
 ///
@@ -42,6 +43,43 @@ class AdminRepository {
       },
     );
     return AdminSession.fromJson(_map(response.data));
+  }
+
+  /// Genera un QR temporal para abrir una sesión de administración.
+  Future<QrLoginTicket> startQrLogin({bool rememberMe = true}) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/auth/qr/start',
+      data: {'rememberMe': rememberMe},
+    );
+    return QrLoginTicket.fromJson(_map(response.data));
+  }
+
+  /// Consulta el estado del QR de administración. Al confirmarse devuelve la
+  /// sesión que debe adoptar este dispositivo.
+  Future<QrLoginPollResponse<AdminSession>> pollQrLogin(
+    QrLoginTicket ticket,
+  ) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/auth/qr/poll',
+      data: {'ticket': ticket.ticket, 'claimToken': ticket.claimToken},
+    );
+    final data = _map(response.data);
+    final sessionData = data['session'];
+    return QrLoginPollResponse<AdminSession>(
+      status: QrLoginStatus.fromWire(data['status']) ?? QrLoginStatus.expired,
+      session: sessionData is Map
+          ? AdminSession.fromJson(_map(sessionData))
+          : null,
+      expiresAt: DateTime.tryParse(asString(data['expiresAt']) ?? ''),
+    );
+  }
+
+  /// Autoriza desde una sesión de administración activa el QR de otro equipo.
+  Future<void> approveQrLogin(String qrData) async {
+    await _client.post<Map<String, dynamic>>(
+      'api/auth/qr/approve',
+      data: {'qr': qrData.trim()},
+    );
   }
 
   Future<AdminSession?> me() async {

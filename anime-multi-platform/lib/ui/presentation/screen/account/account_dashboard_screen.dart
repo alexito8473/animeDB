@@ -13,7 +13,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class AccountDashboardScreen extends StatefulWidget {
-  const AccountDashboardScreen({super.key});
+  const AccountDashboardScreen({super.key, this.embedded = false});
+
+  /// Se muestra dentro de la pestaña Cuenta del Home sin `Scaffold` propio.
+  final bool embedded;
 
   @override
   State<AccountDashboardScreen> createState() => _AccountDashboardScreenState();
@@ -109,7 +112,7 @@ class _AccountDashboardScreenState extends State<AccountDashboardScreen> {
 
   Future<void> _logout() async {
     await context.read<AccountController>().logout();
-    if (mounted) {
+    if (mounted && !widget.embedded) {
       _back();
     }
   }
@@ -122,122 +125,116 @@ class _AccountDashboardScreenState extends State<AccountDashboardScreen> {
     final width = MediaQuery.sizeOf(context).width;
     final horizontal = width >= 900 ? 40.0 : 18.0;
 
-    return Scaffold(
-      backgroundColor: palette.background,
-      body: SafeArea(
-        child: RefreshIndicator(
-          color: palette.accent,
-          onRefresh: _load,
-          child: CustomScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 8),
-                  child: _Header(
-                    session: session,
-                    onBack: _back,
-                    onChangePassword: () =>
-                        context.push('/account/change-password'),
-                    onLogout: account.busy ? null : _logout,
-                  ),
+    final content = SafeArea(
+      bottom: !widget.embedded,
+      child: RefreshIndicator(
+        color: palette.accent,
+        onRefresh: _load,
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(horizontal, 18, horizontal, 8),
+                child: _Header(
+                  session: session,
+                  onBack: widget.embedded ? null : _back,
+                  onScanQr: () => context.push('/account/qr-scan'),
+                  onChangePassword: () =>
+                      context.push('/account/change-password'),
+                  onLogout: account.busy ? null : _logout,
                 ),
               ),
-              if (_loading)
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: AppLoadingView(),
-                )
-              else if (_error != null)
-                SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: AppErrorView(
-                    message: 'No se pudo cargar tu cuenta.\n$_error',
-                    onRetry: _load,
-                  ),
-                )
-              else ...[
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(horizontal, 6, horizontal, 14),
-                    child: _SummaryStrip(summary: _summary),
-                  ),
+            ),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: AppLoadingView(),
+              )
+            else if (_error != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: AppErrorView(
+                  message: 'No se pudo cargar tu cuenta.\n$_error',
+                  onRetry: _load,
                 ),
-                if (_continueWatching.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontal,
-                        12,
-                        horizontal,
-                        8,
-                      ),
-                      child: _ContinueWatching(
-                        items: _continueWatching,
-                        onOpen: _openProgress,
-                      ),
-                    ),
-                  ),
-                if (_favorites.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 8),
-                      child: MediaRow(
-                        title: 'Favoritos',
-                        items: _favorites
-                            .map(
-                              (model) => model.toEntity(
-                                context.read<AppConfig>().resolveUrl,
-                              ),
-                            )
-                            .toList(growable: false),
-                      ),
-                    ),
-                  ),
-                if (_recommendations.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 10, bottom: 8),
-                      child: MediaRow(
-                        title: 'Recomendados para ti',
-                        items: _recommendations
-                            .map(
-                              (item) => item.media.toEntity(
-                                context.read<AppConfig>().resolveUrl,
-                              ),
-                            )
-                            .toList(growable: false),
-                      ),
-                    ),
-                  ),
-                if (_ratings.isNotEmpty)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        horizontal,
-                        14,
-                        horizontal,
-                        8,
-                      ),
-                      child: _RatingsSection(ratings: _ratings),
-                    ),
-                  ),
+              )
+            else ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(horizontal, 6, horizontal, 14),
+                  child: _SummaryStrip(summary: _summary),
+                ),
+              ),
+              if (_continueWatching.isNotEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 8),
-                    child: _HistorySection(
-                      items: _history,
+                    padding: EdgeInsets.fromLTRB(horizontal, 12, horizontal, 8),
+                    child: _ContinueWatching(
+                      items: _continueWatching,
                       onOpen: _openProgress,
                     ),
                   ),
                 ),
-                const SliverToBoxAdapter(child: SizedBox(height: 40)),
-              ],
+              if (_favorites.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10, bottom: 8),
+                    child: MediaRow(
+                      title: 'Favoritos',
+                      items: _favorites
+                          .map(
+                            (model) => model.toEntity(
+                              context.read<AppConfig>().resolveUrl,
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ),
+                ),
+              if (_recommendations.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10, bottom: 8),
+                    child: MediaRow(
+                      title: 'Recomendados para ti',
+                      items: _recommendations
+                          .map(
+                            (item) => item.media.toEntity(
+                              context.read<AppConfig>().resolveUrl,
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ),
+                ),
+              if (_ratings.isNotEmpty)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 8),
+                    child: _RatingsSection(ratings: _ratings),
+                  ),
+                ),
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(horizontal, 14, horizontal, 8),
+                  child: _HistorySection(
+                    items: _history,
+                    onOpen: _openProgress,
+                  ),
+                ),
+              ),
+              const SliverToBoxAdapter(child: SizedBox(height: 40)),
             ],
-          ),
+          ],
         ),
       ),
     );
+
+    if (widget.embedded) {
+      return content;
+    }
+    return Scaffold(backgroundColor: palette.background, body: content);
   }
 
   void _openProgress(WatchProgress item) {
@@ -253,12 +250,14 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.session,
     required this.onBack,
+    required this.onScanQr,
     required this.onChangePassword,
     required this.onLogout,
   });
 
   final AccountSession? session;
-  final VoidCallback onBack;
+  final VoidCallback? onBack;
+  final VoidCallback onScanQr;
   final VoidCallback onChangePassword;
   final VoidCallback? onLogout;
 
@@ -319,10 +318,16 @@ class _Header extends StatelessWidget {
           runSpacing: 8,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            OutlinedButton.icon(
-              onPressed: onBack,
-              icon: const Icon(Icons.arrow_back, size: 18),
-              label: const Text('Volver'),
+            if (onBack != null)
+              OutlinedButton.icon(
+                onPressed: onBack,
+                icon: const Icon(Icons.arrow_back, size: 18),
+                label: const Text('Volver'),
+              ),
+            FilledButton.icon(
+              onPressed: onScanQr,
+              icon: const Icon(Icons.qr_code_scanner, size: 18),
+              label: const Text('Escanear QR'),
             ),
             OutlinedButton.icon(
               onPressed: onChangePassword,

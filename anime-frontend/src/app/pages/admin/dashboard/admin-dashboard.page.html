@@ -50,6 +50,10 @@
       <strong>Géneros</strong>
       <span>Administra las categorías del catálogo.</span>
     </a>
+    <a routerLink="/admin/escanear-qr" class="admin-quick-card">
+      <strong>Escanear QR</strong>
+      <span>Autoriza el acceso de administración en otro dispositivo con la cámara.</span>
+    </a>
     @if (canManageAccounts()) {
       <a routerLink="/admin/accounts" class="admin-quick-card">
         <strong>Usuarios</strong>

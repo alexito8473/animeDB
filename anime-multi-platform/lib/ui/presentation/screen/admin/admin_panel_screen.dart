@@ -16,7 +16,10 @@ import 'sections/admin_storage_section.dart';
 
 /// Panel de administración con navegación por secciones y permisos.
 class AdminPanelScreen extends StatefulWidget {
-  const AdminPanelScreen({super.key});
+  const AdminPanelScreen({super.key, this.embedded = false});
+
+  /// Se muestra dentro de la pestaña Administración del Home.
+  final bool embedded;
 
   @override
   State<AdminPanelScreen> createState() => _AdminPanelScreenState();
@@ -68,6 +71,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
     final controller = context.watch<AdminController>();
     final session = controller.session;
     if (session == null) {
+      if (widget.embedded) {
+        return const SizedBox.shrink();
+      }
       return Scaffold(
         backgroundColor: palette.background,
         body: Center(child: CircularProgressIndicator(color: palette.accent)),
@@ -121,8 +127,9 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
                 session.roleCode == 'ADMIN_PRIMARY'),
         onSelect: (section) => _selectSection(section),
         onOpenStorage: () => _selectSection('storage'),
+        onScanQr: () => context.push('/admin/qr-scan'),
         onChangePassword: () => context.push('/admin/change-password'),
-        onGoHome: _goBack,
+        onGoHome: widget.embedded ? null : _goBack,
         onLogout: _loggingOut ? null : _logout,
       );
     }
@@ -139,16 +146,76 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
 
     final width = MediaQuery.sizeOf(context).width;
     if (width >= 900) {
+      final desktopBody = Row(
+        children: [
+          SizedBox(width: 252, child: buildSidebar()),
+          VerticalDivider(width: 1, color: palette.border),
+          Expanded(child: content),
+        ],
+      );
+      if (widget.embedded) {
+        return SafeArea(bottom: false, child: desktopBody);
+      }
       return Scaffold(
         backgroundColor: palette.background,
-        body: SafeArea(
-          child: Row(
-            children: [
-              SizedBox(width: 252, child: buildSidebar()),
-              VerticalDivider(width: 1, color: palette.border),
-              Expanded(child: content),
-            ],
-          ),
+        body: SafeArea(child: desktopBody),
+      );
+    }
+
+    if (widget.embedded) {
+      return SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Container(
+              color: palette.surface,
+              padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          for (final item in navItems)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: ChoiceChip(
+                                label: Text(item.label),
+                                selected: activeSection == item.id,
+                                onSelected: (_) => _selectSection(item.id),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Escanear QR',
+                    icon: const Icon(Icons.qr_code_scanner),
+                    onPressed: () => context.push('/admin/qr-scan'),
+                  ),
+                  IconButton(
+                    tooltip: 'Cambiar contraseña',
+                    icon: const Icon(Icons.password_outlined),
+                    onPressed: () => context.push('/admin/change-password'),
+                  ),
+                  IconButton(
+                    tooltip: 'Cerrar sesión',
+                    icon: _loggingOut
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.logout),
+                    onPressed: _loggingOut ? null : _logout,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: content),
+          ],
         ),
       );
     }
@@ -163,6 +230,11 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Escanear QR',
+            icon: const Icon(Icons.qr_code_scanner),
+            onPressed: () => context.push('/admin/qr-scan'),
+          ),
           IconButton(
             tooltip: 'Cambiar contraseña',
             icon: const Icon(Icons.password_outlined),
@@ -194,6 +266,7 @@ class _AdminPanelScreenState extends State<AdminPanelScreen> {
             onOpenStorage: () {
               _selectSection('storage');
             },
+            onScanQr: () => context.push('/admin/qr-scan'),
             onChangePassword: () => context.push('/admin/change-password'),
             onGoHome: _goBack,
             onLogout: _loggingOut ? null : _logout,
@@ -270,6 +343,7 @@ class _Sidebar extends StatelessWidget {
     required this.canOpenStorage,
     required this.onSelect,
     required this.onOpenStorage,
+    required this.onScanQr,
     required this.onChangePassword,
     required this.onGoHome,
     required this.onLogout,
@@ -282,8 +356,9 @@ class _Sidebar extends StatelessWidget {
   final bool canOpenStorage;
   final ValueChanged<String> onSelect;
   final VoidCallback onOpenStorage;
+  final VoidCallback onScanQr;
   final VoidCallback onChangePassword;
-  final VoidCallback onGoHome;
+  final VoidCallback? onGoHome;
   final VoidCallback? onLogout;
 
   @override
@@ -430,17 +505,23 @@ class _Sidebar extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                _FooterLink(
-                  icon: Icons.arrow_back_outlined,
-                  label: 'Volver a la app',
-                  onTap: onGoHome,
-                ),
+                if (onGoHome != null)
+                  _FooterLink(
+                    icon: Icons.arrow_back_outlined,
+                    label: 'Volver a la app',
+                    onTap: onGoHome!,
+                  ),
                 if (canOpenStorage)
                   _FooterLink(
                     icon: Icons.folder_shared_outlined,
                     label: 'Gestor de vídeos',
                     onTap: onOpenStorage,
                   ),
+                _FooterLink(
+                  icon: Icons.qr_code_scanner,
+                  label: 'Escanear QR',
+                  onTap: onScanQr,
+                ),
                 _FooterLink(
                   icon: Icons.password_outlined,
                   label: 'Cambiar contraseña',
@@ -504,34 +585,34 @@ class _NavItem extends StatelessWidget {
     return AppFocusRing(
       borderRadius: BorderRadius.circular(10),
       child: Material(
-      color: selected ? palette.accentSoft : Colors.transparent,
-      borderRadius: BorderRadius.circular(10),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        focusColor: palette.focusSoft,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-          child: Row(
-            children: [
-              Icon(entry.icon, size: 19, color: color),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  entry.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: selected ? palette.accent : palette.textPrimary,
-                    fontSize: 13.5,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+        color: selected ? palette.accentSoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          focusColor: palette.focusSoft,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+            child: Row(
+              children: [
+                Icon(entry.icon, size: 19, color: color),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    entry.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: selected ? palette.accent : palette.textPrimary,
+                      fontSize: 13.5,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

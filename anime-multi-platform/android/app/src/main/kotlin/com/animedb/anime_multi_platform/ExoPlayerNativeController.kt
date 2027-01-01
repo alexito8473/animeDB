@@ -1,10 +1,13 @@
 package com.animedb.anime_multi_platform
 
 import android.app.Activity
+import android.media.MediaCodecList
+import android.media.MediaFormat
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import android.view.WindowManager
@@ -35,6 +38,7 @@ import com.animedb.anime_multi_platform.pigeon.NativePlayerOpenRequest
 import com.animedb.anime_multi_platform.pigeon.NativePlayerStats
 import com.animedb.anime_multi_platform.pigeon.NativePlayerTrack
 import com.animedb.anime_multi_platform.pigeon.NativePlayerTracks
+import com.animedb.anime_multi_platform.pigeon.NativeVideoOutput
 import com.animedb.anime_multi_platform.pigeon.PigeonEventSink
 import java.util.Locale
 import kotlin.math.max
@@ -42,8 +46,8 @@ import kotlin.math.max
 /**
  * Reproductor Android basado en Media3 ExoPlayer.
  *
- * Mantiene el contrato Pigeon y la salida SurfaceView. Los listeners se crean
- * por sesión para impedir que callbacks tardíos de un reproductor anterior
+ * Mantiene el contrato Pigeon y la salida SurfaceView/Textura. Los listeners se
+ * crean por sesión para impedir que callbacks tardíos de un reproductor anterior
  * modifiquen el estado de una reproducción nueva.
  *
  * Todos los métodos de ExoPlayer se ejecutan en el hilo principal.
@@ -80,7 +84,61 @@ internal class ExoPlayerNativeController(
     private var decoderName: String? = null
     private var videoMime: String? = null
     private var droppedFrames = 0L
+    private var windowDroppedFrames = 0L
+    private var windowStartElapsedMs = 0L
+    private var softwareFallbackTriggered = false
     private var bandwidthKbps: Double? = null
+
+    private var currentRequest: NativePlayerOpenRequest? = null
+    private var currentAttemptDecoder: String? = null
+    private val attemptedDecoders = mutableSetOf<String>()
+    private val sessionFailedDecoders = mutableSetOf<String>()
+    private var decoderRetries = 0
+    private var renderedFirstFrame = false
+    private var recoveringDecoder = false
+    private var attemptStartPositionMs = 0L
+    private var noFrameWatchdogScheduled = false
+    private var noFrameWatchdogStartedElapsedMs = 0L
+    private var currentVolume = 1.0f
+
+    private val noFrameWatchdog: Runnable = object : Runnable {
+        override fun run() {
+            noFrameWatchdogScheduled = false
+            val generation = activeGeneration
+            val current = player ?: return
+
+            if (generation != openGeneration ||
+                !isCurrentSession(generation, current) ||
+                renderedFirstFrame ||
+                !expectsVideoFrames(current)
+            ) {
+                noFrameWatchdogStartedElapsedMs = 0L
+                return
+            }
+
+            val startedAt = noFrameWatchdogStartedElapsedMs
+            if (startedAt == 0L) {
+                noFrameWatchdogStartedElapsedMs = SystemClock.elapsedRealtime()
+                scheduleNoFrameWatchdog()
+                return
+            }
+
+            val elapsedMs = SystemClock.elapsedRealtime() - startedAt
+            val remainingMs = NO_FRAME_TIMEOUT_MS - elapsedMs
+            if (remainingMs > 0L) {
+                noFrameWatchdogScheduled = true
+                mainHandler.postDelayed(this, remainingMs)
+                return
+            }
+
+            Log.w(
+                TAG,
+                "decoder=${decoderName ?: currentAttemptDecoder} " +
+                        "sin primer fotograma tras ${elapsedMs}ms reales",
+            )
+            recoverFromDecoderFailure("no ha mostrado imagen")
+        }
+    }
 
     private val positionTicker = object : Runnable {
         override fun run() {
@@ -107,15 +165,58 @@ internal class ExoPlayerNativeController(
     }
 
     override fun open(request: NativePlayerOpenRequest) {
+        currentRequest = request
+        val requestedDecoderName = request.decoderName
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        attemptedDecoders.clear()
+        sessionFailedDecoders.clear()
+        decoderRetries = 0
+        recoveringDecoder = false
+        softwareFallbackTriggered = false
+        currentVolume = 1.0f
+        resetSessionState()
+        activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        startAttempt(
+            decoderName = requestedDecoderName,
+            startAtMs = max(0L, request.startAtMs),
+            autoPlay = request.autoPlay,
+            retry = false,
+        )
+    }
+
+    private fun startAttempt(
+        decoderName: String?,
+        startAtMs: Long,
+        autoPlay: Boolean,
+        retry: Boolean,
+    ) {
+        val request = currentRequest ?: return
+
         openGeneration += 1
         activeGeneration = openGeneration
         val generation = activeGeneration
 
         stopTicker()
+        stopNoFrameWatchdog()
         releasePlayer()
 
-        resetSessionState()
-        activity.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        prepared = false
+        buffering = true
+        hasEnded = false
+        renderedFirstFrame = false
+        this.decoderName = null
+        currentAttemptDecoder = decoderName
+        if (!decoderName.isNullOrEmpty()) {
+            attemptedDecoders.add(decoderName)
+        }
+        attemptStartPositionMs = max(0L, startAtMs)
+        resetDropWindow()
+
+        if (retry) {
+            sendBuffering(true)
+        }
 
         try {
             val requestedBufferSeconds = request.bufferSeconds.coerceIn(
@@ -153,10 +254,16 @@ internal class ExoPlayerNativeController(
                 )
             }
 
+            val excludedDecoders = if (decoderName == null) {
+                DecoderFailureStore.failed(activity)
+            } else {
+                emptySet()
+            }
             val renderersFactory = DefaultRenderersFactory(activity)
                 .setEnableDecoderFallback(true)
+                .forceEnableMediaCodecAsynchronousQueueing()
                 .setMediaCodecSelector(
-                    PreferredVideoDecoderSelector(request.decoderName)
+                    PreferredVideoDecoderSelector(decoderName, excludedDecoders)
                 )
 
             val exoPlayer = ExoPlayer.Builder(activity)
@@ -169,6 +276,7 @@ internal class ExoPlayerNativeController(
 
             player = exoPlayer
 
+            exoPlayer.videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
             exoPlayer.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -177,7 +285,7 @@ internal class ExoPlayerNativeController(
                 true,
             )
             exoPlayer.setHandleAudioBecomingNoisy(true)
-            exoPlayer.volume = 1.0f
+            exoPlayer.volume = currentVolume
             exoPlayer.setPlaybackSpeed(pendingRate)
 
             val sessionListener = createPlayerListener(generation, exoPlayer)
@@ -192,19 +300,19 @@ internal class ExoPlayerNativeController(
 
             surface?.takeIf { it.isValid }?.let(exoPlayer::setVideoSurface)
 
-            val startAt = max(0L, request.startAtMs)
             exoPlayer.setMediaItem(
                 MediaItem.fromUri(Uri.parse(request.url)),
-                startAt,
+                max(0L, startAtMs),
             )
             exoPlayer.prepare()
-            exoPlayer.playWhenReady = request.autoPlay
+            exoPlayer.playWhenReady = autoPlay
         } catch (error: Exception) {
             if (generation != openGeneration) return
 
             buffering = false
             prepared = false
             stopTicker()
+            stopNoFrameWatchdog()
 
             sendEvent(
                 NativePlayerEvent(
@@ -230,6 +338,15 @@ internal class ExoPlayerNativeController(
         videoMime = null
         droppedFrames = 0L
         bandwidthKbps = null
+        renderedFirstFrame = false
+        currentAttemptDecoder = null
+        attemptStartPositionMs = 0L
+        resetDropWindow()
+    }
+
+    private fun resetDropWindow() {
+        windowDroppedFrames = 0L
+        windowStartElapsedMs = SystemClock.elapsedRealtime()
     }
 
     private fun isCurrentSession(
@@ -253,6 +370,7 @@ internal class ExoPlayerNativeController(
                 when (playbackState) {
                     Player.STATE_BUFFERING -> {
                         stopTicker()
+                        stopNoFrameWatchdog()
                         if (prepared && !buffering) {
                             buffering = true
                             sendBuffering(true)
@@ -267,7 +385,9 @@ internal class ExoPlayerNativeController(
                             sendBuffering(false)
                         }
 
+                        resetDropWindow()
                         if (expectedPlayer.isPlaying) startTicker()
+                        updateNoFrameWatchdog()
                     }
 
                     Player.STATE_ENDED -> handleCompleted(generation)
@@ -284,11 +404,13 @@ internal class ExoPlayerNativeController(
                     )
                 )
 
+                resetDropWindow()
                 if (isPlaying && prepared && !buffering) {
                     startTicker()
                 } else {
                     stopTicker()
                 }
+                updateNoFrameWatchdog()
             }
 
             override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -323,18 +445,34 @@ internal class ExoPlayerNativeController(
 
                 buffering = false
                 stopTicker()
+                stopNoFrameWatchdog()
 
                 val detail = error.message?.takeIf { it.isNotBlank() }
-                val message = if (detail != null) {
+                val errorLabel = if (detail != null) {
                     "ExoPlayer (${error.errorCodeName}): $detail"
                 } else {
                     "ExoPlayer (${error.errorCodeName})"
                 }
 
+                if (error.errorCode in DECODER_ERROR_CODES) {
+                    val persistFailure =
+                        error.errorCode != PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES &&
+                                error.errorCode != PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED &&
+                                error.errorCode != PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
+                    if (recoverFromDecoderFailure(
+                            reason = error.errorCodeName,
+                            persistFailure = persistFailure,
+                            detail = errorLabel,
+                        )
+                    ) {
+                        return
+                    }
+                }
+
                 sendEvent(
                     NativePlayerEvent(
                         type = NativePlayerEventType.ERROR,
-                        message = message,
+                        message = errorLabel,
                         extra = error.errorCode.toLong(),
                     )
                 )
@@ -356,9 +494,40 @@ internal class ExoPlayerNativeController(
             ) {
                 if (!isCurrentSession(generation, expectedPlayer)) return
                 this@ExoPlayerNativeController.decoderName = decoderName
+                resetDropWindow()
+                if (decoderName.isNotBlank()) {
+                    attemptedDecoders.add(decoderName)
+                }
+                renderedFirstFrame = false
+                stopNoFrameWatchdog()
+                updateNoFrameWatchdog()
                 Log.i(
                     TAG,
                     "ExoPlayer decoder=$decoderName init=${initializationDurationMs}ms",
+                )
+            }
+
+            override fun onRenderedFirstFrame(
+                eventTime: AnalyticsListener.EventTime,
+                output: Any,
+                renderTimeMs: Long,
+            ) {
+                if (!isCurrentSession(generation, expectedPlayer)) return
+                renderedFirstFrame = true
+                stopNoFrameWatchdog()
+                val workingDecoder = decoderName ?: currentAttemptDecoder
+                if (workingDecoder != null && !isSoftwareDecoder(workingDecoder)) {
+                    DecoderFailureStore.markWorking(activity, workingDecoder)
+                }
+                for (failed in sessionFailedDecoders) {
+                    if (failed != workingDecoder) {
+                        DecoderFailureStore.markFailed(activity, failed)
+                    }
+                }
+                sessionFailedDecoders.clear()
+                Log.i(
+                    TAG,
+                    "ExoPlayer primer fotograma decoder=$workingDecoder",
                 )
             }
 
@@ -382,15 +551,65 @@ internal class ExoPlayerNativeController(
                 elapsedMs: Long,
             ) {
                 if (!isCurrentSession(generation, expectedPlayer)) return
-                if (droppedFrames > 0) {
-                    this@ExoPlayerNativeController.droppedFrames +=
-                        droppedFrames.toLong()
-                    Log.w(
-                        TAG,
-                        "ExoPlayer dropped $droppedFrames frames " +
+                if (droppedFrames <= 0) return
+
+                this@ExoPlayerNativeController.droppedFrames += droppedFrames.toLong()
+                windowDroppedFrames += droppedFrames.toLong()
+
+                val nowElapsedMs = SystemClock.elapsedRealtime()
+                if (windowStartElapsedMs == 0L) {
+                    windowStartElapsedMs = nowElapsedMs
+                }
+                val windowMs = (nowElapsedMs - windowStartElapsedMs).coerceAtLeast(1L)
+
+                Log.w(
+                    TAG,
+                    "ExoPlayer dropped $droppedFrames frames " +
                             "in ${elapsedMs}ms (total=" +
                             "${this@ExoPlayerNativeController.droppedFrames})",
-                    )
+                )
+
+                val activeDecoder = decoderName ?: currentAttemptDecoder ?: return
+                val userForcedDecoder = currentRequest?.decoderName
+                    ?.trim()
+                    ?.takeIf { it.isNotEmpty() } != null
+
+                if (userForcedDecoder ||
+                    softwareFallbackTriggered ||
+                    !isSoftwareDecoder(activeDecoder) ||
+                    windowMs < DROP_WINDOW_MS
+                ) {
+                    return
+                }
+
+                val fps = contentFps.takeIf { it > 0.0 } ?: 30.0
+                val expectedFrames = (fps * (windowMs / 1_000.0)).coerceAtLeast(1.0)
+                val dropRatio = windowDroppedFrames.toDouble() / expectedFrames
+
+                resetDropWindow()
+
+                if (dropRatio >= MAX_SW_DROP_RATIO && decoderRetries < MAX_DECODER_RETRIES) {
+                    val hasHardwareCandidate = chooseNextDecoder(
+                        extraExcluded = activeDecoder,
+                        preferHardwareOnly = true,
+                    ) != null
+
+                    if (hasHardwareCandidate) {
+                        softwareFallbackTriggered = true
+                        recoverFromDecoderFailure(
+                            reason = "drops en software (${(dropRatio * 100).toInt()}%)",
+                            persistFailure = true,
+                        )
+                    } else {
+                        softwareFallbackTriggered = true
+                        sendEvent(
+                            NativePlayerEvent(
+                                type = NativePlayerEventType.INFO,
+                                message = "Decodificador software $activeDecoder con drops " +
+                                        "(${(dropRatio * 100).toInt()}%) sin alternativa hardware",
+                            )
+                        )
+                    }
                 }
             }
 
@@ -406,6 +625,212 @@ internal class ExoPlayerNativeController(
                 }
             }
         }
+    }
+
+    private fun expectsVideoFrames(current: ExoPlayer): Boolean {
+        if (!prepared || buffering || !current.isPlaying) return false
+        val activeSurface = surface
+        if (activeSurface == null || !activeSurface.isValid) return false
+        val format = videoFormat(current) ?: return false
+        return format.sampleMimeType?.startsWith("video/") == true ||
+                format.width > 0
+    }
+
+    private fun updateNoFrameWatchdog() {
+        if (renderedFirstFrame) {
+            stopNoFrameWatchdog()
+            return
+        }
+        val current = player
+        if (current == null || !expectsVideoFrames(current)) {
+            stopNoFrameWatchdog()
+            return
+        }
+        scheduleNoFrameWatchdog()
+    }
+
+    private fun scheduleNoFrameWatchdog() {
+        if (noFrameWatchdogScheduled) return
+        if (noFrameWatchdogStartedElapsedMs == 0L) {
+            noFrameWatchdogStartedElapsedMs = SystemClock.elapsedRealtime()
+        }
+        val elapsedMs = SystemClock.elapsedRealtime() - noFrameWatchdogStartedElapsedMs
+        val remainingMs = (NO_FRAME_TIMEOUT_MS - elapsedMs).coerceAtLeast(1L)
+        noFrameWatchdogScheduled = true
+        mainHandler.postDelayed(noFrameWatchdog, remainingMs)
+    }
+
+    private fun stopNoFrameWatchdog() {
+        noFrameWatchdogScheduled = false
+        noFrameWatchdogStartedElapsedMs = 0L
+        mainHandler.removeCallbacks(noFrameWatchdog)
+    }
+
+    private fun recoverFromDecoderFailure(
+        reason: String,
+        persistFailure: Boolean = true,
+        detail: String? = null,
+    ): Boolean {
+        if (recoveringDecoder) return true
+
+        val current = player
+        val failedDecoder = normalizeDecoderName(decoderName)
+            ?: normalizeDecoderName(currentAttemptDecoder)
+        if (failedDecoder != null) {
+            attemptedDecoders.add(failedDecoder)
+            if (persistFailure) {
+                sessionFailedDecoders.add(failedDecoder)
+            }
+        }
+
+        val next = chooseNextDecoder(failedDecoder)
+        if (next != null && decoderRetries < MAX_DECODER_RETRIES) {
+            val position = safeLong { current?.currentPosition }
+                ?.coerceAtLeast(0L)
+                ?: attemptStartPositionMs
+            val shouldPlay = try {
+                current?.playWhenReady ?: false
+            } catch (_: Exception) {
+                false
+            }
+            val message = if (failedDecoder != null) {
+                "El decodificador $failedDecoder falló ($reason); probando $next"
+            } else {
+                "El decodificador de vídeo falló ($reason); probando $next"
+            }
+            Log.w(TAG, message)
+            sendEvent(
+                NativePlayerEvent(
+                    type = NativePlayerEventType.INFO,
+                    message = message,
+                )
+            )
+
+            decoderRetries += 1
+            recoveringDecoder = true
+            try {
+                startAttempt(
+                    decoderName = next,
+                    startAtMs = position,
+                    autoPlay = shouldPlay,
+                    retry = true,
+                )
+            } finally {
+                recoveringDecoder = false
+            }
+            return true
+        }
+
+        stopTicker()
+        stopNoFrameWatchdog()
+        buffering = false
+        prepared = false
+
+        val failureDetail = detail ?: reason
+        val message = if (failedDecoder != null) {
+            "No se pudo reproducir el vídeo: el decodificador " +
+                    "$failedDecoder falló ($failureDetail)"
+        } else {
+            "No se pudo reproducir el vídeo: falló el decodificador " +
+                    "($failureDetail)"
+        }
+        Log.e(TAG, message)
+        sendEvent(
+            NativePlayerEvent(
+                type = NativePlayerEventType.ERROR,
+                message = message,
+                extra = EXTRA_DECODER_RECOVERY_FAILED,
+            )
+        )
+        return true
+    }
+
+    private fun chooseNextDecoder(
+        extraExcluded: String?,
+        preferHardwareOnly: Boolean = false,
+    ): String? {
+        val blocked = mutableSetOf<String>()
+        blocked.addAll(attemptedDecoders)
+        blocked.addAll(DecoderFailureStore.failed(activity))
+        extraExcluded?.let(blocked::add)
+
+        val candidates = queryVideoDecoderCandidates(videoMime)
+            .filter { it.name !in blocked }
+
+        if (preferHardwareOnly) {
+            return candidates.firstOrNull { it.hardware && !isSoftwareDecoder(it.name) }?.name
+        }
+        return candidates.firstOrNull()?.name
+    }
+
+    private data class DecoderCandidate(
+        val name: String,
+        val hardware: Boolean,
+    )
+
+    private fun queryVideoDecoderCandidates(mime: String?): List<DecoderCandidate> {
+        val wantedTypes = if (!mime.isNullOrBlank()) {
+            setOf(mime)
+        } else {
+            setOf(
+                MediaFormat.MIMETYPE_VIDEO_AVC,
+                MediaFormat.MIMETYPE_VIDEO_HEVC,
+            )
+        }
+
+        val result = mutableListOf<DecoderCandidate>()
+        val seen = mutableSetOf<String>()
+        try {
+            val codecList = MediaCodecList(MediaCodecList.ALL_CODECS)
+            for (info in codecList.codecInfos) {
+                if (info.isEncoder) continue
+                if (info.supportedTypes.none { it in wantedTypes }) continue
+                if (!seen.add(info.name)) continue
+
+                val alias = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    info.isAlias
+                } else {
+                    false
+                }
+                if (alias) continue
+
+                val hardware = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    info.isHardwareAccelerated && !isSoftwareDecoder(info.name)
+                } else {
+                    !isSoftwareDecoder(info.name)
+                }
+                result.add(DecoderCandidate(info.name, hardware))
+            }
+        } catch (_: Throwable) {
+        }
+
+        return result.sortedWith(
+            compareByDescending<DecoderCandidate> { it.hardware }
+                .thenBy { decoderPriority(it) }
+                .thenBy { it.name }
+        )
+    }
+
+    private fun isSoftwareDecoder(name: String): Boolean {
+        val lower = name.lowercase(Locale.ROOT)
+        return lower.startsWith("c2.android.") ||
+                lower.startsWith("omx.google.") ||
+                lower.contains(".sw.")
+    }
+
+    private fun decoderPriority(candidate: DecoderCandidate): Int {
+        val isSw = isSoftwareDecoder(candidate.name)
+        return when {
+            candidate.hardware && !isSw && candidate.name.startsWith("c2.", true) -> 0
+            candidate.hardware && !isSw -> 1
+            !isSw -> 2
+            candidate.name.startsWith("c2.android.", true) -> 8
+            else -> 9
+        }
+    }
+
+    private fun normalizeDecoderName(name: String?): String? {
+        return name?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     private fun handlePrepared(
@@ -445,6 +870,7 @@ internal class ExoPlayerNativeController(
         sendPosition(exoPlayer)
 
         if (exoPlayer.isPlaying) startTicker()
+        updateNoFrameWatchdog()
     }
 
     private fun handleCompleted(generation: Int) {
@@ -453,6 +879,7 @@ internal class ExoPlayerNativeController(
         hasEnded = true
         buffering = false
         stopTicker()
+        stopNoFrameWatchdog()
 
         sendEvent(
             NativePlayerEvent(
@@ -516,18 +943,20 @@ internal class ExoPlayerNativeController(
         )
     }
 
-    override fun attachSurface(newSurface: Surface) {
-        if (!newSurface.isValid) return
+    override fun attachSurface(surface: Surface) {
+        if (!surface.isValid) return
 
-        surface = newSurface
+        this.surface = surface
         try {
-            player?.setVideoSurface(newSurface)
+            player?.setVideoSurface(surface)
         } catch (_: Exception) {
         }
+        updateNoFrameWatchdog()
     }
 
     override fun detachSurface() {
         surface = null
+        stopNoFrameWatchdog()
         try {
             player?.setVideoSurface(null)
         } catch (_: Exception) {
@@ -573,6 +1002,7 @@ internal class ExoPlayerNativeController(
 
         try {
             if (hasEnded) hasEnded = false
+            resetDropWindow()
             current.seekTo(target)
             sendPosition(current)
         } catch (error: Exception) {
@@ -587,6 +1017,7 @@ internal class ExoPlayerNativeController(
 
     override fun setVolume(volume: Double) {
         val value = volume.coerceIn(0.0, 1.0).toFloat()
+        currentVolume = value
         try {
             player?.volume = value
         } catch (_: Exception) {
@@ -739,6 +1170,22 @@ internal class ExoPlayerNativeController(
 
         val displayFps = getDisplayRefreshRate()
 
+        val counters = try {
+            current?.videoDecoderCounters
+        } catch (_: Exception) {
+            null
+        }
+        val decodedFrames = counters?.renderedOutputBufferCount?.toLong()
+        val totalDroppedFrames = max(
+            droppedFrames,
+            counters?.droppedBufferCount?.toLong() ?: 0L,
+        )
+        val renderer = when (currentRequest?.output) {
+            NativeVideoOutput.NATIVE_SURFACE -> "ExoPlayer · SurfaceView"
+            NativeVideoOutput.FLUTTER_TEXTURE -> "ExoPlayer · textura Flutter"
+            null -> "ExoPlayer"
+        }
+
         return NativePlayerStats(
             width = videoWidth.toLong(),
             height = videoHeight.toLong(),
@@ -746,12 +1193,12 @@ internal class ExoPlayerNativeController(
             bufferSeconds = bufferSeconds,
             bandwidthKbps = bandwidthKbps,
             decoder = decoderName ?: "MediaCodec (ExoPlayer)",
-            renderer = "ExoPlayer · textura Flutter",
+            renderer = renderer,
             contentFps = fps.takeIf { it > 0.0 },
             displayFps = displayFps,
             codec = codec,
-            droppedFrames = droppedFrames,
-            decodedFrames = null,
+            droppedFrames = totalDroppedFrames,
+            decodedFrames = decodedFrames,
         )
     }
 
@@ -880,7 +1327,7 @@ internal class ExoPlayerNativeController(
 
         if (language != null) {
             val display = Locale.forLanguageTag(language)
-                .getDisplayLanguage(Locale("es"))
+                .getDisplayLanguage(Locale.forLanguageTag("es"))
             if (display.isNotBlank()) return "$display ($type)"
         }
 
@@ -964,12 +1411,20 @@ internal class ExoPlayerNativeController(
         activeGeneration = openGeneration
 
         stopTicker()
+        stopNoFrameWatchdog()
         releasePlayer()
+        currentRequest = null
+        currentAttemptDecoder = null
+        attemptedDecoders.clear()
+        sessionFailedDecoders.clear()
+        decoderRetries = 0
+        softwareFallbackTriggered = false
 
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun releasePlayer() {
+        stopNoFrameWatchdog()
         prepared = false
         buffering = false
         hasEnded = false
@@ -1009,13 +1464,31 @@ internal class ExoPlayerNativeController(
         private const val TAG = "AnimeDBPlayer"
         private const val POSITION_INTERVAL_MS = 500L
 
+        private const val NO_FRAME_TIMEOUT_MS = 5_000L
+        private const val MAX_DECODER_RETRIES = 6
+
+        private const val DROP_WINDOW_MS = 2_500L
+        private const val MAX_SW_DROP_RATIO = 0.25
+
+        /** Código de error para que Flutter active el respaldo MediaPlayer. */
+        private const val EXTRA_DECODER_RECOVERY_FAILED = -7001L
+
+        private val DECODER_ERROR_CODES = setOf(
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED,
+        )
+
         private const val MIN_BUFFER_SECONDS = 10L
         private const val MAX_BUFFER_SECONDS = 60L
         private const val MIN_MAX_BUFFER_MS = 30_000L
         private const val MAX_MAX_BUFFER_MS = 120_000L
 
         private const val BUFFER_FOR_PLAYBACK_MS = 2_000
-        private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 5_000
+        private const val BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS = 7_000
 
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 20_000
@@ -1029,18 +1502,10 @@ internal class ExoPlayerNativeController(
     }
 }
 
-/**
- * Fuerza el decodificador elegido en Ajustes.
- *
- * No basta con ponerlo primero: [androidx.media3.exoplayer.video.MediaCodecVideoRenderer]
- * vuelve a ordenar la lista con `getDecoderInfosSortedByFormatSupport` y el
- * decodificador preferido puede acabar al final. Devolver solo el elegido
- * impide que Media3 lo sustituya por otro; si el usuario elige «Automático»
- * se conserva la lista completa del sistema.
- */
 @OptIn(UnstableApi::class)
 private class PreferredVideoDecoderSelector(
     private val preferredName: String?,
+    private val excludedNames: Set<String> = emptySet(),
 ) : MediaCodecSelector {
 
     override fun getDecoderInfos(
@@ -1053,19 +1518,45 @@ private class PreferredVideoDecoderSelector(
             requiresSecureDecoder,
             requiresTunnelingDecoder,
         )
-        val name = preferredName?.trim()?.takeIf { it.isNotEmpty() } ?: return infos
         if (!mimeType.startsWith("video/")) {
             return infos
         }
-        val chosen = infos.firstOrNull { it.name == name }
-        if (chosen == null) {
-            Log.w(
-                "AnimeDBPlayer",
-                "decoder $name no disponible para $mimeType; se usa el sistema",
-            )
-            return infos
+
+        val name = preferredName?.trim()?.takeIf { it.isNotEmpty() }
+        if (name != null) {
+            val chosen = infos.firstOrNull { it.name == name }
+            if (chosen == null) {
+                Log.w(
+                    "AnimeDBPlayer",
+                    "decoder $name no disponible para $mimeType; se usa el sistema",
+                )
+                return infos.sortedBy { isSoftwareCodec(it.name) }
+            }
+            Log.i("AnimeDBPlayer", "decoder forzado $name para $mimeType")
+            return listOf(chosen)
         }
-        Log.i("AnimeDBPlayer", "decoder forzado $name para $mimeType")
-        return listOf(chosen)
+
+        val filtered = if (excludedNames.isNotEmpty()) {
+            infos.filter { it.name !in excludedNames }.ifEmpty { infos }
+        } else {
+            infos
+        }
+
+        val ordered = filtered.sortedBy { isSoftwareCodec(it.name) }
+        if (excludedNames.isNotEmpty()) {
+            Log.i(
+                "AnimeDBPlayer",
+                "decoders descartados para $mimeType: " +
+                        excludedNames.joinToString(),
+            )
+        }
+        return ordered
+    }
+
+    private fun isSoftwareCodec(name: String): Boolean {
+        val lower = name.lowercase(Locale.ROOT)
+        return lower.startsWith("c2.android.") ||
+                lower.startsWith("omx.google.") ||
+                lower.contains(".sw.")
     }
 }

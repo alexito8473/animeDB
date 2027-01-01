@@ -138,6 +138,27 @@ public class AccountAuthServiceImpl implements AccountAuthService {
     }
 
     @Override
+    @Transactional
+    public AccountSessionResponse completeQrLogin(
+            Long accountId,
+            boolean rememberMe,
+            HttpServletRequest request,
+            HttpServletResponse response
+    ) {
+        Account account = accountRepository.findById(accountId)
+                .filter(candidate -> candidate.getStatus() == AccountStatus.ACTIVE)
+                .orElseThrow(() -> new UnauthorizedException(
+                        "La cuenta ya no está activa. Vuelve a iniciar sesión."
+                ));
+
+        account.setLastLoginAt(OffsetDateTime.now());
+        account = accountRepository.save(account);
+        profileService.getOrCreateDefault(account);
+        sessionService.createSession(account, rememberMe, request, response);
+        return toResponse(account);
+    }
+
+    @Override
     public AccountSessionResponse me(HttpServletRequest request) {
         return toResponse(sessionService.requireAccountAllowingPasswordChange(request));
     }

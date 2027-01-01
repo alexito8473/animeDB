@@ -17,11 +17,17 @@ describe('errorInterceptor helpers', () => {
     expect(isLocalError('http://localhost:8080/api/account/auth/login')).toBe(true);
     expect(isLocalError('http://localhost:8080/api/auth/login')).toBe(true);
     expect(isLocalError('http://localhost:8080/api/auth/me?x=1')).toBe(true);
+    expect(isLocalError('http://localhost:8080/api/auth/qr/start')).toBe(true);
+    expect(isLocalError('http://localhost:8080/api/auth/qr/poll')).toBe(true);
+    expect(isLocalError('http://localhost:8080/api/account/auth/qr/start')).toBe(true);
+    expect(isLocalError('http://localhost:8080/api/account/auth/qr/poll')).toBe(true);
     expect(isLocalError('http://localhost:8080/api/media/foo')).toBe(false);
 
     expect(isAccountRequest('http://localhost:8080/api/account/summary')).toBe(true);
     expect(isAccountRequest('http://localhost:8080/api/account/media/foo/state')).toBe(true);
     expect(isAccountRequest('http://localhost:8080/api/account/auth/login')).toBe(false);
+    expect(isAccountRequest('http://localhost:8080/api/account/auth/qr/start')).toBe(false);
+    expect(isAccountRequest('http://localhost:8080/api/account/auth/qr/poll')).toBe(false);
     expect(isAccountRequest('http://localhost:8080/api/admin/accounts')).toBe(false);
   });
 

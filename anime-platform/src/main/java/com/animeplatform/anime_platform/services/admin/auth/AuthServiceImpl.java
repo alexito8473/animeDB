@@ -189,6 +189,43 @@ public class AuthServiceImpl implements AuthService{
 
     @Transactional
     @Override
+    public AdminSessionResponse completeQrLogin(
+            Long adminId,
+            boolean rememberMe,
+            HttpServletRequest request
+    ) {
+        AdminUser admin = adminUserRepository.findById(adminId)
+                .filter(AdminUser::isActive)
+                .orElseThrow(() -> new UnauthorizedException(
+                        "La cuenta de administrador ya no está activa. Vuelve a iniciar sesión."
+                ));
+
+        OffsetDateTime now = OffsetDateTime.now();
+        admin.setLastLoginAt(now);
+        admin.setFailedLoginAttempts(0);
+        admin.setLockedUntil(null);
+        adminUserRepository.save(admin);
+
+        AdminPrincipal principal = toPrincipal(admin);
+        establishSession(request, principal);
+        rememberSessionIfRequested(rememberMe, request);
+
+        auditService.record(
+                admin,
+                AuditActions.LOGIN_SUCCESS,
+                "ADMIN_USER",
+                String.valueOf(admin.getId()),
+                Map.of(
+                        "ip", String.valueOf(ClientRequestInfo.ip(request)),
+                        "method", "qr"
+                )
+        );
+
+        return toSessionResponse(admin);
+    }
+
+    @Transactional
+    @Override
     public void logout(HttpServletRequest request) {
         CurrentAdmin.find().ifPresent(principal -> auditService.record(
                 AuditActions.LOGOUT,

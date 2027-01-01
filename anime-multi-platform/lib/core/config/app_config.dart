@@ -12,10 +12,10 @@ class AppConfig extends ChangeNotifier {
   static const String _preferencesKey = 'animedb.api_base_url';
 
   /// Valor inicial. Se puede sobrescribir al compilar con:
-  /// `--dart-define=API_BASE_URL=https://mi-servidor:4000`
+  /// `--dart-define=API_BASE_URL=https://mi-servidor:8080`
   static const String defaultApiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:4000',
+    defaultValue: 'http://localhost:8080',
   );
 
   final SharedPreferences _preferences;
@@ -36,7 +36,7 @@ class AppConfig extends ChangeNotifier {
 
   /// Normaliza una URL introducida por el usuario.
   ///
-  /// Acepta `localhost:4000`, `http://servidor:4000` o una ruta base como
+  /// Acepta `localhost:8080`, `http://servidor:8080` o una ruta base como
   /// `https://dominio/animedb`. Siempre termina la ruta en `/` para que
   /// `Uri.resolve` funcione de forma predecible.
   static Uri normalizeBaseUrl(String value) {
@@ -68,7 +68,7 @@ class AppConfig extends ChangeNotifier {
         (uri.scheme != 'http' && uri.scheme != 'https') ||
         uri.host.isEmpty) {
       throw const FormatException(
-        'Introduce una URL válida, por ejemplo http://localhost:4000',
+        'Introduce una URL válida, por ejemplo http://localhost:8080',
       );
     }
 

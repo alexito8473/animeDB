@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/utils/json_utils.dart';
 import '../../models/account/account_models.dart';
 import '../../models/catalog/catalog_models.dart';
+import '../../models/qr/qr_login_models.dart';
 
 /// Cuenta pública y biblioteca personal.
 ///
@@ -50,6 +51,43 @@ class AccountRepository {
       },
     );
     return AccountSession.fromJson(_requiredData(response.data));
+  }
+
+  /// Genera un QR temporal para iniciar sesión en este dispositivo.
+  Future<QrLoginTicket> startQrLogin({bool rememberMe = true}) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/account/auth/qr/start',
+      data: {'rememberMe': rememberMe},
+    );
+    return QrLoginTicket.fromJson(_requiredData(response.data));
+  }
+
+  /// Consulta el estado del QR. Al confirmarse devuelve la sesión creada en
+  /// este dispositivo; el backend invalida el ticket tras entregarla.
+  Future<QrLoginPollResponse<AccountSession>> pollQrLogin(
+    QrLoginTicket ticket,
+  ) async {
+    final response = await _client.post<Map<String, dynamic>>(
+      'api/account/auth/qr/poll',
+      data: {'ticket': ticket.ticket, 'claimToken': ticket.claimToken},
+    );
+    final data = _requiredData(response.data);
+    final sessionData = data['session'];
+    return QrLoginPollResponse<AccountSession>(
+      status: QrLoginStatus.fromWire(data['status']) ?? QrLoginStatus.expired,
+      session: sessionData is Map
+          ? AccountSession.fromJson(_requiredData(sessionData))
+          : null,
+      expiresAt: DateTime.tryParse(asString(data['expiresAt']) ?? ''),
+    );
+  }
+
+  /// Autoriza desde la sesión activa el QR de otro dispositivo.
+  Future<void> approveQrLogin(String qrData) async {
+    await _client.post<Map<String, dynamic>>(
+      'api/account/auth/qr/approve',
+      data: {'qr': qrData.trim()},
+    );
   }
 
   Future<AccountSession?> me() async {

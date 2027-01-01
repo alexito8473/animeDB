@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, Observable, of, shareReplay, tap } from 'rxjs';
+import { catchError, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
 
 import {
   AccountSummary,
@@ -30,6 +30,12 @@ import {
   UpdateAdminRequest,
 } from '../models/admin.model';
 import { MediaSummary } from '../models/media.model';
+import {
+  QrLoginApproveResponse,
+  QrLoginPollRequest,
+  QrLoginPollResponse,
+  QrLoginStartResponse,
+} from '../models/qr-login.model';
 import { ApiService } from './api.service';
 
 @Injectable({
@@ -74,7 +80,11 @@ export class AuthService {
   ensureCsrf(): Observable<unknown> {
     if (!this.csrfRequest$) {
       this.csrfRequest$ = this.http.get(`${this.endpoint}/csrf`).pipe(
-        catchError(() => of(null)),
+        catchError(() => {
+          // Permitir reintentar en el siguiente envío si la red falló.
+          this.csrfRequest$ = null;
+          return of(null);
+        }),
         shareReplay(1),
       );
     }
@@ -144,6 +154,51 @@ export class AuthService {
           this.sessionRequest$ = of(session);
         }),
       );
+  }
+
+  // ============================================================
+  // Inicio de sesión por QR
+  // ============================================================
+
+  startQrLogin(rememberMe: boolean): Observable<QrLoginStartResponse> {
+    // El POST exige token CSRF: esperamos a que la cookie XSRF esté disponible
+    // antes de pedir el ticket aunque el usuario active el modo QR al instante.
+    return this.ensureCsrf().pipe(
+      switchMap(() =>
+        this.http.post<QrLoginStartResponse>(`${this.endpoint}/qr/start`, {
+          rememberMe,
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Consulta el ticket hasta que un móvil autoriza el acceso. Al confirmarse,
+   * el backend crea la sesión de administración en este dispositivo y guardamos
+   * la sesión devuelta en el estado global.
+   */
+  pollQrLogin(ticket: QrLoginPollRequest): Observable<QrLoginPollResponse<AdminSession>> {
+    return this.http
+      .post<QrLoginPollResponse<AdminSession>>(`${this.endpoint}/qr/poll`, ticket)
+      .pipe(
+        tap((result) => {
+          if (result.status === 'CONFIRMED' && result.session) {
+            this.sessionState.set(result.session);
+            this.loadedState.set(true);
+            this.sessionRequest$ = of(result.session);
+          }
+        }),
+      );
+  }
+
+  approveQrLogin(qr: string): Observable<QrLoginApproveResponse> {
+    return this.ensureCsrf().pipe(
+      switchMap(() =>
+        this.http.post<QrLoginApproveResponse>(`${this.endpoint}/qr/approve`, {
+          qr: qr.trim(),
+        }),
+      ),
+    );
   }
 
   forgotPassword(email: string): Observable<{ message: string }> {

@@ -56,8 +56,8 @@ void main() {
     final preferences = await SharedPreferences.getInstance();
     final config = AppConfig.fromPreferences(preferences);
 
-    expect(AppConfig.defaultApiBaseUrl, 'http://localhost:4000');
-    expect(config.apiBaseUrl, 'http://localhost:4000/');
+    expect(AppConfig.defaultApiBaseUrl, 'http://localhost:8080');
+    expect(config.apiBaseUrl, 'http://localhost:8080/');
   });
 
   test('persiste la URL y resuelve rutas relativas', () async {

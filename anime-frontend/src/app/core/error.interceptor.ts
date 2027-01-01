@@ -14,7 +14,8 @@ const LOCAL_ERROR_PATTERNS = [
   /\/auth\/csrf$/,
   /\/auth\/bootstrap-status$/,
   /\/auth\/(login|logout|register|forgot-password|reset-password|change-password)$/,
-  /\/account\/auth\/[^/?]+$/,
+  /\/auth\/qr\/[^/?]+$/,
+  /\/account\/auth\/.+$/,
 ];
 
 function normalizePath(url: string): string {
@@ -28,7 +29,7 @@ export function isLocalError(url: string): boolean {
 
 export function isAccountRequest(url: string): boolean {
   const path = normalizePath(url);
-  return /\/account\//.test(path) && !/\/account\/auth\/[^/]+$/.test(path);
+  return /\/account\//.test(path) && !/\/account\/auth(\/|$)/.test(path);
 }
 
 export function extractServerMessage(error: HttpErrorResponse): string | null {

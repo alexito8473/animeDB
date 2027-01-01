@@ -1,0 +1,8 @@
+<div class="qr-scan-page">
+  <a class="qr-back-link" routerLink="/admin">← Volver al panel</a>
+  <app-qr-login-scanner
+    kind="admin"
+    [approveRequest]="approveRequest"
+    backLink="/admin"
+  />
+</div>

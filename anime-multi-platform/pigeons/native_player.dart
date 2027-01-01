@@ -25,6 +25,15 @@ import 'package:pigeon/pigeon.dart';
 /// Motor de vídeo nativo de Android.
 enum NativePlayerEngineType { exoPlayer, mediaPlayer }
 
+/// Superficie sobre la que el reproductor nativo dibuja el vídeo.
+///
+/// - `nativeSurface`: un `SurfaceView` Android real integrado con composición
+///   híbrida. Evita pasar cada fotograma por la textura y el compositor de
+///   Flutter, por lo que reduce la carga de GPU/CPU en televisores.
+/// - `flutterTexture`: una textura de Flutter (`TextureRegistry`), útil como
+///   alternativa si la vista nativa da problemas en un dispositivo concreto.
+enum NativeVideoOutput { flutterTexture, nativeSurface }
+
 class NativePlayerOpenRequest {
   NativePlayerOpenRequest({
     required this.url,
@@ -34,6 +43,7 @@ class NativePlayerOpenRequest {
     required this.prefer1080p,
     required this.engine,
     required this.bufferSeconds,
+    required this.output,
     this.decoderName,
   });
 
@@ -46,6 +56,9 @@ class NativePlayerOpenRequest {
 
   /// Segundos de búfer de red (solo ExoPlayer; MediaPlayer lo ignora).
   int bufferSeconds;
+
+  /// Superficie de salida del vídeo.
+  NativeVideoOutput output;
 
   /// Nombre exacto del decodificador de vídeo que debe preferir ExoPlayer.
   ///
@@ -62,6 +75,7 @@ class NativeVideoDecoderInfo {
     required this.softwareOnly,
     required this.alias,
     required this.supportedTypes,
+    required this.failedBefore,
   });
 
   String name;
@@ -71,6 +85,10 @@ class NativeVideoDecoderInfo {
 
   /// Tipos MIME de vídeo que puede decodificar (por ejemplo video/avc).
   List<String> supportedTypes;
+
+  /// El reproductor ya detectó que este decodificador no entrega imagen o
+  /// falla al inicializarse en este dispositivo. «Automático» lo evita.
+  bool failedBefore;
 }
 
 class NativePlayerTrack {
@@ -228,6 +246,9 @@ abstract class NativePlayerHostApi {
 
   /// Decodificadores de vídeo que el firmware expone a MediaCodec.
   List<NativeVideoDecoderInfo> listVideoDecoders();
+
+  /// Olvida los decodificadores marcados como problemáticos en este dispositivo.
+  void clearFailedVideoDecoders();
 
   /// Crea una textura de Flutter para dibujar el vídeo sin PlatformView.
   ///

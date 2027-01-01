@@ -43,6 +43,7 @@ class BlankComponent {}
 describe('DetailPage', () => {
   let pauseSpy: ReturnType<typeof vi.spyOn>;
   let loadSpy: ReturnType<typeof vi.spyOn>;
+  let responseMedia: MediaDetail;
   let accountStub: {
     session: WritableSignal<AccountSession | null>;
     ensureSession: ReturnType<typeof vi.fn>;
@@ -53,6 +54,7 @@ describe('DetailPage', () => {
   beforeEach(() => {
     pauseSpy = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
     loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => undefined);
+    responseMedia = media;
     accountStub = {
       session: signal<AccountSession | null>(null),
       ensureSession: vi.fn(() => of(null)),
@@ -66,7 +68,7 @@ describe('DetailPage', () => {
           { path: 'media/:slug', component: DetailPage },
           { path: 'blank', component: BlankComponent },
         ]),
-        { provide: MediaService, useValue: { getBySlug: vi.fn(() => of(media)) } },
+        { provide: MediaService, useValue: { getBySlug: vi.fn(() => of(responseMedia)) } },
         { provide: AccountService, useValue: accountStub },
         {
           provide: ApiService,
@@ -168,5 +170,83 @@ describe('DetailPage', () => {
     expect(pauseSpy).toHaveBeenCalled();
     expect(loadSpy).toHaveBeenCalled();
     expect(player.getAttribute('src')).toBeNull();
+  });
+
+  it('expande y contrae la sinopsis larga', async () => {
+    responseMedia = {
+      ...media,
+      synopsis: 'Una sinopsis muy extensa. '.repeat(30),
+    };
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/media/pelicula-de-prueba', DetailPage);
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement as HTMLElement;
+    const toggle = element.querySelector<HTMLButtonElement>('.synopsis-toggle');
+    expect(toggle).toBeTruthy();
+    expect(element.querySelector('.synopsis.expanded')).toBeNull();
+
+    toggle!.click();
+    harness.detectChanges();
+    expect(element.querySelector('.synopsis.expanded')).toBeTruthy();
+    expect(toggle!.getAttribute('aria-expanded')).toBe('true');
+
+    toggle!.click();
+    harness.detectChanges();
+    expect(element.querySelector('.synopsis.expanded')).toBeNull();
+  });
+
+  it('abre la galería ampliada, navega entre imágenes y se cierra con Escape', async () => {
+    responseMedia = {
+      ...media,
+      title: 'Galería de prueba',
+      gallery: [
+        { id: 1, imageType: 'GALLERY', url: '/img/1.jpg', altText: 'Primera', sortOrder: 0 },
+        { id: 2, imageType: 'GALLERY', url: '/img/2.jpg', altText: 'Segunda', sortOrder: 1 },
+      ],
+    };
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/media/pelicula-de-prueba', DetailPage);
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement as HTMLElement;
+    element.querySelectorAll<HTMLButtonElement>('.gallery-item')[0].click();
+    harness.detectChanges();
+
+    expect(element.querySelector('.lightbox')).toBeTruthy();
+    expect(element.querySelector('.lightbox-caption')?.textContent).toContain('1 / 2');
+
+    element.querySelector<HTMLButtonElement>('.lightbox-nav.next')!.click();
+    harness.detectChanges();
+    expect(element.querySelector('.lightbox-caption')?.textContent).toContain('2 / 2');
+    expect(element.querySelector<HTMLImageElement>('.lightbox-image')?.getAttribute('src')).toBe(
+      '/img/2.jpg',
+    );
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    harness.detectChanges();
+    expect(element.querySelector('.lightbox')).toBeNull();
+  });
+
+  it('muestra la ficha, el tráiler y los géneros enlazados', async () => {
+    responseMedia = {
+      ...media,
+      trailerUrl: 'https://example.com/trailer',
+      studio: 'Estudio Prueba',
+      country: 'Japón',
+      demographic: 'SHOUNEN',
+      genres: [{ id: 3, name: 'Acción', slug: 'accion' }],
+    };
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/media/pelicula-de-prueba', DetailPage);
+    harness.detectChanges();
+
+    const element = harness.routeNativeElement as HTMLElement;
+    expect(element.querySelector('.facts-grid')?.textContent).toContain('Estudio Prueba');
+    expect(element.querySelector('.facts-grid')?.textContent).toContain('Shōnen');
+    expect(
+      element.querySelector<HTMLAnchorElement>('a[href="https://example.com/trailer"]'),
+    ).toBeTruthy();
+    expect(element.querySelector('.genre-chip')?.textContent).toContain('Acción');
   });
 });

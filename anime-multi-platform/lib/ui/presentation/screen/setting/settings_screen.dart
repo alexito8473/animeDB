@@ -367,9 +367,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Text(
                         'Introduce la URL de la API. Puedes usar la IP o el '
                         'nombre de tu servidor en la red local, por ejemplo '
-                        'http://192.168.1.40:4000. También se admiten '
-                        'direcciones https si el servidor tiene un '
-                        'certificado válido.',
+                        'http://192.168.1.40:8080. En un dispositivo físico '
+                        '«localhost» apunta al propio dispositivo, no a tu '
+                        'ordenador. También se admiten direcciones https si '
+                        'el servidor tiene un certificado válido.',
                         style: TextStyle(
                           color: context.palette.textSecondary,
                           fontSize: 13.5,
@@ -390,7 +391,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           style: TextStyle(color: context.palette.textPrimary),
                           decoration: InputDecoration(
                             labelText: 'URL base de la API',
-                            hintText: 'http://localhost:4000',
+                            hintText: 'http://localhost:8080',
                             prefixIcon: const Icon(Icons.link),
                             filled: true,
                             fillColor: context.palette.background,
@@ -474,7 +475,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 10),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
                             title: const Text('Ajustar la pantalla al vídeo'),
                             subtitle: const Text(
                               'Pide a la televisión la frecuencia del contenido '
@@ -487,7 +490,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 10),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
                             title: const Text(
                               'Preferir 1080p en televisores 4K',
                             ),
@@ -502,7 +507,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 10),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
                             title: const Text('Siguiente episodio automático'),
                             subtitle: const Text(
                               'Al terminar, muestra una cuenta atrás y continúa '
@@ -515,7 +522,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 10),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
                             title: const Text('Mostrar estadísticas al abrir'),
                             subtitle: const Text(
                               'Muestra fps, decodificador, búfer y frames perdidos. '
@@ -529,11 +538,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 10),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
                             title: const Text('Activar mini reproductor'),
                             subtitle: const Text(
                               'Cual salgas del reproductor principal tendras un mini '
-                                  ' reprodutor para poder seguir viendo el contenido mientras navegas por al aplicación',
+                              ' reprodutor para poder seguir viendo el contenido mientras navegas por al aplicación',
                             ),
                             value: preferences.activeMiniPlayer,
                             onChanged: preferences.setActiveMiniPlayer,
@@ -764,6 +775,15 @@ class _VideoDecoderSettingState extends State<_VideoDecoderSetting> {
     }
   }
 
+  Future<void> _clearFailures() async {
+    try {
+      await NativePlayerHostApi().clearFailedVideoDecoders();
+    } catch (_) {
+      // Si el canal nativo no está disponible, recargar tampoco cambiará nada.
+    }
+    await _load();
+  }
+
   String? get _current => widget.preferences.androidDecoder;
 
   NativeVideoDecoderInfo? get _selected {
@@ -795,6 +815,10 @@ class _VideoDecoderSettingState extends State<_VideoDecoderSetting> {
     final sortedNames = names.toList()..sort();
     final options = <String>['', ...sortedNames];
     final selected = _selected;
+    final byName = <String, NativeVideoDecoderInfo>{
+      for (final decoder in _decoders) decoder.name: decoder,
+    };
+    final hasFailures = _decoders.any((decoder) => decoder.failedBefore);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -807,7 +831,12 @@ class _VideoDecoderSettingState extends State<_VideoDecoderSetting> {
               label: 'Decodificador',
               value: current ?? '',
               options: options,
-              labelFor: (name) => name.isEmpty ? 'Automático' : name,
+              labelFor: (name) {
+                if (name.isEmpty) return 'Automático';
+                return byName[name]?.failedBefore == true
+                    ? '$name · falló antes'
+                    : name;
+              },
               onChanged: widget.preferences.setAndroidDecoder,
             ),
             const SizedBox(width: 4),
@@ -816,6 +845,12 @@ class _VideoDecoderSettingState extends State<_VideoDecoderSetting> {
               tooltip: 'Actualizar decodificadores',
               icon: const Icon(Icons.refresh),
             ),
+            if (hasFailures)
+              IconButton(
+                onPressed: _loading ? null : _clearFailures,
+                tooltip: 'Olvidar decodificadores fallidos',
+                icon: const Icon(Icons.delete_sweep_outlined),
+              ),
           ],
         ),
         if (_loading)
@@ -835,6 +870,7 @@ class _VideoDecoderSettingState extends State<_VideoDecoderSetting> {
           Text(
             '${selected.hardwareAccelerated ? 'Hardware' : 'Software'}'
             '${selected.alias ? ' · alias' : ''}'
+            '${selected.failedBefore ? ' · falló antes en este dispositivo' : ''}'
             ' · ${selected.supportedTypes.join(', ')}',
             style: TextStyle(
               color: context.palette.textSecondary,
@@ -843,7 +879,10 @@ class _VideoDecoderSettingState extends State<_VideoDecoderSetting> {
           )
         else
           Text(
-            'Automático usa el mejor decodificador del sistema.',
+            hasFailures
+                ? 'Automático usa el mejor decodificador disponible y evita '
+                      'los que fallaron antes.'
+                : 'Automático usa el mejor decodificador del sistema.',
             style: TextStyle(
               color: context.palette.textSecondary,
               fontSize: 12,
@@ -939,11 +978,7 @@ class _SettingsCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  icon,
-                  color: context.palette.accent,
-                  size: 20,
-                ),
+                Icon(icon, color: context.palette.accent, size: 20),
                 const SizedBox(width: 10),
                 Text(
                   title,

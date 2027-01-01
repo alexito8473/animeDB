@@ -26,6 +26,10 @@ class PersistentCookieStore {
   /// nombre pero distinta ruta (por ejemplo `/` y `/api`) no se pisen.
   final Map<String, _StoredCookie> _cookies = {};
 
+  /// Serializa las escrituras en `SharedPreferences` para que dos respuestas
+  /// concurrentes (por ejemplo CSRF y login) no se guarden fuera de orden.
+  Future<void> _writeQueue = Future<void>.value();
+
   void _load() {
     final raw = _preferences.getString(_storageKey);
     if (raw == null || raw.isEmpty) {
@@ -49,17 +53,47 @@ class PersistentCookieStore {
           _cookies[cookie.storageKey] = cookie;
         }
       }
+      // Versiones anteriores guardaban las cookies sin dominio. Si ya existe
+      // una cookie moderna con el mismo nombre, la heredada se descarta para
+      // no enviar dos valores del mismo nombre (el servidor leería el primero).
+      final modernNames = _cookies.values
+          .where((cookie) => cookie.domain?.isNotEmpty ?? false)
+          .map((cookie) => cookie.name)
+          .toSet();
+      if (modernNames.isNotEmpty) {
+        var changed = false;
+        final legacyKeys = _cookies.entries
+            .where(
+              (entry) =>
+                  (entry.value.domain == null ||
+                      entry.value.domain!.isEmpty) &&
+                  modernNames.contains(entry.value.name),
+            )
+            .map((entry) => entry.key)
+            .toList(growable: false);
+        for (final key in legacyKeys) {
+          changed = _cookies.remove(key) != null || changed;
+        }
+        if (changed) {
+          unawaited(_persist());
+        }
+      }
     } catch (_) {
       _cookies.clear();
     }
   }
 
-  Future<void> _persist() async {
+  Future<void> _persist() {
     final payload = <String, dynamic>{
-      for (final cookie in _cookies.values)
-        cookie.storageKey: cookie.toJson(),
+      for (final cookie in _cookies.values) cookie.storageKey: cookie.toJson(),
     };
-    await _preferences.setString(_storageKey, jsonEncode(payload));
+    final encoded = jsonEncode(payload);
+    final result = _writeQueue.then((_) async {
+      await _preferences.setString(_storageKey, encoded);
+    });
+    // La cola nunca debe quedar rota por un error de una escritura anterior.
+    _writeQueue = result.catchError((_) {});
+    return result;
   }
 
   /// Cabecera `Cookie` con las cookies vigentes para [uri].
@@ -156,6 +190,21 @@ class PersistentCookieStore {
         final fallbackRemoved = _removeMatching(parsed);
         changed = exactRemoved || fallbackRemoved || changed;
       } else {
+        // Una cookie heredada sin dominio del mismo nombre queda obsoleta en
+        // cuanto el servidor emite una nueva; si se conservara, la cabecera
+        // Cookie llevaría dos valores y el backend leería el antiguo.
+        final legacyKeys = _cookies.entries
+            .where(
+              (entry) =>
+                  entry.value.name == parsed.name &&
+                  (entry.value.domain == null ||
+                      entry.value.domain!.isEmpty),
+            )
+            .map((entry) => entry.key)
+            .toList(growable: false);
+        for (final key in legacyKeys) {
+          _cookies.remove(key);
+        }
         _cookies[parsed.storageKey] = parsed;
         changed = true;
       }
@@ -175,9 +224,10 @@ class PersistentCookieStore {
           if (target.domain == null || target.domain!.isEmpty) {
             return true;
           }
-          final targetDomain = target.domain!
-              .toLowerCase()
-              .replaceFirst(RegExp(r'^\.'), '');
+          final targetDomain = target.domain!.toLowerCase().replaceFirst(
+            RegExp(r'^\.'),
+            '',
+          );
           final cookieDomain = cookie.domain?.toLowerCase().replaceFirst(
             RegExp(r'^\.'),
             '',
@@ -302,13 +352,16 @@ class PersistentCookieStore {
       hostOnly = true;
     } else {
       final bare = domain.replaceFirst(RegExp(r'^\.'), '');
-      if (!_domainMatches(requestUri.host.toLowerCase(), _StoredCookie(
-        name: name,
-        value: value,
-        path: path,
-        domain: bare,
-        hostOnly: false,
-      ))) {
+      if (!_domainMatches(
+        requestUri.host.toLowerCase(),
+        _StoredCookie(
+          name: name,
+          value: value,
+          path: path,
+          domain: bare,
+          hostOnly: false,
+        ),
+      )) {
         // El servidor intenta fijar una cookie para otro dominio: se rechaza.
         return null;
       }
@@ -402,7 +455,8 @@ class _StoredCookie {
     if (expiresAt != null && expiresAt.isBefore(DateTime.now())) {
       return null;
     }
-    final domain = json['domain'] is String && (json['domain'] as String).isNotEmpty
+    final domain =
+        json['domain'] is String && (json['domain'] as String).isNotEmpty
         ? json['domain'] as String
         : null;
     return _StoredCookie(

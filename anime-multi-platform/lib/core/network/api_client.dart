@@ -45,8 +45,8 @@ class ApiClient {
 
   /// Nombres de las cookies de sesión que se pueden limpiar al cerrar sesión.
 
-  static const String sessionCookiesUser = 'ANIMEDB_ACCOUNT_SESSION' ;
-  static const String sessionCookiesAdmin = 'ANIMEDB_SESSION' ;
+  static const String sessionCookiesUser = 'ANIMEDB_ACCOUNT_SESSION';
+  static const String sessionCookiesAdmin = 'ANIMEDB_SESSION';
 
   Future<Response<T>> get<T>(
     String path, {
@@ -166,10 +166,16 @@ class ApiClient {
         data: data,
         options: options,
       );
-      unawaited(_cookies.saveFromResponse(response));
+      // Esperar la persistencia antes de devolver la respuesta: el login debe
+      // dejar la cookie guardada en disco antes de que el llamador continúe.
+      await _cookies.saveFromResponse(response);
       return response;
     } on DioException catch (error) {
-      final status = error.response?.statusCode;
+      final errorResponse = error.response;
+      if (errorResponse != null) {
+        await _cookies.saveFromResponse(errorResponse);
+      }
+      final status = errorResponse?.statusCode;
       if (status == 401) {
         resetCsrf();
         if (!_isCredentialAttempt(uri.path)) {
@@ -254,7 +260,7 @@ class ApiClient {
         csrfUri,
         options: Options(headers: {'Cookie': ?cookie}),
       );
-      unawaited(_cookies.saveFromResponse(response));
+      await _cookies.saveFromResponse(response);
       final data = response.data;
       final token = data?['token'];
       final header = data?['headerName'];

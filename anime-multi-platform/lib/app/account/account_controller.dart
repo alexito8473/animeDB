@@ -20,6 +20,10 @@ class AccountController extends ChangeNotifier {
   String? _error;
   int _libraryRevision = 0;
 
+  /// Identifica la operación de sesión más reciente. Una restauración lenta
+  /// no debe sobrescribir un login o logout que ocurrió mientras tanto.
+  int _sessionEpoch = 0;
+
   AccountSession? get session => _session;
   bool get isAuthenticated => _session != null;
   bool get restoring => _restoring;
@@ -37,13 +41,25 @@ class AccountController extends ChangeNotifier {
   AccountRepository get repository => _repository;
 
   Future<void> restore() async {
+    final epoch = ++_sessionEpoch;
     _restoring = true;
     notifyListeners();
     try {
-      _session = await _repository.me();
+      final restored = await _repository.me();
+      if (epoch != _sessionEpoch) {
+        return;
+      }
+      _session = restored;
+    } catch (_) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
+      _session = null;
     } finally {
-      _restoring = false;
-      notifyListeners();
+      if (epoch == _sessionEpoch) {
+        _restoring = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -89,7 +105,20 @@ class AccountController extends ChangeNotifier {
     );
   }
 
+  /// Adopta la sesión que el backend creó al confirmarse un login por QR en
+  /// este dispositivo.
+  void completeQrLogin(AccountSession session) {
+    _sessionEpoch += 1;
+    _restoring = false;
+    _busy = false;
+    _error = null;
+    _session = session;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
+    _sessionEpoch += 1;
+    _restoring = false;
     _busy = true;
     _error = null;
     notifyListeners();
@@ -108,18 +137,30 @@ class AccountController extends ChangeNotifier {
 
   /// Olvida la sesión local cuando el backend responde 401.
   void expireSession() {
-    if (_session == null) {
-      return;
-    }
+    final wasRestoring = _restoring;
+    final hadSession = _session != null;
+    _sessionEpoch += 1;
+    _restoring = false;
     _session = null;
-    notifyListeners();
+    if (hadSession || wasRestoring) {
+      notifyListeners();
+    }
   }
 
   /// Recarga los datos de sesión, por ejemplo tras cambiar el servidor.
   Future<void> refresh() async {
+    final epoch = ++_sessionEpoch;
+    _restoring = false;
     try {
-      _session = await _repository.me();
+      final refreshed = await _repository.me();
+      if (epoch != _sessionEpoch) {
+        return;
+      }
+      _session = refreshed;
     } catch (_) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       _session = null;
     }
     notifyListeners();
@@ -137,6 +178,8 @@ class AccountController extends ChangeNotifier {
     if (_busy) {
       return false;
     }
+    _sessionEpoch += 1;
+    _restoring = false;
     _busy = true;
     _error = null;
     notifyListeners();

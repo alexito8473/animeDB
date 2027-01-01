@@ -3,10 +3,12 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { QrLoginPanel } from '../../../../components/qr-login-panel/qr-login-panel';
+import { QrLoginPollRequest } from '../../../../models/qr-login.model';
 import { AuthService } from '../../../../services/auth.service';
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, QrLoginPanel],
   selector: 'app-admin-login',
   styleUrl: '../auth-shell.scss',
   templateUrl: './admin-login.page.html',
@@ -18,7 +20,11 @@ export class AdminLoginPage implements OnInit {
 
   readonly submitting = signal(false);
   readonly errorMessage = signal('');
+  readonly qrMode = signal(false);
   readonly bootstrap = this.auth.bootstrapStatus;
+
+  readonly qrStart = (rememberMe: boolean) => this.auth.startQrLogin(rememberMe);
+  readonly qrPoll = (ticket: QrLoginPollRequest) => this.auth.pollQrLogin(ticket);
 
   form = {
     username: '',
@@ -59,6 +65,34 @@ export class AdminLoginPage implements OnInit {
         this.errorMessage.set(this.messageFrom(error));
       },
     });
+  }
+
+  openQrMode(): void {
+    this.errorMessage.set('');
+    this.qrMode.set(true);
+    this.auth.ensureCsrf().subscribe();
+  }
+
+  onQrConfirmed(): void {
+    const session = this.auth.session();
+    if (!session) {
+      this.errorMessage.set(
+        'No se pudo completar el acceso con QR. Genera un código nuevo.',
+      );
+      return;
+    }
+    if (session.mustChangePassword) {
+      this.router.navigate(['/admin/change-password']);
+      return;
+    }
+    const redirect = this.route.snapshot.queryParamMap.get('redirect');
+    const target = redirect?.startsWith('/admin') ? redirect : '/admin';
+    this.router.navigateByUrl(target);
+  }
+
+  onUsePassword(): void {
+    this.errorMessage.set('');
+    this.qrMode.set(false);
   }
 
   private messageFrom(error: HttpErrorResponse): string {

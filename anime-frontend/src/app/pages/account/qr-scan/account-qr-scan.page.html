@@ -1,0 +1,8 @@
+<main class="qr-scan-page">
+  <a class="qr-back-link" routerLink="/cuenta">← Volver a tu cuenta</a>
+  <app-qr-login-scanner
+    kind="account"
+    [approveRequest]="approveRequest"
+    backLink="/cuenta"
+  />
+</main>

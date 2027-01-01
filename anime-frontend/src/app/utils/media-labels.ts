@@ -1,5 +1,10 @@
 import { EpisodeStatus } from '../models/episode.model';
-import { MediaCategory, MediaFormat, MediaStatus } from '../models/media.model';
+import {
+  Demographic,
+  MediaCategory,
+  MediaFormat,
+  MediaStatus,
+} from '../models/media.model';
 
 const CATEGORY_LABELS: Record<MediaCategory, string> = {
   ANIME: 'Anime',
@@ -105,4 +110,20 @@ export function ageLabel(minAge?: number | null): string | null {
     return null;
   }
   return minAge <= 0 ? 'TP' : `+${minAge}`;
+}
+
+const DEMOGRAPHIC_LABELS: Record<Demographic, string> = {
+  SHOUNEN: 'Shōnen',
+  SEINEN: 'Seinen',
+  SHOJO: 'Shōjo',
+  JOSEI: 'Josei',
+  KODOMO: 'Kodomo',
+  NONE: 'Sin demografía',
+};
+
+export function demographicLabel(demographic?: Demographic | null): string | null {
+  if (!demographic) {
+    return null;
+  }
+  return DEMOGRAPHIC_LABELS[demographic] ?? demographic;
 }

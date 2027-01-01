@@ -16,6 +16,10 @@ class AdminController extends ChangeNotifier {
   bool _busy = false;
   String? _error;
 
+  /// Identifica la operación de sesión más reciente para que una restauración
+  /// lenta no pise un login o logout posterior.
+  int _sessionEpoch = 0;
+
   AdminSession? get session => _session;
   AdminBootstrapStatus? get bootstrap => _bootstrap;
   bool get isAuthenticated => _session != null;
@@ -27,16 +31,30 @@ class AdminController extends ChangeNotifier {
   AdminRepository get repository => _repository;
 
   Future<void> restore() async {
+    final epoch = ++_sessionEpoch;
     _restoring = true;
     notifyListeners();
     try {
-      _session = await _repository.me();
-      _bootstrap = await _repository.bootstrapStatus();
+      final restoredSession = await _repository.me();
+      if (epoch != _sessionEpoch) {
+        return;
+      }
+      final restoredBootstrap = await _repository.bootstrapStatus();
+      if (epoch != _sessionEpoch) {
+        return;
+      }
+      _session = restoredSession;
+      _bootstrap = restoredBootstrap;
     } catch (_) {
+      if (epoch != _sessionEpoch) {
+        return;
+      }
       _session = null;
     } finally {
-      _restoring = false;
-      notifyListeners();
+      if (epoch == _sessionEpoch) {
+        _restoring = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -72,6 +90,8 @@ class AdminController extends ChangeNotifier {
     if (_busy) {
       return false;
     }
+    _sessionEpoch += 1;
+    _restoring = false;
     _busy = true;
     _error = null;
     notifyListeners();
@@ -104,6 +124,8 @@ class AdminController extends ChangeNotifier {
     if (_busy) {
       return false;
     }
+    _sessionEpoch += 1;
+    _restoring = false;
     _busy = true;
     _error = null;
     notifyListeners();
@@ -122,7 +144,20 @@ class AdminController extends ChangeNotifier {
     }
   }
 
+  /// Adopta la sesión de administración que el backend creó al confirmarse un
+  /// login por QR en este dispositivo.
+  void completeQrLogin(AdminSession session) {
+    _sessionEpoch += 1;
+    _restoring = false;
+    _busy = false;
+    _error = null;
+    _session = session;
+    notifyListeners();
+  }
+
   Future<void> logout() async {
+    _sessionEpoch += 1;
+    _restoring = false;
     _busy = true;
     _error = null;
     notifyListeners();
@@ -139,11 +174,14 @@ class AdminController extends ChangeNotifier {
 
   /// Olvida la sesión local cuando el backend responde 401.
   void expireSession() {
-    if (_session == null) {
-      return;
-    }
+    final wasRestoring = _restoring;
+    final hadSession = _session != null;
+    _sessionEpoch += 1;
+    _restoring = false;
     _session = null;
-    notifyListeners();
+    if (hadSession || wasRestoring) {
+      notifyListeners();
+    }
   }
 
   void clearError() {
@@ -158,6 +196,8 @@ class AdminController extends ChangeNotifier {
     if (_busy) {
       return false;
     }
+    _sessionEpoch += 1;
+    _restoring = false;
     _busy = true;
     _error = null;
     notifyListeners();

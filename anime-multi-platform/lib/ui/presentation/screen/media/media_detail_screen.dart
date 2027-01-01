@@ -396,9 +396,7 @@ class _AccountMediaControls extends StatelessWidget {
     final palette = context.palette;
     if (!data.authenticated) {
       return OutlinedButton.icon(
-        onPressed: () => context.push(
-          '/account/login?from=${Uri.encodeQueryComponent('/media/${data.slug}')}',
-        ),
+        onPressed: () => context.push('/account'),
         icon: const Icon(Icons.person_outline, size: 18),
         label: const Text('Inicia sesión para guardar en tu cuenta'),
         style: OutlinedButton.styleFrom(

@@ -48,6 +48,13 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'escanear-qr',
+        loadComponent: () =>
+          import('../../pages/admin/qr-scan/admin-qr-scan.page').then(
+            (m) => m.AdminQrScanPage,
+          ),
+      },
+      {
         path: 'media',
         loadComponent: () =>
           import('../../pages/admin/media-list/admin-media-list.page').then(

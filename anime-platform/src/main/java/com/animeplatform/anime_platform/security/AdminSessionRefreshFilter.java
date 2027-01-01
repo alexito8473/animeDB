@@ -43,7 +43,8 @@ public class AdminSessionRefreshFilter extends OncePerRequestFilter {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         boolean sensitive = path.startsWith("/api/admin")
                 || path.equals("/api/auth/me")
-                || path.equals("/api/auth/change-password");
+                || path.equals("/api/auth/change-password")
+                || path.equals("/api/auth/qr/approve");
 
         if (!sensitive) {
             filterChain.doFilter(request, response);

@@ -7,7 +7,6 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaFormat
 import android.media.MediaPlayer
-import android.media.PlaybackParams
 import android.net.Uri
 import android.os.Build
 import android.os.Handler
@@ -21,6 +20,7 @@ import com.animedb.anime_multi_platform.pigeon.NativePlayerOpenRequest
 import com.animedb.anime_multi_platform.pigeon.NativePlayerStats
 import com.animedb.anime_multi_platform.pigeon.NativePlayerTrack
 import com.animedb.anime_multi_platform.pigeon.NativePlayerTracks
+import com.animedb.anime_multi_platform.pigeon.NativeVideoOutput
 import com.animedb.anime_multi_platform.pigeon.PigeonEventSink
 import java.util.Locale
 import kotlin.math.max
@@ -45,6 +45,7 @@ internal class NativePlayerController(
 
     private var mediaPlayer: MediaPlayer? = null
     private var surface: Surface? = null
+    private var currentOutput: NativeVideoOutput? = null
 
     private var prepared = false
     private var playing = false
@@ -157,6 +158,7 @@ internal class NativePlayerController(
         videoHeight = 0
         contentFps = 0.0
 
+        currentOutput = request.output
         pendingStartMs = max(0L, request.startAtMs)
         pendingAutoPlay = request.autoPlay
         pendingRate = 1.0f
@@ -376,9 +378,9 @@ internal class NativePlayerController(
         }
     }
 
-    override fun attachSurface(newSurface: Surface) {
-        if (!newSurface.isValid) return
-        surface = newSurface
+    override fun attachSurface(surface: Surface) {
+        if (!surface.isValid) return
+        this.surface = surface
         if (prepared) applySurface()
     }
 
@@ -532,7 +534,7 @@ internal class NativePlayerController(
     private fun applyRate(player: MediaPlayer) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val params = player.playbackParams ?: PlaybackParams()
+                val params = player.playbackParams
                 params.setSpeed(pendingRate)
                 player.playbackParams = params
             }
@@ -645,7 +647,11 @@ internal class NativePlayerController(
 
         // MediaPlayer solo ofrece un porcentaje aproximado del contenido almacenado.
         // No permite conocer con precisión cuántos segundos hay por delante.
-        val currentMs = safeCurrentPosition(player)
+        val renderer = when (currentOutput) {
+            NativeVideoOutput.NATIVE_SURFACE -> "MediaPlayer · SurfaceView"
+            NativeVideoOutput.FLUTTER_TEXTURE -> "MediaPlayer · textura Flutter"
+            null -> "MediaPlayer"
+        }
 
         return NativePlayerStats(
             width = videoWidth.toLong(),
@@ -653,7 +659,7 @@ internal class NativePlayerController(
             bufferedPercent = bufferedPercent.toDouble(),
             bufferSeconds = 0.0,
             decoder = "MediaCodec (sistema)",
-            renderer = "MediaPlayer · textura Flutter",
+            renderer = renderer,
             contentFps = fps.takeIf { it > 0.0 },
             displayFps = displayFps,
             codec = codec,
@@ -765,7 +771,7 @@ internal class NativePlayerController(
 
         if (language != null) {
             val display = Locale.forLanguageTag(language)
-                .getDisplayLanguage(Locale("es"))
+                .getDisplayLanguage(Locale.forLanguageTag("es"))
             if (display.isNotBlank()) return "$display ($type)"
         }
 
@@ -797,14 +803,6 @@ internal class NativePlayerController(
             )
         } catch (_: IllegalStateException) {
         } catch (_: RuntimeException) {
-        }
-    }
-
-    private fun safeCurrentPosition(player: MediaPlayer?): Long {
-        return try {
-            player?.currentPosition?.coerceAtLeast(0)?.toLong() ?: 0L
-        } catch (_: Exception) {
-            0L
         }
     }
 
@@ -889,6 +887,7 @@ internal class NativePlayerController(
         resumeAfterFocusGain = false
         abandonAudioFocus()
         releasePlayer()
+        currentOutput = null
 
         activity.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }

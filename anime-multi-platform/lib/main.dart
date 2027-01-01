@@ -62,7 +62,8 @@ Future<void> main() async {
       accountController.expireSession();
     } else if (path.startsWith('/api/admin/') ||
         path == '/api/auth/me' ||
-        path.startsWith('/api/auth/me/')) {
+        path.startsWith('/api/auth/me/') ||
+        path == '/api/auth/qr/approve') {
       adminController.expireSession();
     }
   };

@@ -5,15 +5,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../ui/presentation/screen/account/account_change_password_screen.dart';
-import '../../ui/presentation/screen/account/account_dashboard_screen.dart';
-import '../../ui/presentation/screen/account/account_login_screen.dart';
 import '../../ui/presentation/screen/account/account_register_screen.dart';
 import '../../ui/presentation/screen/admin/admin_change_password_screen.dart';
 import '../../ui/presentation/screen/admin/admin_forgot_password_screen.dart';
-import '../../ui/presentation/screen/admin/admin_login_screen.dart';
-import '../../ui/presentation/screen/admin/admin_panel_screen.dart';
 import '../../ui/presentation/screen/admin/admin_register_screen.dart';
 import '../../ui/presentation/screen/admin/admin_reset_password_screen.dart';
+import '../../ui/presentation/widgets/qr/qr_login_scanner_screen.dart';
 import '../account/account_controller.dart';
 import '../admin/admin_controller.dart';
 import '../theme/app_theme.dart';
@@ -43,45 +40,38 @@ GoRouter createRouter({
       }
 
       // ---------------- Cuenta pública ----------------
-      final accountPublic =
-          location == '/account/login' || location == '/account/register';
-      if (location == '/account' || location.startsWith('/account/')) {
-        if (accountPublic) {
-          if (accountSignedIn) {
-            if (accountController.mustChangePassword) {
-              return '/account/change-password';
-            }
-            final from = state.uri.queryParameters['from'];
-            if (_isSafeAccountTarget(from)) {
-              return from;
-            }
-            return '/account';
-          }
-          return null;
-        }
+      // `/account` es el mismo Home con la pestaña Cuenta seleccionada.
+      if (location == '/account' || location == '/account/login') {
+        return location == '/account' ? null : '/account';
+      }
+      if (location == '/account/register') {
+        return accountSignedIn ? '/account' : null;
+      }
+      if (location == '/account/change-password') {
         if (!accountSignedIn && !accountController.restoring) {
-          final from = Uri.encodeComponent(state.uri.toString());
-          return '/account/login?from=$from';
+          return '/account';
         }
-        if (accountSignedIn &&
-            accountController.mustChangePassword &&
-            location != '/account/change-password') {
-          return '/account/change-password';
+        return null;
+      }
+      if (location == '/account/qr-scan') {
+        if (!accountSignedIn && !accountController.restoring) {
+          return '/account';
         }
         return null;
       }
 
       // ---------------- Administración ----------------
+      // `/admin` es el mismo Home con la pestaña Administración seleccionada.
       if (location == '/admin' || location.startsWith('/admin/')) {
-        final adminPublic =
-            location == '/admin/login' ||
-            location == '/admin/register' ||
-            location == '/admin/forgot-password' ||
-            location == '/admin/reset-password';
+        if (location == '/admin' || location == '/admin/login') {
+          if (adminSignedIn && adminController.mustChangePassword) {
+            return '/admin/change-password';
+          }
+          return location == '/admin' ? null : '/admin';
+        }
 
-        if (adminPublic) {
-          if (adminSignedIn &&
-              (location == '/admin/login' || location == '/admin/register')) {
+        if (location == '/admin/register') {
+          if (adminSignedIn) {
             return adminController.mustChangePassword
                 ? '/admin/change-password'
                 : '/admin';
@@ -89,8 +79,13 @@ GoRouter createRouter({
           return null;
         }
 
+        if (location == '/admin/forgot-password' ||
+            location == '/admin/reset-password') {
+          return null;
+        }
+
         if (!adminSignedIn && !adminController.restoring) {
-          return '/admin/login';
+          return '/admin';
         }
         if (adminController.mustChangePassword &&
             location != '/admin/change-password') {
@@ -138,25 +133,26 @@ GoRouter createRouter({
       ),
       GoRoute(
         path: '/account',
-        builder: (context, state) => const AccountDashboardScreen(),
+        builder: (context, state) => const HomePage(initialTab: 2),
       ),
+      GoRoute(path: '/account/login', redirect: (context, state) => '/account'),
       GoRoute(
         path: '/account/change-password',
         builder: (context, state) => const AccountChangePasswordScreen(),
-      ),
-      GoRoute(
-        path: '/account/login',
-        builder: (context, state) =>
-            AccountLoginScreen(redirectTo: state.uri.queryParameters['from']),
       ),
       GoRoute(
         path: '/account/register',
         builder: (context, state) => const AccountRegisterScreen(),
       ),
       GoRoute(
-        path: '/admin/login',
-        builder: (context, state) => const AdminLoginScreen(),
+        path: '/account/qr-scan',
+        builder: (context, state) => const AccountQrScannerScreen(),
       ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const HomePage(initialTab: 3),
+      ),
+      GoRoute(path: '/admin/login', redirect: (context, state) => '/admin'),
       GoRoute(
         path: '/admin/register',
         builder: (context, state) => const AdminRegisterScreen(),
@@ -176,25 +172,12 @@ GoRouter createRouter({
         builder: (context, state) => const AdminChangePasswordScreen(),
       ),
       GoRoute(
-        path: '/admin',
-        builder: (context, state) => const AdminPanelScreen(),
+        path: '/admin/qr-scan',
+        builder: (context, state) => const AdminQrScannerScreen(),
       ),
     ],
     errorBuilder: (context, state) => const _NotFoundPage(),
   );
-}
-
-bool _isSafeAccountTarget(String? target) {
-  if (target == null || target.isEmpty) {
-    return false;
-  }
-  if (!target.startsWith('/') || target.startsWith('//')) {
-    return false;
-  }
-  if (target == '/account/login' || target == '/account/register') {
-    return false;
-  }
-  return true;
 }
 
 class _NotFoundPage extends StatelessWidget {

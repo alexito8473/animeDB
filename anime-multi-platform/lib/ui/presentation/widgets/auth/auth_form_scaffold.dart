@@ -12,6 +12,7 @@ class AuthFormScaffold extends StatelessWidget {
     this.badge,
     this.footer,
     this.activeBack = false,
+    this.embedded = false,
   });
 
   final String title;
@@ -21,39 +22,42 @@ class AuthFormScaffold extends StatelessWidget {
   final Widget? footer;
   final bool activeBack;
 
+  /// Cuando es `true` se integra dentro de una pestaña del Home: no crea su
+  /// propio `Scaffold` ni muestra el botón de volver de pantalla completa.
+  final bool embedded;
+
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
     final size = MediaQuery.sizeOf(context);
     final compact = size.width < 700;
 
-    return Scaffold(
-      backgroundColor: palette.background,
-      body: Stack(
-        children: [
-          // Halos rojos sutiles para dar profundidad al fondo oscuro.
-          Positioned(
-            top: -160,
-            right: -120,
-            child: IgnorePointer(
-              child: Container(
-                width: 420,
-                height: 420,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      palette.accent.withValues(alpha: 0.22),
-                      Colors.transparent,
-                    ],
-                  ),
+    final content = Stack(
+      children: [
+        // Halos rojos sutiles para dar profundidad al fondo oscuro.
+        Positioned(
+          top: -160,
+          right: -120,
+          child: IgnorePointer(
+            child: Container(
+              width: 420,
+              height: 420,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    palette.accent.withValues(alpha: 0.22),
+                    Colors.transparent,
+                  ],
                 ),
               ),
             ),
           ),
-          SafeArea(
-            child: Column(
-              children: [
+        ),
+        SafeArea(
+          child: Column(
+            children: [
+              if (!embedded || activeBack)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
                   child: Row(
@@ -101,98 +105,102 @@ class AuthFormScaffold extends StatelessWidget {
                     ],
                   ),
                 ),
-                Expanded(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      compact ? 16 : 32,
-                      8,
-                      compact ? 16 : 32,
-                      36,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 440),
-                        child: Container(
-                          padding: EdgeInsets.all(compact ? 22 : 34),
-                          decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: palette.border.withValues(alpha: 0.8),
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x66000000),
-                                blurRadius: 32,
-                                offset: Offset(0, 14),
-                              ),
-                            ],
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 16 : 32,
+                    8,
+                    compact ? 16 : 32,
+                    36,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: Container(
+                        padding: EdgeInsets.all(compact ? 22 : 34),
+                        decoration: BoxDecoration(
+                          color: palette.surface,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: palette.border.withValues(alpha: 0.8),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (badge != null) ...[
-                                Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 9,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: palette.accentSoft,
-                                      borderRadius: BorderRadius.circular(3),
-                                    ),
-                                    child: Text(
-                                      badge!,
-                                      style: TextStyle(
-                                        color: palette.accent,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.8,
-                                      ),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x66000000),
+                              blurRadius: 32,
+                              offset: Offset(0, 14),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (badge != null) ...[
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: palette.accentSoft,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                  child: Text(
+                                    badge!,
+                                    style: TextStyle(
+                                      color: palette.accent,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.8,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 12),
-                              ],
-                              Text(
-                                title,
-                                style: TextStyle(
-                                  color: palette.textPrimary,
-                                  fontSize: compact ? 25 : 28,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.5,
-                                ),
                               ),
-                              const SizedBox(height: 8),
-                              Text(
-                                subtitle,
-                                style: TextStyle(
-                                  color: palette.textSecondary,
-                                  fontSize: 14,
-                                  height: 1.45,
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              ...children,
-                              if (footer != null) ...[
-                                const SizedBox(height: 18),
-                                footer!,
-                              ],
+                              const SizedBox(height: 12),
                             ],
-                          ),
+                            Text(
+                              title,
+                              style: TextStyle(
+                                color: palette.textPrimary,
+                                fontSize: compact ? 25 : 28,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              subtitle,
+                              style: TextStyle(
+                                color: palette.textSecondary,
+                                fontSize: 14,
+                                height: 1.45,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            ...children,
+                            if (footer != null) ...[
+                              const SizedBox(height: 18),
+                              footer!,
+                            ],
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
+
+    if (embedded) {
+      return content;
+    }
+    return Scaffold(backgroundColor: palette.background, body: content);
   }
 }
 

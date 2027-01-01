@@ -1,3 +1,4 @@
+import 'package:anime_multi_platform/ui/data/models/qr/qr_login_models.dart';
 import 'package:anime_multi_platform/ui/data/repositories/admin/admin_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,6 +61,61 @@ void main() {
       'password': 'clave',
       'rememberMe': true,
     });
+  });
+
+  test('QR de administración: inicia, consulta y autoriza el ticket', () async {
+    final code = List.filled(64, 'c').join();
+    final qrData = 'animedb://auth/qr?type=admin&code=$code';
+    client.on('POST', 'api/auth/qr/start', (_) {
+      return {
+        'ticket': 'ticket-admin',
+        'claimToken': 'claim-admin',
+        'qrData': qrData,
+        'expiresAt': '2027-01-01T12:02:00Z',
+        'pollIntervalMillis': 1200,
+      };
+    });
+
+    final ticket = await repository.startQrLogin();
+
+    expect(ticket.ticket, 'ticket-admin');
+    expect(ticket.qrData, qrData);
+    expect(ticket.pollInterval, const Duration(milliseconds: 1200));
+    expect(client.requests.last.data, {'rememberMe': true});
+
+    client.on('POST', 'api/auth/qr/poll', (_) {
+      return {
+        'status': 'CONFIRMED',
+        'session': {
+          'id': 1,
+          'username': 'admin',
+          'email': 'admin@example.com',
+          'displayName': 'Superadmin',
+          'roleCode': 'SUPER_ADMIN',
+          'roleName': 'Superadministrador',
+          'roleLevel': 100,
+          'permissions': ['MEDIA_WRITE'],
+          'mustChangePassword': false,
+        },
+        'expiresAt': '2027-01-01T12:02:00Z',
+      };
+    });
+
+    final confirmed = await repository.pollQrLogin(ticket);
+
+    expect(confirmed.status, QrLoginStatus.confirmed);
+    expect(confirmed.session?.username, 'admin');
+    expect(confirmed.session?.can('MEDIA_WRITE'), isTrue);
+    expect(client.requests.last.data, {
+      'ticket': 'ticket-admin',
+      'claimToken': 'claim-admin',
+    });
+
+    client.on('POST', 'api/auth/qr/approve', (_) => {'ok': true});
+
+    await repository.approveQrLogin(' $qrData ');
+
+    expect(client.requests.last.data, {'qr': qrData});
   });
 
   test('me devuelve null si no hay sesión de administrador', () async {

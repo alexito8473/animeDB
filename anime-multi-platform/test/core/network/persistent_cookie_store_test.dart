@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:anime_multi_platform/core/network/persistent_cookie_store.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,5 +118,112 @@ void main() {
       store.headerFor(Uri.parse('http://localhost:4000/api/x')),
       isNull,
     );
+  });
+
+  test('sustituye cookies heredadas sin dominio al recibir una nueva', () async {
+    final future = DateTime.now().toUtc().add(const Duration(days: 30));
+    await preferences.setString(
+      'animedb.cookies.v1',
+      jsonEncode({
+        'XSRF-TOKEN': {
+          'name': 'XSRF-TOKEN',
+          'value': 'csrf-viejo',
+          'path': '/',
+        },
+        'ANIMEDB_ACCOUNT_SESSION': {
+          'name': 'ANIMEDB_ACCOUNT_SESSION',
+          'value': 'sesion-vieja',
+          'path': '/',
+          'expiresAt': future.toIso8601String(),
+        },
+      }),
+    );
+    final legacyStore = PersistentCookieStore(preferences);
+    final uri = Uri.parse('http://localhost:4000/api/account/summary');
+    final legacyHeader = legacyStore.headerFor(uri)!;
+    expect(legacyHeader, contains('ANIMEDB_ACCOUNT_SESSION=sesion-vieja'));
+    expect(legacyHeader, contains('XSRF-TOKEN=csrf-viejo'));
+
+    await legacyStore.saveFromResponse(
+      _response(Uri.parse('http://localhost:4000/api/account/auth/login'), [
+        'ANIMEDB_ACCOUNT_SESSION=sesion-nueva; Path=/; HttpOnly',
+      ]),
+    );
+    await legacyStore.saveFromResponse(
+      _response(Uri.parse('http://localhost:4000/api/auth/csrf'), [
+        'XSRF-TOKEN=csrf-nuevo; Path=/',
+      ]),
+    );
+
+    final header = legacyStore.headerFor(uri)!;
+    expect(header, contains('ANIMEDB_ACCOUNT_SESSION=sesion-nueva'));
+    expect(header, isNot(contains('sesion-vieja')));
+    expect(header, contains('XSRF-TOKEN=csrf-nuevo'));
+    expect(header, isNot(contains('csrf-viejo')));
+
+    // La migración queda persistida: al recargar solo hay una sesión.
+    final reloadedHeader = PersistentCookieStore(preferences).headerFor(uri)!;
+    expect(reloadedHeader, contains('ANIMEDB_ACCOUNT_SESSION=sesion-nueva'));
+    expect(reloadedHeader, isNot(contains('sesion-vieja')));
+    expect(
+      'ANIMEDB_ACCOUNT_SESSION'.allMatches(reloadedHeader).length,
+      1,
+    );
+  });
+
+  test('descarta cookies heredadas duplicadas al cargar el almacén', () async {
+    final future = DateTime.now().toUtc().add(const Duration(days: 30));
+    await preferences.setString(
+      'animedb.cookies.v1',
+      jsonEncode({
+        'ANIMEDB_ACCOUNT_SESSION': {
+          'name': 'ANIMEDB_ACCOUNT_SESSION',
+          'value': 'sesion-vieja',
+          'path': '/',
+          'expiresAt': future.toIso8601String(),
+        },
+        'ANIMEDB_ACCOUNT_SESSION|localhost|/': {
+          'name': 'ANIMEDB_ACCOUNT_SESSION',
+          'value': 'sesion-moderna',
+          'path': '/',
+          'domain': 'localhost',
+          'hostOnly': true,
+          'expiresAt': future.toIso8601String(),
+        },
+      }),
+    );
+
+    final migrated = PersistentCookieStore(preferences);
+    final header = migrated.headerFor(
+      Uri.parse('http://localhost:4000/api/account/summary'),
+    )!;
+    expect(header, 'ANIMEDB_ACCOUNT_SESSION=sesion-moderna');
+
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    final stored = jsonDecode(preferences.getString('animedb.cookies.v1')!)
+        as Map<String, dynamic>;
+    expect(stored.keys, ['ANIMEDB_ACCOUNT_SESSION|localhost|/']);
+  });
+
+  test('serializa respuestas concurrentes sin perder cookies', () async {
+    final uri = Uri.parse('http://localhost:4000/api/account/auth/login');
+    await Future.wait([
+      store.saveFromResponse(_response(uri, ['SESSION=1; Path=/'])),
+      store.saveFromResponse(_response(uri, ['csrf=abc; Path=/'])),
+      store.saveFromResponse(_response(uri, ['SESSION=2; Path=/'])),
+    ]);
+
+    final reloaded = PersistentCookieStore(preferences);
+    final header = reloaded.headerFor(uri)!;
+    expect(header, contains('SESSION=2'));
+    expect(header, contains('csrf=abc'));
+
+    // Un borrado posterior en la cola debe quedar persistido al final.
+    await Future.wait([
+      store.saveFromResponse(_response(uri, ['SESSION=3; Path=/'])),
+      store.removeAll({'SESSION'}),
+    ]);
+    expect(PersistentCookieStore(preferences).headerFor(uri), isNot(contains('SESSION')));
+    expect(PersistentCookieStore(preferences).headerFor(uri), contains('csrf=abc'));
   });
 }

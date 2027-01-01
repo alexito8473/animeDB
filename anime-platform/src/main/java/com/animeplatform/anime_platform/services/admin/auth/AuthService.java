@@ -24,6 +24,12 @@ public interface AuthService {
             HttpServletResponse response
     );
 
+    AdminSessionResponse completeQrLogin(
+            Long adminId,
+            boolean rememberMe,
+            HttpServletRequest request
+    );
+
     void logout(HttpServletRequest request);
     AdminSessionResponse me();
 

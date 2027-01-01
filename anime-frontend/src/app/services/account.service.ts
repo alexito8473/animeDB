@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, Observable, of, shareReplay, tap } from 'rxjs';
+import { catchError, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
 
 import {
   AccountChangePasswordRequest,
@@ -15,6 +15,12 @@ import {
   WatchProgress,
 } from '../models/account.model';
 import { MediaSummary } from '../models/media.model';
+import {
+  QrLoginApproveResponse,
+  QrLoginPollRequest,
+  QrLoginPollResponse,
+  QrLoginStartResponse,
+} from '../models/qr-login.model';
 import { ApiService } from './api.service';
 
 /**
@@ -116,6 +122,49 @@ export class AccountService {
         this.clearSession();
         return of(null);
       }),
+    );
+  }
+
+  // ============================================================
+  // Inicio de sesión por QR
+  // ============================================================
+
+  startQrLogin(rememberMe: boolean): Observable<QrLoginStartResponse> {
+    // El POST exige token CSRF: esperamos a que la cookie XSRF esté disponible
+    // antes de pedir el ticket aunque el usuario active el modo QR al instante.
+    return this.ensureCsrf().pipe(
+      switchMap(() =>
+        this.http.post<QrLoginStartResponse>(`${this.authEndpoint}/qr/start`, {
+          rememberMe,
+        }),
+      ),
+    );
+  }
+
+  /**
+   * Consulta el ticket hasta que un móvil lo autoriza. Al confirmarse, el
+   * backend crea la cookie de sesión en este dispositivo y guardamos la sesión
+   * devuelta para que la interfaz continúe sin volver a pedir `/me`.
+   */
+  pollQrLogin(ticket: QrLoginPollRequest): Observable<QrLoginPollResponse<AccountSession>> {
+    return this.http
+      .post<QrLoginPollResponse<AccountSession>>(`${this.authEndpoint}/qr/poll`, ticket)
+      .pipe(
+        tap((result) => {
+          if (result.status === 'CONFIRMED' && result.session) {
+            this.storeSession(result.session);
+          }
+        }),
+      );
+  }
+
+  approveQrLogin(qr: string): Observable<QrLoginApproveResponse> {
+    return this.ensureCsrf().pipe(
+      switchMap(() =>
+        this.http.post<QrLoginApproveResponse>(`${this.authEndpoint}/qr/approve`, {
+          qr: qr.trim(),
+        }),
+      ),
     );
   }
 

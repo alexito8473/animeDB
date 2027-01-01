@@ -12,6 +12,14 @@ export const ACCOUNT_ROUTES: Routes = [
       ),
   },
   {
+    path: 'escanear-qr',
+    canActivate: [accountGuard],
+    loadComponent: () =>
+      import('../../pages/account/qr-scan/account-qr-scan.page').then(
+        (m) => m.AccountQrScanPage,
+      ),
+  },
+  {
     path: 'cambiar-password',
     canActivate: [accountGuard],
     loadComponent: () =>

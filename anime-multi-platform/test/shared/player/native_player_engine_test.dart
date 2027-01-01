@@ -19,6 +19,7 @@ class _FakeNativePlayerHostApi implements NativePlayerHostApi {
   String get pigeonVar_messageChannelSuffix => '';
 
   NativePlayerOpenRequest? lastOpen;
+  final List<NativePlayerOpenRequest> openRequests = [];
   double? lastVolume;
   double? lastRate;
   String? lastAudioTrack;
@@ -26,6 +27,7 @@ class _FakeNativePlayerHostApi implements NativePlayerHostApi {
   bool released = false;
   int playCalls = 0;
   int textureId = 1;
+  int createTextureCalls = 0;
   PlatformException? openError;
   NativePlayerStats stats = NativePlayerStats(
     width: 0,
@@ -38,6 +40,7 @@ class _FakeNativePlayerHostApi implements NativePlayerHostApi {
   @override
   Future<void> open(NativePlayerOpenRequest request) async {
     lastOpen = request;
+    openRequests.add(request);
     final error = openError;
     if (error != null) {
       throw error;
@@ -82,7 +85,13 @@ class _FakeNativePlayerHostApi implements NativePlayerHostApi {
   Future<List<NativeVideoDecoderInfo>> listVideoDecoders() async => const [];
 
   @override
-  Future<int> createVideoTexture() async => textureId;
+  Future<void> clearFailedVideoDecoders() async {}
+
+  @override
+  Future<int> createVideoTexture() async {
+    createTextureCalls += 1;
+    return textureId;
+  }
 
   @override
   Future<void> releaseVideoTexture() async {}
@@ -157,7 +166,9 @@ void main() {
     expect(host.lastOpen!.prefer1080p, isTrue);
     expect(host.lastOpen!.engine, NativePlayerEngineType.exoPlayer);
     expect(host.lastOpen!.bufferSeconds, 30);
+    expect(host.lastOpen!.output, NativeVideoOutput.nativeSurface);
     expect(host.lastOpen!.decoderName, 'c2.mtk.avc.decoder');
+    expect(host.createTextureCalls, 0);
   });
 
   test('permite elegir MediaPlayer y un búfer mayor', () async {
@@ -325,6 +336,7 @@ void main() {
       hostApi: host,
       displayModeService: displayModeService(),
       events: const Stream<NativePlayerEvent>.empty(),
+      videoOutput: NativeVideoOutput.flutterTexture,
     );
     addTearDown(engine.dispose);
 
@@ -337,6 +349,51 @@ void main() {
     );
     await tester.pump();
 
+    expect(host.lastOpen!.output, NativeVideoOutput.flutterTexture);
+    expect(find.byType(Texture), findsOneWidget);
+    expect(find.byType(AndroidView), findsNothing);
+  });
+
+  testWidgets('usa SurfaceView nativo por defecto y cae a textura si falla', (
+    tester,
+  ) async {
+    final host = _FakeNativePlayerHostApi()..textureId = 4;
+    final events = StreamController<NativePlayerEvent>.broadcast();
+    final engine = NativeAndroidPlayerEngine(
+      const PlayerSettings(matchDisplayMode: false),
+      hostApi: host,
+      displayModeService: displayModeService(),
+      events: events.stream,
+    );
+    addTearDown(() async {
+      await engine.dispose();
+      await events.close();
+    });
+
+    await engine.open(Uri.parse('http://localhost/video.mp4'));
+    expect(host.lastOpen!.output, NativeVideoOutput.nativeSurface);
+    expect(host.createTextureCalls, 0);
+
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: SizedBox(width: 1280, height: 720, child: engine.buildSurface()),
+      ),
+    );
+    await tester.pump();
+    expect(find.byType(AndroidView), findsOneWidget);
+
+    events.add(
+      NativePlayerEvent(
+        type: NativePlayerEventType.info,
+        message: 'SurfaceView sin superficie; usando textura Flutter',
+        extra: -7002,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(host.createTextureCalls, 1);
     expect(find.byType(Texture), findsOneWidget);
     expect(find.byType(AndroidView), findsNothing);
   });
@@ -379,6 +436,128 @@ void main() {
     expect(stats.bandwidthKbps, 18500);
     expect(stats.videoSize?.width, 1920);
     expect(stats.renderer, 'SurfaceView');
+  });
+
+  test(
+    'cambia a MediaPlayer si se agotan los decodificadores tras preparar',
+    () async {
+      final host = _FakeNativePlayerHostApi();
+      final events = StreamController<NativePlayerEvent>.broadcast();
+      final engine = NativeAndroidPlayerEngine(
+        const PlayerSettings(matchDisplayMode: false),
+        hostApi: host,
+        displayModeService: displayModeService(),
+        events: events.stream,
+      );
+      addTearDown(() async {
+        await engine.dispose();
+        await events.close();
+      });
+
+      await engine.open(Uri.parse('http://localhost/video.mp4'));
+      events.add(
+        NativePlayerEvent(
+          type: NativePlayerEventType.prepared,
+          durationMs: 1440000,
+          width: 1920,
+          height: 1080,
+          buffering: false,
+        ),
+      );
+      events.add(
+        NativePlayerEvent(
+          type: NativePlayerEventType.position,
+          positionMs: 42000,
+          bufferedMs: 90000,
+          playing: true,
+        ),
+      );
+      await pumpEventQueue();
+
+      events.add(
+        NativePlayerEvent(
+          type: NativePlayerEventType.error,
+          message: 'Ningún decodificador pudo mostrar imagen',
+          extra: -7001,
+        ),
+      );
+      await pumpEventQueue();
+
+      expect(host.openRequests, hasLength(2));
+      expect(host.openRequests.last.engine, NativePlayerEngineType.mediaPlayer);
+      expect(host.openRequests.last.startAtMs, 42000);
+      expect(host.openRequests.last.output, NativeVideoOutput.nativeSurface);
+      expect(engine.error.value, isNull);
+    },
+  );
+
+  test('muestra error si -7001 ocurre y el respaldo está desactivado', () async {
+    final host = _FakeNativePlayerHostApi();
+    final events = StreamController<NativePlayerEvent>.broadcast();
+    final engine = NativeAndroidPlayerEngine(
+      const PlayerSettings(matchDisplayMode: false),
+      hostApi: host,
+      displayModeService: displayModeService(),
+      events: events.stream,
+      enableFallbackEngine: false,
+    );
+    addTearDown(() async {
+      await engine.dispose();
+      await events.close();
+    });
+
+    await engine.open(Uri.parse('http://localhost/video.mp4'));
+    events.add(
+      NativePlayerEvent(
+        type: NativePlayerEventType.error,
+        message: 'Ningún decodificador pudo mostrar imagen',
+        extra: -7001,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(host.openRequests, hasLength(1));
+    expect(engine.error.value, contains('Ningún decodificador'));
+    expect(engine.buffering.value, isFalse);
+  });
+
+  test('no cambia de motor ante un error normal después de preparar', () async {
+    final host = _FakeNativePlayerHostApi();
+    final events = StreamController<NativePlayerEvent>.broadcast();
+    final engine = NativeAndroidPlayerEngine(
+      const PlayerSettings(matchDisplayMode: false),
+      hostApi: host,
+      displayModeService: displayModeService(),
+      events: events.stream,
+    );
+    addTearDown(() async {
+      await engine.dispose();
+      await events.close();
+    });
+
+    await engine.open(Uri.parse('http://localhost/video.mp4'));
+    events.add(
+      NativePlayerEvent(
+        type: NativePlayerEventType.prepared,
+        durationMs: 1440000,
+        width: 1920,
+        height: 1080,
+        buffering: false,
+      ),
+    );
+    await pumpEventQueue();
+
+    events.add(
+      NativePlayerEvent(
+        type: NativePlayerEventType.error,
+        message: 'Error de red',
+        extra: 2001,
+      ),
+    );
+    await pumpEventQueue();
+
+    expect(host.openRequests, hasLength(1));
+    expect(engine.error.value, contains('Error de red'));
   });
 
   test('convierte un PlatformException de apertura en error visible', () async {

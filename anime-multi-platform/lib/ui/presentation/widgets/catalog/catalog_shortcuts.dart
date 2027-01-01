@@ -100,28 +100,15 @@ class CatalogShortcuts extends StatelessWidget {
       ],
     );
 
-    final links = wide
-        ? Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.end,
-            children: [
-              for (final item in shortcuts) _ShortcutButton(item: item),
-            ],
-          )
-        : SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            clipBehavior: Clip.none,
-            child: Row(
-              children: [
-                for (final item in shortcuts)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: _ShortcutButton(item: item),
-                  ),
-              ],
-            ),
-          );
+    final links =
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      alignment: WrapAlignment.end,
+      children: [
+        for (final item in shortcuts) _ShortcutButton(item: item),
+      ],
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(

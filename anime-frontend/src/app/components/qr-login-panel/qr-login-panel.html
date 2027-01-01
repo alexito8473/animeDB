@@ -1,0 +1,54 @@
+<div class="qr-panel">
+  <h2 class="qr-title">Escanea este código QR</h2>
+  <p class="qr-instructions">{{ instructions() }}</p>
+
+  @if (loading()) {
+    <div class="qr-placeholder" role="status" aria-live="polite">
+      <span class="qr-spinner" aria-hidden="true"></span>
+      <span>Generando código QR…</span>
+    </div>
+  } @else if (errorMessage()) {
+    <p class="qr-error" role="alert">{{ errorMessage() }}</p>
+    <button type="button" class="qr-primary" (click)="start()">
+      Generar un código nuevo
+    </button>
+  } @else if (expired()) {
+    <div class="qr-expired" role="status">
+      <span class="qr-expired-icon" aria-hidden="true">!</span>
+      <p>El código QR ha caducado.</p>
+    </div>
+    <button type="button" class="qr-primary" (click)="start()">
+      Generar un código nuevo
+    </button>
+  } @else if (qrSvg()) {
+    <div
+      class="qr-frame"
+      role="img"
+      aria-label="Código QR para iniciar sesión en AnimeDB"
+      [innerHTML]="qrSvg()"
+    ></div>
+    @if (hasCountdown()) {
+      <p class="qr-countdown">Caduca en {{ countdown() }}</p>
+      <div class="qr-progress" aria-hidden="true">
+        <span [style.width.%]="progressPercent()"></span>
+      </div>
+    }
+    <button type="button" class="qr-link" (click)="start()">
+      Generar otro código
+    </button>
+  }
+
+  <label class="qr-check">
+    <input
+      type="checkbox"
+      [checked]="remember()"
+      [disabled]="loading()"
+      (change)="onRememberChange($event)"
+    />
+    <span>Mantener la sesión iniciada en este dispositivo</span>
+  </label>
+
+  <button type="button" class="qr-switch" (click)="usePassword.emit()">
+    {{ switchPasswordLabel() }}
+  </button>
+</div>

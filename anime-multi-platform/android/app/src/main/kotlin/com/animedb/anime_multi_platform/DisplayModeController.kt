@@ -47,12 +47,15 @@ object DisplayModeController : DisplayModeHostApi {
         val display = display() ?: return false
         val mode = display.supportedModes.firstOrNull { it.modeId.toLong() == id }
             ?: return false
-        if (display.mode.modeId.toLong() == id) {
+
+        val currentModeId = display.mode.modeId
+        if (currentModeId == mode.modeId && current.window.attributes.preferredDisplayModeId == mode.modeId) {
             return true
         }
+
         return try {
             if (!changed) {
-                originalModeId = display.mode.modeId
+                originalModeId = currentModeId
                 changed = true
             }
             val attributes = current.window.attributes
@@ -71,26 +74,25 @@ object DisplayModeController : DisplayModeHostApi {
         if (!changed) {
             return
         }
-        val modeId = originalModeId
-        changed = false
-        originalModeId = null
-        if (modeId == null) {
-            return
-        }
+        val targetModeId = originalModeId ?: 0
         try {
             val attributes = current.window.attributes
-            if (attributes.preferredDisplayModeId != modeId) {
-                attributes.preferredDisplayModeId = modeId
+            if (attributes.preferredDisplayModeId != targetModeId) {
+                attributes.preferredDisplayModeId = targetModeId
                 current.window.attributes = attributes
             }
+            changed = false
+            originalModeId = null
         } catch (_: Exception) {
+            // Mantenemos `changed = true` para poder reintentar si la ventana aún no está lista.
         }
     }
 
     private fun display(): Display? {
         val current = activity ?: return null
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            current.display
+            @Suppress("DEPRECATION")
+            current.display ?: current.windowManager.defaultDisplay
         } else {
             @Suppress("DEPRECATION")
             current.windowManager.defaultDisplay
@@ -99,8 +101,14 @@ object DisplayModeController : DisplayModeHostApi {
 
     fun detach() {
         restoreMode()
-        DisplayModeHostApi.setUp(messenger ?: return, null)
+        val currentMessenger = messenger
         messenger = null
         activity = null
+        if (currentMessenger != null) {
+            try {
+                DisplayModeHostApi.setUp(currentMessenger, null)
+            } catch (_: Exception) {
+            }
+        }
     }
 }
